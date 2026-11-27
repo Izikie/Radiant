@@ -31,6 +31,20 @@ validation errors.
 
 Reproduce the effects fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-effects.init.gradle --warmup 2 --seconds 2`.
 
+### End Crystal model
+
+At `229c60f0`, the crystal submits its textured base and rotating nested parts at the healing beam endpoint. All 47
+crystal-phase samples matched OpenGL across the four configurations in `run-1jg38zqm` and `run-a14h7h9s`. The
+production check (`run-2w3mo5ph`) matched all 117 populated frames with zero differing pixels and zero Vulkan
+validation errors.
+
+Before the crystal spawned, the first run's VBO-with-regions sample 12 differed by one red and blue level on 46
+dragon pixels. The matching captures are in `run/benchmarks/terrain-pair-16460793137962534359`. The repeat matched
+all 87 VBO-with-regions populated frames. The intermittent dragon eye difference remains open.
+
+Reproduce the fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/ender-crystal.init.gradle --warmup 2 --seconds 2`.
+
 ### Next-session checks
 
-Port the spinning End Crystal model and verify it at the healing beam endpoint.
+Port chest block entities and verify single and double models, lid motion, and breaking overlays. Revisit the
+intermittent dragon eye difference with a fixture that records the exact sampled wing pose.

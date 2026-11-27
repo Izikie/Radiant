@@ -13,12 +13,11 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the End Crystal model and verify its spinning textured parts at the healing beam endpoint.
-- **Last verified renderer commit.** At `1505248c`, the Ender Dragon's death rays and healing beam matched same-frame
-  Radiant OpenGL across all four configurations. The production build is restored.
-  See [the dragon parity history](renderer-port/docs/history/ender-dragon.md).
-- **Remaining gap.** End Crystal and other specialized entity and block-entity draws, first-person rendering, and the
-  remaining frame composition passes need parity.
+- **Next step.** Port chest block entities and verify single and double chests, lid motion, and breaking overlays.
+- **Last verified renderer commit.** At `229c60f0`, the End Crystal model matched same-frame Radiant OpenGL across
+  all four configurations. The production build is restored. See [the dragon and crystal parity history](renderer-port/docs/history/ender-dragon.md).
+- **Remaining gap.** Block-entity draws, other specialized entity draws, first-person rendering, remaining frame
+  composition, and an intermittent one-level dragon eye difference need parity.
 
 ## Where to look
 
