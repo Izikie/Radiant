@@ -12,6 +12,7 @@ import net.minecraft.entity.boss.BossStatus;
 import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class RenderDragon extends RenderLiving<EntityDragon> {
@@ -61,7 +62,8 @@ public class RenderDragon extends RenderLiving<EntityDragon> {
         }
 
         this.bindEntityTexture(entitylivingbaseIn);
-        this.mainModel.render(entitylivingbaseIn, p_77036_2_, p_77036_3_, p_77036_4_, p_77036_5_, p_77036_6_, scaleFactor);
+        VulkanTerrainPreview.withLivingLayer(() -> this.mainModel.render(entitylivingbaseIn,
+                p_77036_2_, p_77036_3_, p_77036_4_, p_77036_5_, p_77036_6_, scaleFactor));
 
         if (entitylivingbaseIn.hurtTime > 0) {
             GlStateManager.depthFunc(GL11.GL_EQUAL);

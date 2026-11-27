@@ -50,6 +50,14 @@ final class VulkanGraphics {
     static long pipeline(MemoryStack stack, VkDevice device, long layout, int colorFormat, int depthFormat, int topology,
                          Blend blendMode, boolean depthWrite, int colorMask, VkPipelineRasterizationStateCreateInfo rasterization,
                          VkPipelineVertexInputStateCreateInfo vertexInput, String vertexSource, String fragmentSource) {
+        int depthCompare = blendMode == Blend.ITEM_GLINT ? VK_COMPARE_OP_EQUAL : VK_COMPARE_OP_LESS_OR_EQUAL;
+        return pipeline(stack, device, layout, colorFormat, depthFormat, topology, blendMode, depthWrite, colorMask,
+                rasterization, depthCompare, vertexInput, vertexSource, fragmentSource);
+    }
+
+    static long pipeline(MemoryStack stack, VkDevice device, long layout, int colorFormat, int depthFormat, int topology,
+                         Blend blendMode, boolean depthWrite, int colorMask, VkPipelineRasterizationStateCreateInfo rasterization,
+                         int depthCompare, VkPipelineVertexInputStateCreateInfo vertexInput, String vertexSource, String fragmentSource) {
         long vertex = shader(stack, device, vertexSource, shaderc_glsl_vertex_shader, "scene.vert");
         long fragment = 0;
         try {
@@ -105,7 +113,7 @@ final class VulkanGraphics {
                             .pDynamicStates(stack.ints(VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR)));
             if (depthFormat != VK_FORMAT_UNDEFINED) {
                 config.pDepthStencilState(VkPipelineDepthStencilStateCreateInfo.calloc(stack).sType$Default()
-                        .depthTestEnable(true).depthWriteEnable(depthWrite).depthCompareOp(blendMode == Blend.ITEM_GLINT ? VK_COMPARE_OP_EQUAL : VK_COMPARE_OP_LESS_OR_EQUAL));
+                        .depthTestEnable(true).depthWriteEnable(depthWrite).depthCompareOp(depthCompare));
             }
             LongBuffer handle = stack.mallocLong(1);
             VulkanPresenter.check(vkCreateGraphicsPipelines(device, 0, configurations, null, handle), "create graphics pipeline");

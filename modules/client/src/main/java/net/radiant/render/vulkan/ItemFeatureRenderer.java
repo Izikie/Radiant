@@ -28,14 +28,15 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
-    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT }
+    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
     private static final Vector4f NO_OVERLAY = new Vector4f(0, 0, 0, -1);
 
     private record Submit(VulkanFogState pose, float blockLight, float skyLight, int[] quads,
-                          Material material, VulkanTextureBindings.Image texture, boolean mipmapped, Vector4f tint, Vector4f overlay) {}
+                          Material material, VulkanTextureBindings.Image texture, boolean mipmapped, Vector4f tint, Vector4f overlay,
+                          int cullMode) {}
 
     static final class Batch {
         private final List<Submit> models = new ArrayList<>();
@@ -103,6 +104,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
             }
             if (isLivingAdditive()) {
                 transformTextureUv(quads);
+                if (glGetInteger(GL_DEPTH_FUNC) == GL_EQUAL) {
+                    submitModel(batch, quads, Material.LIVING_ADDITIVE_EQUAL);
+                    return;
+                }
                 submitModel(batch, quads, glGetBoolean(GL_DEPTH_WRITEMASK)
                         ? Material.LIVING_ADDITIVE : Material.LIVING_ADDITIVE_NO_DEPTH_WRITE);
                 return;
@@ -243,15 +248,22 @@ final class ItemFeatureRenderer implements AutoCloseable {
             prepareLighting(quads, useCurrentNormal);
             var pose = new VulkanFogState();
             pose.capture();
-            batch.models.add(new Submit(pose, blockLight, skyLight, quads, material, texture, mipmapped, tint, overlay));
+            int cullMode = VK_CULL_MODE_NONE;
+            if ((material == Material.LIVING_OPAQUE || material == Material.LIVING_ADDITIVE_EQUAL)
+                    && glIsEnabled(GL_CULL_FACE)) {
+                cullMode = glGetInteger(GL_CULL_FACE_MODE) == GL_FRONT ? VK_CULL_MODE_FRONT_BIT : VK_CULL_MODE_BACK_BIT;
+            }
+            batch.models.add(new Submit(pose, blockLight, skyLight, quads, material, texture, mipmapped, tint, overlay, cullMode));
             batch.bytes += quads.length * Integer.BYTES;
         }
     }
 
     private final VkDevice device;
     private final long layout, pipeline, glintPipeline, specialPipeline, specialUnculledPipeline, shadowPipeline, firePipeline, texturedOpaquePipeline, footprintPipeline;
-    private final long modelBlendPipeline, livingOpaquePipeline, livingTranslucentPipeline;
+    private final long modelBlendPipeline, livingTranslucentPipeline;
     private final long livingAdditivePipeline, livingAdditiveNoDepthWritePipeline, armorGlintPipeline;
+    private final long[] livingOpaquePipelines = new long[3];
+    private final long[] livingAdditiveEqualPipelines = new long[3];
     private final VulkanTextureBindings textures;
     private final Map<VulkanTextureBindings.Image, VulkanTextureBindings> modelTextures = new IdentityHashMap<>();
     private VulkanBuffer vertices;
@@ -345,9 +357,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
             modelBlendPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true,
                     VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
-            livingOpaquePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
-                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
             livingTranslucentPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, false,
                     VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
@@ -357,6 +366,16 @@ final class ItemFeatureRenderer implements AutoCloseable {
             livingAdditiveNoDepthWritePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ONE_ONE, false,
                     VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
+            for (int cullMode : new int[]{VK_CULL_MODE_NONE, VK_CULL_MODE_FRONT_BIT, VK_CULL_MODE_BACK_BIT}) {
+                livingOpaquePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
+                        cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
+                var modelRasterization = VkPipelineRasterizationStateCreateInfo.calloc(stack).sType$Default()
+                        .cullMode(cullMode).frontFace(VK_FRONT_FACE_CLOCKWISE).lineWidth(1);
+                livingAdditiveEqualPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ONE_ONE, true, VulkanGraphics.RGBA,
+                        modelRasterization, VK_COMPARE_OP_EQUAL, inputs, vertex, separateTextureFragment);
+            }
             armorGlintPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ITEM_GLINT, false,
                     VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
@@ -394,9 +413,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     static boolean supportsLivingLayer() {
-        if (!glIsEnabled(GL_TEXTURE_2D) || glIsEnabled(GL_CULL_FACE)) return false;
-        if (isArmorGlint()) return true;
-        if (glGetInteger(GL_DEPTH_FUNC) != GL_LEQUAL) return false;
+        if (!glIsEnabled(GL_TEXTURE_2D)) return false;
+        boolean culled = glIsEnabled(GL_CULL_FACE);
+        if (culled && glGetInteger(GL_CULL_FACE_MODE) == GL_FRONT_AND_BACK) return false;
+        if (isArmorGlint()) return !culled;
+        int depthFunc = glGetInteger(GL_DEPTH_FUNC);
+        if (depthFunc == GL_EQUAL) return isLivingAdditive() && glGetBoolean(GL_DEPTH_WRITEMASK);
+        if (depthFunc != GL_LEQUAL) return false;
+        if (culled) return glGetBoolean(GL_DEPTH_WRITEMASK) && !glIsEnabled(GL_BLEND);
         return isLivingAdditive() || (glGetBoolean(GL_DEPTH_WRITEMASK)
                 && (!glIsEnabled(GL_BLEND) || (glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA
                 && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA)));
@@ -507,9 +531,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case SHADOW -> shadowPipeline;
                 case FIRE -> firePipeline;
                 case MODEL_BLEND -> modelBlendPipeline;
-                case LIVING_OPAQUE -> livingOpaquePipeline;
+                case LIVING_OPAQUE -> livingOpaquePipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
                 case ARMOR_GLINT -> armorGlintPipeline;
+                case LIVING_ADDITIVE_EQUAL -> livingAdditiveEqualPipelines[model.cullMode];
                 case LIVING_ADDITIVE -> livingAdditivePipeline;
                 case LIVING_ADDITIVE_NO_DEPTH_WRITE -> livingAdditiveNoDepthWritePipeline;
                 case FOOTPRINT -> footprintPipeline;
@@ -544,10 +569,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, texturedOpaquePipeline, null);
         vkDestroyPipeline(device, firePipeline, null);
         vkDestroyPipeline(device, armorGlintPipeline, null);
+        for (long pipeline : livingAdditiveEqualPipelines) vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipeline(device, livingAdditiveNoDepthWritePipeline, null);
         vkDestroyPipeline(device, livingAdditivePipeline, null);
         vkDestroyPipeline(device, livingTranslucentPipeline, null);
-        vkDestroyPipeline(device, livingOpaquePipeline, null);
+        for (long pipeline : livingOpaquePipelines) vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipeline(device, modelBlendPipeline, null);
         vkDestroyPipeline(device, footprintPipeline, null);
         vkDestroyPipeline(device, shadowPipeline, null);
