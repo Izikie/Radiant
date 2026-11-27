@@ -13,13 +13,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port additive eye and charged-mob layers. Compare eye brightness, the aura's animated
-  texture transform, and layer depth and blend behavior.
-- **Last verified renderer commit.** At `d56f4722`, living-entity damage tint and standard model layers
-  matched same-frame Radiant OpenGL across all four configurations. The production build is restored.
-  See [the parity history and next-session checks](renderer-port/docs/history/living-overlays.md).
-- **Remaining gap.** Specialized living-entity layers, other entity and block-entity draws,
-  first-person rendering, and the remaining frame composition passes need parity.
+- **Next step.** Port enchanted armor glint and verify its two animated texture transforms and depth equality.
+- **Last verified renderer commit.** At `e7b0c03f`, spider and Enderman eyes and the charged creeper and armored Wither
+  layers matched same-frame Radiant OpenGL across all four configurations. See [the parity history and next-session
+  checks](renderer-port/docs/history/living-overlays.md).
+- **Remaining gap.** Armor glint, Ender Dragon rendering, other specialized entity and block-entity draws, first-person
+  rendering, and the remaining frame composition passes need parity.
 
 ## Where to look
 
