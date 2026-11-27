@@ -71,3 +71,33 @@ The first mismatch was sample 4 in all four modes. In each pair, the difference 
 
 The restored production check (`run-hu0kf1en`) matched all 44 populated frames across the four configurations,
 with zero Vulkan validation errors.
+
+At `8df96a55`, Vulkan uses the observed fixed-function operation order for eye-space positions and the eye-plane
+dot product. The first order tested matched Q at the original camera and failed at an oblique camera. The committed
+order matched all 288 distinct vertex observations across both cameras and all 16 layers, using OpenGL
+`glDrawArrays(GL_QUADS)` in feedback mode (`run-u2oslnlp`).
+
+With Q matched, a separate texture-matrix arithmetic experiment (`run-pxwvgdej`) matched 65 of 90 populated frames
+across both cameras and all four configurations. It recorded 30 differing pixels and zero validation errors. Changing
+the quad diagonal to the one reported by OpenGL feedback increased the mismatch count. Precomputing clip positions
+and interpolating predivided texture coordinates also left differences.
+
+The oblique-camera diagnostic `run-s0ukx4fz` isolated the mismatch at PNG pixel (462, 122) to zero-based layer 11.
+Using a coordinate-encoded texture, sample 12 returned RGB (232, 60, 228) from OpenGL and (233, 60, 228) from Vulkan.
+The corresponding capture pair is in `run/benchmarks/terrain-pair-8546913301114097605`. Precomputing Vulkan clip
+positions left the same difference at that pixel (`run-hwry4ykz`).
+
+Reproduce the isolated layer on current production with
+`python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-oblique-layer.init.gradle --warmup 2 --seconds 4`.
+
+The fragment coordinate diagnostic (`run-geaicsng`) encoded the unwrapped projected column in red and green and the
+selected column in blue. The OpenGL diagnostic used a fragment-only compatibility program, keeping fixed-function
+vertex generation. At pixel (462, 122), samples 11, 20, and 30 all measured an unwrapped column of approximately
+491.999983 on OpenGL and 492.000032 on Vulkan. The selected columns were 235 and 236 after repeat wrapping, consistent
+with the isolated fixed-function capture. The pairs are in `run/benchmarks/terrain-pair-6353337795935537218`.
+Reproduce with `python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-fragment-coordinate-fine.init.gradle --warmup 2 --seconds 3`.
+
+The production Q fix matched 58 of 69 populated frames in the 16-layer, two-camera fixture (`run-luaa4sda`). Across
+the four configurations it left 12 differing pixels, with a maximum channel error of 5 and zero Vulkan validation
+errors. The standard production check (`run-k1nj6_d7`) matched all 44 populated frames with zero Vulkan validation
+errors.

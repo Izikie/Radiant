@@ -13,8 +13,8 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Match the End portal's fixed-function eye-linear Q evaluation, then isolate any remaining
-  raster interpolation differences. Use the coordinate-encoded base-layer capture in
+- **Next step.** Compare the interpolated S and Q separately at oblique-camera pixel (462, 122) to locate the
+  remaining End portal projection difference. See the fragment coordinate capture in
   [the End portal parity history](renderer-port/docs/history/end-portal.md) before rerunning all 16 layers.
 - **Last verified renderer commit.** At `792b5c89`, the boat hull, empty minecart body, and both wither skull variants
   matched same-frame Radiant OpenGL across all four configurations. See [the model parity history](renderer-port/docs/history/vehicle-skull.md).
