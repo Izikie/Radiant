@@ -25,3 +25,4 @@
 - <a id="living-models"></a>[Base living-entity models](history/living-models.md) · `6fd23fc7`
 - <a id="living-overlays"></a>[Living-entity tint, model layers, additive overlays and armor glint](history/living-overlays.md) · `d56f4722`, `e7b0c03f`, `2f41626f`
 - <a id="ender-dragon"></a><a id="next-session-checks"></a>[Ender Dragon and End Crystal](history/ender-dragon.md) · `6842457e`, `5775030b`, `1505248c`, `229c60f0`
+- <a id="chests"></a>[Chest block entities](history/chests.md) · `f83466fa`
