@@ -13,9 +13,9 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port skull block entities and verify floor and wall placement, textures, and breaking overlays.
-- **Last verified renderer commit.** At `f83466fa`, single, double, and ender chests matched same-frame Radiant OpenGL
-  across all four configurations. The production build is restored. See [the chest parity history](renderer-port/docs/history/chests.md).
+- **Next step.** Port the enchanting table book and verify its opening, closing, rotation, and page turns.
+- **Last verified renderer commit.** At `8f7c147b`, floor and wall skulls and their breaking overlays matched same-frame
+  Radiant OpenGL across all four configurations. The production build is restored. See [the skull parity history](renderer-port/docs/history/skulls.md).
 - **Remaining gap.** Remaining block-entity draws, other specialized entity draws, first-person rendering, remaining frame
   composition, and an intermittent one-level dragon eye difference need parity.
 
