@@ -287,7 +287,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     float x = Float.intBitsToFloat(vertices[src]);
                     float y = Float.intBitsToFloat(vertices[src + 1]);
                     float z = Float.intBitsToFloat(vertices[src + 2]);
-                    float q = eyePlane.dot(coordinate.set(x, y, z, 1).mul(modelView));
+                    // Preserve the fixed-function rounding before the eye-plane offset cancels most of the dot product.
+                    float eyeX = Math.fma(z, modelView.m20(), (y * modelView.m10() + modelView.m30()) + x * modelView.m00());
+                    float eyeY = Math.fma(z, modelView.m21(), (y * modelView.m11() + modelView.m31()) + x * modelView.m01());
+                    float eyeZ = Math.fma(z, modelView.m22(), (y * modelView.m12() + modelView.m32()) + x * modelView.m02());
+                    float q = Math.fma(eyeZ, eyePlane.z, eyeX * eyePlane.x + eyeY * eyePlane.y) + eyePlane.w;
                     coordinate.set(x, z, 1, q).mul(texture);
                     quads[dst + 4] = Float.floatToRawIntBits(coordinate.x);
                     quads[dst + 5] = Float.floatToRawIntBits(coordinate.y);
