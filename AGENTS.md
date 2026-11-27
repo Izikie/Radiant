@@ -13,7 +13,7 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Diagnose the End portal base-layer pixel differences at `c8f80fe1` before verifying all 16 layers.
+- **Next step.** Match the End portal eye-linear Q calculation and interpolation at `c8f80fe1`, then verify all 16 layers.
   See [the End portal parity history](renderer-port/docs/history/end-portal.md) for the failing runs and diagnostic.
 - **Last verified renderer commit.** At `093a91a0`, moving piston heads, bases, and pushed glass matched same-frame
   Radiant OpenGL across all four configurations. The production build is restored. See [the piston parity history](renderer-port/docs/history/pistons.md).

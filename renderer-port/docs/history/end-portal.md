@@ -16,6 +16,27 @@ It leaves the End portal comparison to the fixture above.
 
 - Run the full fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/end-portal.init.gradle --warmup 2 --seconds 6`.
 - Run the base-layer fixture with `python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-layers.init.gradle --warmup 2 --seconds 3`.
-- The prepared `end-portal-projection.init.gradle` diagnostic logs the CPU projective coordinates beside OpenGL
-  feedback coordinates. It has a second variant selected by `RADIANT_PORTAL_PROJECTION=textureProjLod`.
-  Both variants still need to run.
+
+The display-list coordinate diagnostic (`run-vl7l_4xq`) measured Q differences up to about `2.4e-7` for the first
+reported quad. OpenGL feedback split that quad along vertices 0 and 2. The Vulkan quad indices split it along 1 and 3.
+OpenGL reported nearest filtering for both minification and magnification.
+
+- Matching the feedback diagonal and changing the arithmetic (`run-q5m7105o`) left 608 differing pixels across five
+  mismatched frames.
+- Replaying the coordinates from OpenGL feedback for accepted, unclipped quads (`run-7jrtfsjw`) left 356 differing
+  pixels across five mismatched frames. The sample pairs are in `run/benchmarks/terrain-pair-15854521571568612134`.
+- Using Vulkan `textureProjLod` with the production coordinate calculation (`run-ag671quy`) left 794 differing
+  pixels across six frames.
+
+- Explicit wrapping and `texelFetch` (`run-51yanweb`) left 701 differing pixels across five frames.
+- Setting Q to the same constant on both backends (`run-b9vi8dit`) matched all five populated display-list frames.
+  This fixture changes both renderers. It isolates the mismatch to the legacy Q path under the tested camera and
+  layer conditions. The production renderer still uses eye-linear Q.
+
+The diagnostic overrides are under `renderer-port/local/parity/fixtures/`. Reproduce the constant-Q experiment with
+`python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-constant-q.init.gradle --warmup 2 --seconds 3`.
+For the production fix, compare the eye-linear plane evaluation and interpolation at actual pixel centers, then rerun
+the full four-mode fixture with the unchanged OpenGL renderer.
+
+After the diagnostics, the restored production check (`run-0e2rv4p0`) matched all 42 populated frames across the four
+configurations, with zero Vulkan validation errors.

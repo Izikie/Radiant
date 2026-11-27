@@ -33,3 +33,4 @@
 - <a id="beacon"></a>[Beacon beam](history/beacon.md) · `d1c13995`
 - <a id="pistons"></a>[Moving piston blocks](history/pistons.md) · `093a91a0`
 - <a id="end-portal"></a>[End portal surface](history/end-portal.md) · `c8f80fe1` (parity pending)
+- <a id="spawners"></a>[Mob spawner previews](history/spawners.md)
