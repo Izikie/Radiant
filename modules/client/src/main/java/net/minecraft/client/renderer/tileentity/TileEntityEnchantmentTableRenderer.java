@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.tileentity.TileEntityEnchantmentTable;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 public class TileEntityEnchantmentTableRenderer extends TileEntitySpecialRenderer<TileEntityEnchantmentTable> {
     private static final ResourceLocation TEXTURE_BOOK = new ResourceLocation("textures/entity/enchanting_table_book.png");
@@ -51,8 +52,11 @@ public class TileEntityEnchantmentTableRenderer extends TileEntitySpecialRendere
         }
 
         float f5 = te.bookSpreadPrev + (te.bookSpread - te.bookSpreadPrev) * partialTicks;
+        float leftPage = f3;
+        float rightPage = f4;
         GlStateManager.enableCull();
-        this.field_147541_c.render(null, f, f3, f4, f5, 0.0F, 0.0625F);
+        VulkanTerrainPreview.withBlockEntityModel(false,
+                () -> this.field_147541_c.render(null, f, leftPage, rightPage, f5, 0.0F, 0.0625F));
         GlStateManager.popMatrix();
     }
 }
