@@ -474,6 +474,17 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.terrain.items.submitMovingBlock(preview.itemBatch, vertices);
     }
 
+    public static void submitEndPortal(WorldRenderer mesh, boolean additive) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || preview.itemBatch == null || mesh.getVertexCount() == 0) return;
+        preview.ensureAtlas(Minecraft.get());
+        int[] vertices = mesh.getVertexState().getRawBuffer();
+        preview.terrain.items.submitEndPortal(preview.itemBatch, vertices, additive);
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_COLOR);
+        }
+    }
+
     public static void submitEntityShadow(WorldRenderer mesh) {
         VulkanTerrainPreview preview = active;
         if (preview == null || preview.itemBatch == null || mesh.getVertexCount() == 0) return;

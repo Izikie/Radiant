@@ -7,6 +7,7 @@ import net.minecraft.tileentity.TileEntityEndPortal;
 import net.minecraft.util.ResourceLocation;
 import net.optifine.Config;
 import net.optifine.shaders.ShadersRender;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.FloatBuffer;
@@ -98,6 +99,7 @@ public class TileEntityEndPortalRenderer extends TileEntitySpecialRenderer<TileE
                 worldrenderer.pos(x, y + f3, z + 1.0D).color(f11, f12, f13, 1.0F).endVertex();
                 worldrenderer.pos(x + 1.0D, y + f3, z + 1.0D).color(f11, f12, f13, 1.0F).endVertex();
                 worldrenderer.pos(x + 1.0D, y + f3, z).color(f11, f12, f13, 1.0F).endVertex();
+                VulkanTerrainPreview.submitEndPortal(worldrenderer, i != 0);
                 tessellator.draw();
                 GlStateManager.popMatrix();
                 GlStateManager.matrixMode(GL11.GL_MODELVIEW);
