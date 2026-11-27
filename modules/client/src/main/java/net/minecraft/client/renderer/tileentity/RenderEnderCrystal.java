@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.item.EntityEnderCrystal;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 public class RenderEnderCrystal extends Render<EntityEnderCrystal> {
     private static final ResourceLocation ENDER_CRYSTAL_TEXTURES = new ResourceLocation("textures/entity/endercrystal/endercrystal.png");
@@ -26,7 +27,9 @@ public class RenderEnderCrystal extends Render<EntityEnderCrystal> {
         this.bindTexture(ENDER_CRYSTAL_TEXTURES);
         float f1 = MathHelper.sin(f * 0.2F) / 2.0F + 0.5F;
         f1 = f1 * f1 + f1;
-        this.modelEnderCrystal.render(entity, 0.0F, f * 3.0F, f1 * 0.2F, 0.0F, 0.0F, 0.0625F);
+        float bob = f1 * 0.2F;
+        VulkanTerrainPreview.withLivingLayer(() ->
+                this.modelEnderCrystal.render(entity, 0.0F, f * 3.0F, bob, 0.0F, 0.0F, 0.0625F));
         GlStateManager.popMatrix();
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
     }
