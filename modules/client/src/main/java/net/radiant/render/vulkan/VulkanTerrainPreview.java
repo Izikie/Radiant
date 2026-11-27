@@ -58,6 +58,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private ItemFeatureRenderer.Batch itemBatch;
     private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_LAYER, BLOCK_ENTITY_DAMAGE }
     private ModelCapture modelCapture;
+    private boolean signText;
     private float clearRed, clearGreen, clearBlue;
     private TerrainComparison comparison;
     private long frames;
@@ -321,6 +322,44 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     public static boolean capturingModel() {
         return active != null && active.modelCapture != null;
+    }
+
+    public static void withSignText(Runnable render) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || preview.itemBatch == null) {
+            render.run();
+            return;
+        }
+        boolean previous = preview.signText;
+        preview.signText = true;
+        try {
+            render.run();
+        } finally {
+            preview.signText = previous;
+        }
+    }
+
+    public static boolean capturingSignText() {
+        return active != null && active.signText;
+    }
+
+    public static void submitSignGlyph(int[] vertices) {
+        submitSignText(vertices, true);
+    }
+
+    public static void submitSignDecoration(WorldRenderer mesh) {
+        if (capturingSignText()) submitSignText(mesh.getVertexState().getRawBuffer(), false);
+    }
+
+    private static void submitSignText(int[] vertices, boolean textured) {
+        VulkanTerrainPreview preview = active;
+        preview.ensureAtlas(Minecraft.get());
+        preview.terrain.items.submitSignText(preview.itemBatch, vertices, textured);
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(vertices,
+                    textured ? DefaultVertexFormats.POSITION_TEX : DefaultVertexFormats.POSITION,
+                    textured ? GL_TRIANGLE_STRIP : GL_QUADS);
+        }
     }
 
     public static void submitModelPart(int[] vertices, int displayList) {

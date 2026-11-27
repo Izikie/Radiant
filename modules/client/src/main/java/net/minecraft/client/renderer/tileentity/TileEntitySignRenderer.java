@@ -98,7 +98,11 @@ public class TileEntitySignRenderer extends TileEntitySpecialRenderer<TileEntity
                         if (j == te.lineBeingEdited) {
                             s = "> " + s + " <";
                         }
-                        fontrenderer.drawString(s, -fontrenderer.getStringWidth(s) / 2, j * 10 - te.signText.length * 5, i);
+                        String line = s;
+                        int textX = -fontrenderer.getStringWidth(line) / 2;
+                        int textY = j * 10 - te.signText.length * 5;
+                        int color = i;
+                        VulkanTerrainPreview.withSignText(() -> fontrenderer.drawString(line, textX, textY, color));
                     }
                 }
             }

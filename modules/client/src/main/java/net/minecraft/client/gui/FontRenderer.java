@@ -6,6 +6,7 @@ import com.ibm.icu.text.Bidi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -195,6 +196,8 @@ public class FontRenderer implements IResourceManagerReloadListener {
         float charWidth = this.charWidthFloat[ch];
 
         float f1 = 7.99F;
+        captureGlyph(this.posX + f1 - 1.0F, italicStyle, i / 128.0F, j / 128.0F,
+                (i + f1 - 1.0F) / 128.0F, (j + 7.99F) / 128.0F);
         GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
         ClientBenchmark.recordDrawCall();
 
@@ -241,6 +244,8 @@ public class FontRenderer implements IResourceManagerReloadListener {
             float combinedGlyphSize = modifiedY - glyphX - 0.02F;
             float italicStyle = italic ? 1.0F : 0.0F;
 
+            captureGlyph(this.posX + combinedGlyphSize / 2.0F, italicStyle, f2 / 256.0F, f3 / 256.0F,
+                    (f2 + combinedGlyphSize) / 256.0F, (f3 + 15.98F) / 256.0F);
             GL11.glBegin(GL11.GL_TRIANGLE_STRIP);
             ClientBenchmark.recordDrawCall();
 
@@ -418,6 +423,22 @@ public class FontRenderer implements IResourceManagerReloadListener {
         }
     }
 
+    private void captureGlyph(float right, float italic, float u0, float v0, float u1, float v1) {
+        if (!VulkanTerrainPreview.capturingSignText()) return;
+        int top = Float.floatToRawIntBits(this.posY);
+        int bottom = Float.floatToRawIntBits(this.posY + 7.99F);
+        int leftU = Float.floatToRawIntBits(u0);
+        int rightU = Float.floatToRawIntBits(u1);
+        int topV = Float.floatToRawIntBits(v0);
+        int bottomV = Float.floatToRawIntBits(v1);
+        VulkanTerrainPreview.submitSignGlyph(new int[]{
+                Float.floatToRawIntBits(this.posX + italic), top, 0, leftU, topV,
+                Float.floatToRawIntBits(this.posX - italic), bottom, 0, leftU, bottomV,
+                Float.floatToRawIntBits(right + italic), top, 0, rightU, topV,
+                Float.floatToRawIntBits(right - italic), bottom, 0, rightU, bottomV
+        });
+    }
+
     protected void doDraw(float p_doDraw_1_) {
         if (this.strikethroughStyle) {
             Tessellator tessellator = Tessellator.get();
@@ -428,6 +449,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
             worldRenderer.pos((this.posX + p_doDraw_1_), (this.posY + (this.FONT_HEIGHT / 2F)), 0.0D).endVertex();
             worldRenderer.pos((this.posX + p_doDraw_1_), (this.posY + (this.FONT_HEIGHT / 2F) - 1.0F), 0.0D).endVertex();
             worldRenderer.pos(this.posX, (this.posY + (this.FONT_HEIGHT / 2F) - 1.0F), 0.0D).endVertex();
+            VulkanTerrainPreview.submitSignDecoration(worldRenderer);
             tessellator.draw();
             GlStateManager.enableTexture2D();
         }
@@ -442,6 +464,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
             worldRenderer.pos((this.posX + p_doDraw_1_), (this.posY + this.FONT_HEIGHT), 0.0D).endVertex();
             worldRenderer.pos((this.posX + p_doDraw_1_), (this.posY + this.FONT_HEIGHT - 1.0F), 0.0D).endVertex();
             worldRenderer.pos((this.posX + i), (this.posY + this.FONT_HEIGHT - 1.0F), 0.0D).endVertex();
+            VulkanTerrainPreview.submitSignDecoration(worldRenderer);
             tessellator.draw();
             GlStateManager.enableTexture2D();
         }

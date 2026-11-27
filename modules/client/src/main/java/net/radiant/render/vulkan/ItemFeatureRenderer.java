@@ -28,7 +28,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
-    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE }
+    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -124,6 +124,33 @@ final class ItemFeatureRenderer implements AutoCloseable {
         void submitBlockEntityDamage(Batch batch, int[] quads) {
             transformTextureUv(quads);
             submitModel(batch, quads, Material.BLOCK_ENTITY_DAMAGE);
+        }
+
+        void submitSignText(Batch batch, int[] vertices, boolean textured) {
+            int[] quad;
+            if (textured) {
+                quad = expandPositionTex(vertices);
+                // The OpenGL strip orders its last two vertices opposite to the indexed quad.
+                System.arraycopy(vertices, 15, quad, 2 * WORDS_PER_VERTEX, 3);
+                System.arraycopy(vertices, 18, quad, 2 * WORDS_PER_VERTEX + 4, 2);
+                System.arraycopy(vertices, 10, quad, 3 * WORDS_PER_VERTEX, 3);
+                System.arraycopy(vertices, 13, quad, 3 * WORDS_PER_VERTEX + 4, 2);
+            } else {
+                quad = new int[4 * WORDS_PER_VERTEX];
+                for (int vertex = 0; vertex < 4; vertex++) {
+                    int offset = vertex * WORDS_PER_VERTEX;
+                    System.arraycopy(vertices, vertex * 3, quad, offset, 3);
+                    quad[offset + 3] = -1;
+                }
+            }
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                FloatBuffer color = stack.mallocFloat(4);
+                glGetFloatv(GL_CURRENT_COLOR, color);
+                var tint = new Vector4f(color.get(0), color.get(1), color.get(2), color.get(3));
+                submit(batch, quad, textured ? Material.SIGN_GLYPH : Material.SIGN_DECORATION,
+                        textured ? boundTexture() : null, false, true,
+                        OpenGlHelper.lastBrightnessX, OpenGlHelper.lastBrightnessY, tint, NO_OVERLAY);
+            }
         }
 
         private void submitModel(Batch batch, int[] quads, Material material) {
@@ -273,7 +300,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
             int cullMode = VK_CULL_MODE_NONE;
             if ((material == Material.LIVING_OPAQUE || material == Material.LIVING_ADDITIVE_EQUAL
                     || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
-                    || material == Material.BLOCK_ENTITY_DAMAGE)
+                    || material == Material.BLOCK_ENTITY_DAMAGE || material == Material.SIGN_GLYPH
+                    || material == Material.SIGN_DECORATION)
                     && glIsEnabled(GL_CULL_FACE)) {
                 cullMode = glGetInteger(GL_CULL_FACE_MODE) == GL_FRONT ? VK_CULL_MODE_FRONT_BIT : VK_CULL_MODE_BACK_BIT;
             }
@@ -285,6 +313,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final VkDevice device;
     private final long layout, pipeline, glintPipeline, specialPipeline, specialUnculledPipeline, shadowPipeline, firePipeline, texturedOpaquePipeline, footprintPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline, dragonRaysPipeline, dragonBeamPipeline;
+    private final long[] signGlyphPipelines = new long[3];
+    private final long[] signDecorationPipelines = new long[3];
     private final long livingAdditivePipeline, livingAdditiveNoDepthWritePipeline, armorGlintPipeline;
     private final long[] livingOpaquePipelines = new long[3];
     private final long[] blockEntityDamagePipelines = new long[3];
@@ -411,6 +441,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     "color.rgb = applyFog(color.rgb, eyeZ); gl_FragDepth = clamp(gl_FragCoord.z - 40.0 / 16777215.0, 0.0, 1.0);")
                     : separateTextureFragment;
             for (int cullMode : new int[]{VK_CULL_MODE_NONE, VK_CULL_MODE_FRONT_BIT, VK_CULL_MODE_BACK_BIT}) {
+                signGlyphPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, false,
+                        cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
+                signDecorationPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, false,
+                        cullMode, VulkanGraphics.RGBA, inputs, vertex, untexturedFragment);
                 livingOpaquePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
@@ -594,6 +630,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case DRAGON_RAYS -> dragonRaysPipeline;
                 case DRAGON_BEAM -> dragonBeamPipeline;
                 case BLOCK_ENTITY_DAMAGE -> blockEntityDamagePipelines[model.cullMode];
+                case SIGN_GLYPH -> signGlyphPipelines[model.cullMode];
+                case SIGN_DECORATION -> signDecorationPipelines[model.cullMode];
                 case LIVING_OPAQUE_EQUAL -> livingOpaqueEqualPipelines[model.cullMode];
                 case LIVING_COLOR_EQUAL -> livingColorEqualPipelines[model.cullMode];
                 case LIVING_ADDITIVE_EQUAL -> livingAdditiveEqualPipelines[model.cullMode];
@@ -640,6 +678,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, dragonRaysPipeline, null);
         vkDestroyPipeline(device, dragonBeamPipeline, null);
         for (long pipeline : blockEntityDamagePipelines) vkDestroyPipeline(device, pipeline, null);
+        for (long pipeline : signGlyphPipelines) vkDestroyPipeline(device, pipeline, null);
+        for (long pipeline : signDecorationPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingColorEqualPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingOpaqueEqualPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingAdditiveEqualPipelines) vkDestroyPipeline(device, pipeline, null);
