@@ -28,7 +28,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
-    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL }
+    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -194,6 +194,19 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return quads;
         }
 
+        void submitDragonEffect(Batch batch, int[] vertices, boolean beam) {
+            if (beam) {
+                submit(batch, expandPositionTexColor(vertices), Material.DRAGON_BEAM, boundTexture(), false);
+                return;
+            }
+
+            int[] expanded = new int[vertices.length / 4 * WORDS_PER_VERTEX];
+            for (int src = 0, dst = 0; src < vertices.length; src += 4, dst += WORDS_PER_VERTEX) {
+                System.arraycopy(vertices, src, expanded, dst, 4);
+            }
+            submit(batch, expanded, Material.DRAGON_RAYS, null, false);
+        }
+
         void submitArrow(Batch batch, int[] vertices) {
             Material material = glIsEnabled(GL_BLEND) ? Material.SPECIAL : Material.TEXTURED_OPAQUE;
             submit(batch, expandPositionTex(vertices), material, boundTexture(), false, true);
@@ -265,7 +278,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     private final VkDevice device;
     private final long layout, pipeline, glintPipeline, specialPipeline, specialUnculledPipeline, shadowPipeline, firePipeline, texturedOpaquePipeline, footprintPipeline;
-    private final long modelBlendPipeline, livingTranslucentPipeline;
+    private final long modelBlendPipeline, livingTranslucentPipeline, dragonRaysPipeline, dragonBeamPipeline;
     private final long livingAdditivePipeline, livingAdditiveNoDepthWritePipeline, armorGlintPipeline;
     private final long[] livingOpaquePipelines = new long[3];
     private final long[] livingAdditiveEqualPipelines = new long[3];
@@ -377,6 +390,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     .replace("float lod = draw.mipmapped != 0 ? atlasMipLod(itemTexture, uv) : 0.0;", "")
                     .replace("vec4 texel = textureLod(itemTexture, uv, lod);", "vec4 texel = vec4(1);")
                     .replace("color.a = texel.a;", "");
+            String smoothVertex = vertex.replace("flat out vec4 tint", "out vec4 tint");
+            dragonRaysPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN, VulkanGraphics.Blend.SRC_ALPHA_ONE, false,
+                    inputs, smoothVertex, untexturedFragment.replace("flat in vec4 tint", "in vec4 tint"));
+            dragonBeamPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP, VulkanGraphics.Blend.OPAQUE, true,
+                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, smoothVertex,
+                    separateTextureFragment.replace("flat in vec4 tint", "in vec4 tint"));
             for (int cullMode : new int[]{VK_CULL_MODE_NONE, VK_CULL_MODE_FRONT_BIT, VK_CULL_MODE_BACK_BIT}) {
                 livingOpaquePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
@@ -555,6 +576,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case LIVING_OPAQUE -> livingOpaquePipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
                 case ARMOR_GLINT -> armorGlintPipeline;
+                case DRAGON_RAYS -> dragonRaysPipeline;
+                case DRAGON_BEAM -> dragonBeamPipeline;
                 case LIVING_OPAQUE_EQUAL -> livingOpaqueEqualPipelines[model.cullMode];
                 case LIVING_COLOR_EQUAL -> livingColorEqualPipelines[model.cullMode];
                 case LIVING_ADDITIVE_EQUAL -> livingAdditiveEqualPipelines[model.cullMode];
@@ -576,6 +599,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
             parameters.putFloat(0, model.blockLight).putFloat(Float.BYTES, model.skyLight);
             parameters.putInt(2 * Float.BYTES, model.mipmapped ? 1 : 0);
             vkCmdPushConstants(commands, layout, STAGES, VulkanFogState.BYTES, parameters);
+            if (model.material == Material.DRAGON_RAYS || model.material == Material.DRAGON_BEAM) {
+                int vertexCount = model.quads.length / WORDS_PER_VERTEX;
+                vkCmdDraw(commands, vertexCount, 1, firstVertex, instance++);
+                firstVertex += vertexCount;
+                continue;
+            }
             int quads = model.quads.length / (4 * WORDS_PER_VERTEX);
             for (int first = 0; first < quads; first += VulkanQuadIndices.CAPACITY) {
                 int count = Math.min(quads - first, VulkanQuadIndices.CAPACITY);
@@ -592,6 +621,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, texturedOpaquePipeline, null);
         vkDestroyPipeline(device, firePipeline, null);
         vkDestroyPipeline(device, armorGlintPipeline, null);
+        vkDestroyPipeline(device, dragonRaysPipeline, null);
+        vkDestroyPipeline(device, dragonBeamPipeline, null);
         for (long pipeline : livingColorEqualPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingOpaqueEqualPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingAdditiveEqualPipelines) vkDestroyPipeline(device, pipeline, null);

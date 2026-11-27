@@ -122,6 +122,7 @@ public class RenderDragon extends RenderLiving<EntityDragon> {
             worldrenderer.pos(f9, f10, f6).tex(f11, f7).color(255, 255, 255, 255).endVertex();
         }
 
+        VulkanTerrainPreview.submitDragonEffect(worldrenderer, true);
         tessellator.draw();
         GlStateManager.enableCull();
         GlStateManager.shadeModel(GL11.GL_FLAT);

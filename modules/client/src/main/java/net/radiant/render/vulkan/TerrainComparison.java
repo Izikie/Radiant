@@ -90,9 +90,13 @@ final class TerrainComparison implements AutoCloseable {
     }
 
     void drawOverlay(int[] vertices, VertexFormat format) {
+        drawOverlay(vertices, format, GL_QUADS);
+    }
+
+    void drawOverlay(int[] vertices, VertexFormat format, int mode) {
         drawOverlay(() -> {
             var mesh = overlayReference.getWorldRenderer();
-            mesh.begin(GL_QUADS, format);
+            mesh.begin(mode, format);
             mesh.addVertexData(vertices);
             overlayReference.draw();
         });

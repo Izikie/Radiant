@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.boss.EntityDragon;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 import java.util.Random;
@@ -50,6 +51,7 @@ public class LayerEnderDragonDeath implements LayerRenderer<EntityDragon> {
                 worldrenderer.pos(0.866D * f3, f2, (-0.5F * f3)).color(255, 0, 255, 0).endVertex();
                 worldrenderer.pos(0.0D, f2, (f3)).color(255, 0, 255, 0).endVertex();
                 worldrenderer.pos(-0.866D * f3, f2, (-0.5F * f3)).color(255, 0, 255, 0).endVertex();
+                VulkanTerrainPreview.submitDragonEffect(worldrenderer, false);
                 tessellator.draw();
             }
 
