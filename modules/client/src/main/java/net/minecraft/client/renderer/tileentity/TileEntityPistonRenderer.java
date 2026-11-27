@@ -13,6 +13,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntityPiston;
 import net.minecraft.util.BlockPos;
 import net.minecraft.world.World;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class TileEntityPistonRenderer extends TileEntitySpecialRenderer<TileEntityPiston> {
@@ -59,6 +60,7 @@ public class TileEntityPistonRenderer extends TileEntitySpecialRenderer<TileEnti
             }
 
             worldrenderer.setTranslation(0.0D, 0.0D, 0.0D);
+            VulkanTerrainPreview.submitMovingBlock(worldrenderer);
             tessellator.draw();
             RenderHelper.enableStandardItemLighting();
         }
