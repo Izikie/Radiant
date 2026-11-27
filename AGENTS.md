@@ -13,10 +13,10 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port sign text and verify glyphs on standing and wall signs, including the breaking pass interaction.
-- **Last verified renderer commit.** At `94749800`, standing and wall sign models and breaking overlays matched
-  same-frame Radiant OpenGL across all four configurations. The production build is restored. See [the sign parity history](renderer-port/docs/history/signs.md).
-- **Remaining gap.** Sign text, remaining block-entity draws, other specialized entity draws, first-person rendering, remaining frame
+- **Next step.** Port the beacon beam and verify the rotating core, translucent shell, and colored segments.
+- **Last verified renderer commit.** At `694e2f33`, text on standing and wall signs matched same-frame Radiant OpenGL
+  across all four configurations. The production build is restored. See [the sign parity history](renderer-port/docs/history/signs.md).
+- **Remaining gap.** Remaining block-entity draws, other specialized entity draws, first-person rendering, remaining frame
   composition, and an intermittent one-level dragon eye difference need parity.
 
 ## Where to look

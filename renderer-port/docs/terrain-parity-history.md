@@ -29,4 +29,4 @@
 - <a id="skulls"></a>[Skull block entities](history/skulls.md) · `8f7c147b`
 - <a id="enchanting-book"></a>[Enchanting table book](history/enchanting-book.md) · `6cd63688`
 - <a id="banners"></a>[Standing and wall banners](history/banners.md) · `d12d3637`
-- <a id="signs"></a>[Standing and wall sign models](history/signs.md) · `94749800`
+- <a id="signs"></a>[Standing and wall signs](history/signs.md) · `94749800`, `694e2f33`
