@@ -10,6 +10,17 @@ frames with zero differing pixels and zero Vulkan validation errors.
 
 Reproduce the model fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-model.init.gradle --warmup 2 --seconds 2`.
 
+### Hurt and death dissolve
+
+At `5775030b`, the hurt overlay blends red over the depth-equal model. The death pass writes depth at the legacy
+alpha threshold, then draws the base texture and additive eyes at equal depth.
+
+The fixture (`run-2b4npuij`) matched all 308 populated frames across the four configurations. The paired captures show
+the red hurt overlay and dissolve cutouts during wing animation. The production parity check (`run-d5cumxch`) matched
+all 113 populated frames with zero differing pixels and zero Vulkan validation errors.
+
+Reproduce the fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-overlays.init.gradle --warmup 2 --seconds 2`.
+
 ### Next-session checks
 
-Port the hurt overlay, death dissolve, death rays, and crystal healing beam.
+Port the death rays and crystal healing beam.
