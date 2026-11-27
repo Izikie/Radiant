@@ -13,9 +13,9 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port moving piston blocks and verify extending heads, retracting heads and bases, and translucent pushed blocks.
-- **Last verified renderer commit.** At `d1c13995`, the segmented beacon beam matched same-frame Radiant OpenGL across
-  all four configurations. The production build is restored. See [the beacon parity history](renderer-port/docs/history/beacon.md).
+- **Next step.** Port the End portal surface and verify the scrolling projective layers and additive blend.
+- **Last verified renderer commit.** At `093a91a0`, moving piston heads, bases, and pushed glass matched same-frame
+  Radiant OpenGL across all four configurations. The production build is restored. See [the piston parity history](renderer-port/docs/history/pistons.md).
 - **Remaining gap.** Remaining block-entity draws, other specialized entity draws, first-person rendering, remaining frame
   composition, and an intermittent one-level dragon eye difference need parity.
 

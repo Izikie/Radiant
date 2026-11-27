@@ -31,3 +31,4 @@
 - <a id="banners"></a>[Standing and wall banners](history/banners.md) · `d12d3637`
 - <a id="signs"></a>[Standing and wall signs](history/signs.md) · `94749800`, `694e2f33`
 - <a id="beacon"></a>[Beacon beam](history/beacon.md) · `d1c13995`
+- <a id="pistons"></a>[Moving piston blocks](history/pistons.md) · `093a91a0`
