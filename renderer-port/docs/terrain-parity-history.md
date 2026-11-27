@@ -30,3 +30,4 @@
 - <a id="enchanting-book"></a>[Enchanting table book](history/enchanting-book.md) · `6cd63688`
 - <a id="banners"></a>[Standing and wall banners](history/banners.md) · `d12d3637`
 - <a id="signs"></a>[Standing and wall signs](history/signs.md) · `94749800`, `694e2f33`
+- <a id="beacon"></a>[Beacon beam](history/beacon.md) · `d1c13995`

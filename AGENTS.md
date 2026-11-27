@@ -13,9 +13,9 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the beacon beam and verify the rotating core, translucent shell, and colored segments.
-- **Last verified renderer commit.** At `694e2f33`, text on standing and wall signs matched same-frame Radiant OpenGL
-  across all four configurations. The production build is restored. See [the sign parity history](renderer-port/docs/history/signs.md).
+- **Next step.** Port moving piston blocks and verify extending heads, retracting heads and bases, and translucent pushed blocks.
+- **Last verified renderer commit.** At `d1c13995`, the segmented beacon beam matched same-frame Radiant OpenGL across
+  all four configurations. The production build is restored. See [the beacon parity history](renderer-port/docs/history/beacon.md).
 - **Remaining gap.** Remaining block-entity draws, other specialized entity draws, first-person rendering, remaining frame
   composition, and an intermittent one-level dragon eye difference need parity.
 
