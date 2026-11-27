@@ -13,9 +13,9 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the enchanting table book and verify its opening, closing, rotation, and page turns.
-- **Last verified renderer commit.** At `8f7c147b`, floor and wall skulls and their breaking overlays matched same-frame
-  Radiant OpenGL across all four configurations. The production build is restored. See [the skull parity history](renderer-port/docs/history/skulls.md).
+- **Next step.** Port standing and wall banners and verify their patterned textures and cloth motion.
+- **Last verified renderer commit.** At `6cd63688`, the enchanting table book matched same-frame Radiant OpenGL across
+  all four configurations. The production build is restored. See [the enchanting book parity history](renderer-port/docs/history/enchanting-book.md).
 - **Remaining gap.** Remaining block-entity draws, other specialized entity draws, first-person rendering, remaining frame
   composition, and an intermittent one-level dragon eye difference need parity.
 

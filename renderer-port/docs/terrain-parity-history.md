@@ -27,3 +27,4 @@
 - <a id="ender-dragon"></a><a id="next-session-checks"></a>[Ender Dragon and End Crystal](history/ender-dragon.md) · `6842457e`, `5775030b`, `1505248c`, `229c60f0`
 - <a id="chests"></a>[Chest block entities](history/chests.md) · `f83466fa`
 - <a id="skulls"></a>[Skull block entities](history/skulls.md) · `8f7c147b`
+- <a id="enchanting-book"></a>[Enchanting table book](history/enchanting-book.md) · `6cd63688`
