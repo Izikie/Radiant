@@ -1,0 +1,15 @@
+# Ender Dragon
+
+At `6842457e`, the dragon submits its model and additive eyes in legacy draw order. Vulkan preserves front and back
+face culling for the mirrored wings and legs and uses depth equality for the eye layer.
+
+The static and flapping dragon fixture (`run-bcl3s4xr`) matched all 200 populated frames across display lists and VBOs
+with render regions off and on. Paired captures show the dragon partially occluded by terrain, with visible magenta
+eyes and changing wing poses. The production rebuild and parity check (`run-jm6t5uuk`) matched all 119 populated
+frames with zero differing pixels and zero Vulkan validation errors.
+
+Reproduce the model fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-model.init.gradle --warmup 2 --seconds 2`.
+
+### Next-session checks
+
+Port the hurt overlay, death dissolve, death rays, and crystal healing beam.
