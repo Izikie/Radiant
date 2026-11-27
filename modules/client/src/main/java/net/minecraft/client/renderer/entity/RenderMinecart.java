@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3;
 
@@ -91,7 +92,8 @@ public class RenderMinecart<T extends EntityMinecart> extends Render<T> {
         }
 
         GlStateManager.scale(-1.0F, -1.0F, 1.0F);
-        this.modelMinecart.render(entity, 0.0F, 0.0F, -0.1F, 0.0F, 0.0F, 0.0625F);
+        VulkanTerrainPreview.withLivingLayer(() ->
+                this.modelMinecart.render(entity, 0.0F, 0.0F, -0.1F, 0.0F, 0.0F, 0.0625F));
         GlStateManager.popMatrix();
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
     }

@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.projectile.EntityWitherSkull;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 public class RenderWitherSkull extends Render<EntityWitherSkull> {
     private static final ResourceLocation INVULNERABLE_WITHER_TEXTURES = new ResourceLocation("textures/entity/wither/wither_invulnerable.png");
@@ -41,7 +42,8 @@ public class RenderWitherSkull extends Render<EntityWitherSkull> {
         GlStateManager.scale(-1.0F, -1.0F, 1.0F);
         GlStateManager.enableAlpha();
         this.bindEntityTexture(entity);
-        this.skeletonHeadModel.render(entity, 0.0F, 0.0F, 0.0F, f, f1, f2);
+        VulkanTerrainPreview.withLivingLayer(() ->
+                this.skeletonHeadModel.render(entity, 0.0F, 0.0F, 0.0F, f, f1, f2));
         GlStateManager.popMatrix();
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
     }
