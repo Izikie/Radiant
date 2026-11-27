@@ -56,7 +56,8 @@ public class RenderDragon extends RenderLiving<EntityDragon> {
             GlStateManager.enableAlpha();
             GlStateManager.alphaFunc(GL11.GL_GREATER, f);
             this.bindTexture(ENDER_DRAGON_EXPLODING_TEXTURES);
-            this.mainModel.render(entitylivingbaseIn, p_77036_2_, p_77036_3_, p_77036_4_, p_77036_5_, p_77036_6_, scaleFactor);
+            VulkanTerrainPreview.withLivingLayer(() -> this.mainModel.render(entitylivingbaseIn,
+                    p_77036_2_, p_77036_3_, p_77036_4_, p_77036_5_, p_77036_6_, scaleFactor));
             GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
             GlStateManager.depthFunc(GL11.GL_EQUAL);
         }
@@ -71,7 +72,8 @@ public class RenderDragon extends RenderLiving<EntityDragon> {
             GlStateManager.enableBlend();
             GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GlStateManager.color(1.0F, 0.0F, 0.0F, 0.5F);
-            this.mainModel.render(entitylivingbaseIn, p_77036_2_, p_77036_3_, p_77036_4_, p_77036_5_, p_77036_6_, scaleFactor);
+            VulkanTerrainPreview.withLivingLayer(() -> this.mainModel.render(entitylivingbaseIn,
+                    p_77036_2_, p_77036_3_, p_77036_4_, p_77036_5_, p_77036_6_, scaleFactor));
             GlStateManager.enableTexture2D();
             GlStateManager.disableBlend();
             GlStateManager.depthFunc(GL11.GL_LEQUAL);

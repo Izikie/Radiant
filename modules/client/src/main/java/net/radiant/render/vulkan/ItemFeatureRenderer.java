@@ -28,7 +28,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
-    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL }
+    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -112,6 +112,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? Material.LIVING_ADDITIVE : Material.LIVING_ADDITIVE_NO_DEPTH_WRITE);
                 return;
             }
+            if (glGetInteger(GL_DEPTH_FUNC) == GL_EQUAL) {
+                submitModel(batch, quads, glIsEnabled(GL_TEXTURE_2D) ? Material.LIVING_OPAQUE_EQUAL : Material.LIVING_COLOR_EQUAL);
+                return;
+            }
             Material material = !glGetBoolean(GL_DEPTH_WRITEMASK) ? Material.LIVING_TRANSLUCENT
                     : glIsEnabled(GL_BLEND) ? Material.MODEL_BLEND : Material.LIVING_OPAQUE;
             submitModel(batch, quads, material);
@@ -122,7 +126,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 FloatBuffer color = stack.mallocFloat(4);
                 glGetFloatv(GL_CURRENT_COLOR, color);
                 var tint = new Vector4f(color.get(0), color.get(1), color.get(2), color.get(3));
-                submit(batch, quads, material, boundTexture(), false, false,
+                submit(batch, quads, material, material == Material.LIVING_COLOR_EQUAL ? null : boundTexture(), false, false,
                         OpenGlHelper.lastBrightnessX, OpenGlHelper.lastBrightnessY, tint, captureOverlay(color));
             }
         }
@@ -249,7 +253,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
             var pose = new VulkanFogState();
             pose.capture();
             int cullMode = VK_CULL_MODE_NONE;
-            if ((material == Material.LIVING_OPAQUE || material == Material.LIVING_ADDITIVE_EQUAL)
+            if ((material == Material.LIVING_OPAQUE || material == Material.LIVING_ADDITIVE_EQUAL
+                    || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL)
                     && glIsEnabled(GL_CULL_FACE)) {
                 cullMode = glGetInteger(GL_CULL_FACE_MODE) == GL_FRONT ? VK_CULL_MODE_FRONT_BIT : VK_CULL_MODE_BACK_BIT;
             }
@@ -264,6 +269,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long livingAdditivePipeline, livingAdditiveNoDepthWritePipeline, armorGlintPipeline;
     private final long[] livingOpaquePipelines = new long[3];
     private final long[] livingAdditiveEqualPipelines = new long[3];
+    private final long[] livingOpaqueEqualPipelines = new long[3];
+    private final long[] livingColorEqualPipelines = new long[3];
     private final VulkanTextureBindings textures;
     private final Map<VulkanTextureBindings.Image, VulkanTextureBindings> modelTextures = new IdentityHashMap<>();
     private VulkanBuffer vertices;
@@ -366,6 +373,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
             livingAdditiveNoDepthWritePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ONE_ONE, false,
                     VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
+            String untexturedFragment = header + fragment
+                    .replace("float lod = draw.mipmapped != 0 ? atlasMipLod(itemTexture, uv) : 0.0;", "")
+                    .replace("vec4 texel = textureLod(itemTexture, uv, lod);", "vec4 texel = vec4(1);")
+                    .replace("color.a = texel.a;", "");
             for (int cullMode : new int[]{VK_CULL_MODE_NONE, VK_CULL_MODE_FRONT_BIT, VK_CULL_MODE_BACK_BIT}) {
                 livingOpaquePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
@@ -375,6 +386,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 livingAdditiveEqualPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ONE_ONE, true, VulkanGraphics.RGBA,
                         modelRasterization, VK_COMPARE_OP_EQUAL, inputs, vertex, separateTextureFragment);
+                livingOpaqueEqualPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true, VulkanGraphics.RGBA,
+                        modelRasterization, VK_COMPARE_OP_EQUAL, inputs, vertex, separateTextureFragment);
+                livingColorEqualPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true, VulkanGraphics.RGBA,
+                        modelRasterization, VK_COMPARE_OP_EQUAL, inputs, vertex, untexturedFragment);
             }
             armorGlintPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ITEM_GLINT, false,
@@ -413,13 +430,17 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     static boolean supportsLivingLayer() {
-        if (!glIsEnabled(GL_TEXTURE_2D)) return false;
+        boolean textured = glIsEnabled(GL_TEXTURE_2D);
         boolean culled = glIsEnabled(GL_CULL_FACE);
         if (culled && glGetInteger(GL_CULL_FACE_MODE) == GL_FRONT_AND_BACK) return false;
-        if (isArmorGlint()) return !culled;
+        if (textured && isArmorGlint()) return !culled;
         int depthFunc = glGetInteger(GL_DEPTH_FUNC);
-        if (depthFunc == GL_EQUAL) return isLivingAdditive() && glGetBoolean(GL_DEPTH_WRITEMASK);
-        if (depthFunc != GL_LEQUAL) return false;
+        if (depthFunc == GL_EQUAL && glGetBoolean(GL_DEPTH_WRITEMASK)) {
+            return textured ? !glIsEnabled(GL_BLEND) || isLivingAdditive()
+                    : glIsEnabled(GL_BLEND) && glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA
+                    && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA;
+        }
+        if (!textured || depthFunc != GL_LEQUAL) return false;
         if (culled) return glGetBoolean(GL_DEPTH_WRITEMASK) && !glIsEnabled(GL_BLEND);
         return isLivingAdditive() || (glGetBoolean(GL_DEPTH_WRITEMASK)
                 && (!glIsEnabled(GL_BLEND) || (glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA
@@ -534,6 +555,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case LIVING_OPAQUE -> livingOpaquePipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
                 case ARMOR_GLINT -> armorGlintPipeline;
+                case LIVING_OPAQUE_EQUAL -> livingOpaqueEqualPipelines[model.cullMode];
+                case LIVING_COLOR_EQUAL -> livingColorEqualPipelines[model.cullMode];
                 case LIVING_ADDITIVE_EQUAL -> livingAdditiveEqualPipelines[model.cullMode];
                 case LIVING_ADDITIVE -> livingAdditivePipeline;
                 case LIVING_ADDITIVE_NO_DEPTH_WRITE -> livingAdditiveNoDepthWritePipeline;
@@ -569,6 +592,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, texturedOpaquePipeline, null);
         vkDestroyPipeline(device, firePipeline, null);
         vkDestroyPipeline(device, armorGlintPipeline, null);
+        for (long pipeline : livingColorEqualPipelines) vkDestroyPipeline(device, pipeline, null);
+        for (long pipeline : livingOpaqueEqualPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingAdditiveEqualPipelines) vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipeline(device, livingAdditiveNoDepthWritePipeline, null);
         vkDestroyPipeline(device, livingAdditivePipeline, null);
