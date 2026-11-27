@@ -4,6 +4,7 @@ import net.minecraft.client.model.ModelChest;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.tileentity.TileEntityEnderChest;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class TileEntityEnderChestRenderer extends TileEntitySpecialRenderer<TileEntityEnderChest> {
@@ -59,7 +60,7 @@ public class TileEntityEnderChestRenderer extends TileEntitySpecialRenderer<Tile
         f = 1.0F - f;
         f = 1.0F - f * f * f;
         this.field_147521_c.chestLid.rotateAngleX = -(f * (float) Math.PI / 2.0F);
-        this.field_147521_c.renderAll();
+        VulkanTerrainPreview.withBlockEntityModel(destroyStage >= 0, this.field_147521_c::renderAll);
         GlStateManager.disableRescaleNormal();
         GlStateManager.popMatrix();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);

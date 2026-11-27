@@ -7,6 +7,7 @@ import net.minecraft.client.model.ModelLargeChest;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 import java.util.Calendar;
@@ -149,7 +150,7 @@ public class TileEntityChestRenderer extends TileEntitySpecialRenderer<TileEntit
             f = 1.0F - f;
             f = 1.0F - f * f * f;
             modelchest.chestLid.rotateAngleX = -(f * (float) Math.PI / 2.0F);
-            modelchest.renderAll();
+            VulkanTerrainPreview.withBlockEntityModel(destroyStage >= 0, modelchest::renderAll);
             GlStateManager.disableRescaleNormal();
             GlStateManager.popMatrix();
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);

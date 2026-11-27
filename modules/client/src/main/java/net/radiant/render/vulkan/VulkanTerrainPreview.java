@@ -56,7 +56,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private Extraction frame;
     private boolean frameStarted;
     private ItemFeatureRenderer.Batch itemBatch;
-    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_LAYER }
+    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_LAYER, BLOCK_ENTITY_DAMAGE }
     private ModelCapture modelCapture;
     private float clearRed, clearGreen, clearBlue;
     private TerrainComparison comparison;
@@ -297,11 +297,16 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         withModelCapture(ModelCapture.LIVING_LAYER, render);
     }
 
+    public static void withBlockEntityModel(boolean damaged, Runnable render) {
+        withModelCapture(damaged ? ModelCapture.BLOCK_ENTITY_DAMAGE : ModelCapture.LIVING_LAYER, render);
+    }
+
     private static void withModelCapture(ModelCapture capture, Runnable render) {
         VulkanTerrainPreview preview = active;
         if (preview == null || preview.itemBatch == null
                 || (capture == ModelCapture.MOB_APPEARANCE && preview.itemBatch != preview.terrain.items.litParticles)
-                || ((capture == ModelCapture.LIVING || capture == ModelCapture.LIVING_LAYER) && preview.modelCapture != null)) {
+                || ((capture == ModelCapture.LIVING || capture == ModelCapture.LIVING_LAYER
+                || capture == ModelCapture.BLOCK_ENTITY_DAMAGE) && preview.modelCapture != null)) {
             render.run();
             return;
         }
@@ -330,6 +335,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             case SPECIAL_ITEM -> items.submitSpecial(preview.itemBatch, quads);
             case MOB_APPEARANCE -> items.submitMobAppearance(preview.itemBatch, quads);
             case LIVING, LIVING_LAYER -> items.submitLivingModel(preview.itemBatch, quads);
+            case BLOCK_ENTITY_DAMAGE -> items.submitBlockEntityDamage(preview.itemBatch, quads);
         }
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(() -> GlStateManager.callList(displayList));
