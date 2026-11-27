@@ -13,9 +13,9 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port standing and wall banners and verify their patterned textures and cloth motion.
-- **Last verified renderer commit.** At `6cd63688`, the enchanting table book matched same-frame Radiant OpenGL across
-  all four configurations. The production build is restored. See [the enchanting book parity history](renderer-port/docs/history/enchanting-book.md).
+- **Next step.** Port standing and wall sign models and verify their breaking overlays, then port sign text.
+- **Last verified renderer commit.** At `d12d3637`, standing and wall banners matched same-frame Radiant OpenGL across
+  all four configurations. The production build is restored. See [the banner parity history](renderer-port/docs/history/banners.md).
 - **Remaining gap.** Remaining block-entity draws, other specialized entity draws, first-person rendering, remaining frame
   composition, and an intermittent one-level dragon eye difference need parity.
 

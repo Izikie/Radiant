@@ -28,3 +28,4 @@
 - <a id="chests"></a>[Chest block entities](history/chests.md) · `f83466fa`
 - <a id="skulls"></a>[Skull block entities](history/skulls.md) · `8f7c147b`
 - <a id="enchanting-book"></a>[Enchanting table book](history/enchanting-book.md) · `6cd63688`
+- <a id="banners"></a>[Standing and wall banners](history/banners.md) · `d12d3637`
