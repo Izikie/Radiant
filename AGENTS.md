@@ -13,12 +13,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the Ender Dragon's death rays and crystal healing beam.
-- **Last verified renderer commit.** At `5775030b`, the Ender Dragon's hurt overlay and death dissolve matched
-  same-frame Radiant OpenGL across all four configurations. The production build is restored.
+- **Next step.** Port the End Crystal model and verify its spinning textured parts at the healing beam endpoint.
+- **Last verified renderer commit.** At `1505248c`, the Ender Dragon's death rays and healing beam matched same-frame
+  Radiant OpenGL across all four configurations. The production build is restored.
   See [the dragon parity history](renderer-port/docs/history/ender-dragon.md).
-- **Remaining gap.** Dragon death rays and healing beam, other specialized entity and block-entity draws, first-person
-  rendering, and the remaining frame composition passes need parity.
+- **Remaining gap.** End Crystal and other specialized entity and block-entity draws, first-person rendering, and the
+  remaining frame composition passes need parity.
 
 ## Where to look
 

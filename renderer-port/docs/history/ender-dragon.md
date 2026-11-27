@@ -21,6 +21,16 @@ all 113 populated frames with zero differing pixels and zero Vulkan validation e
 
 Reproduce the fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-overlays.init.gradle --warmup 2 --seconds 2`.
 
+### Death rays and healing beam
+
+At `1505248c`, Vulkan draws the smoothly shaded death-ray fans and textured crystal healing strip in order with the
+dragon's model. The fixture (`run-7vwwlisy`) matched all 359 populated frames across the four configurations. Paired
+captures show the rays crossing foreground terrain and the healing beam passing behind an animated wing. The
+production check (`run-qvcuydhv`) matched all 118 populated frames with zero differing pixels and zero Vulkan
+validation errors.
+
+Reproduce the effects fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-effects.init.gradle --warmup 2 --seconds 2`.
+
 ### Next-session checks
 
-Port the death rays and crystal healing beam.
+Port the spinning End Crystal model and verify it at the healing beam endpoint.
