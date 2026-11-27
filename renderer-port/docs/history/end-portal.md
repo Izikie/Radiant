@@ -40,3 +40,9 @@ the full four-mode fixture with the unchanged OpenGL renderer.
 
 After the diagnostics, the restored production check (`run-0e2rv4p0`) matched all 42 populated frames across the four
 configurations, with zero Vulkan validation errors.
+
+The direct plane evaluation diagnostic (`run-sr8j1d08`) used the constant object-space Q implied by the translated
+eye plane while retaining fixed-function eye-linear Q on OpenGL. The base layer matched 0 of 5 populated display-list
+frames, with 1,237 differing pixels and zero validation errors. Sample 4 differed within the portal surfaces in
+`run/benchmarks/terrain-pair-15959618394046368585`, with a maximum RGB channel error of 15 for that sample.
+Reproduce with `python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-analytic-q.init.gradle --warmup 2 --seconds 3`.

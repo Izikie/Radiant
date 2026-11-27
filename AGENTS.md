@@ -13,12 +13,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Match the End portal eye-linear Q calculation and interpolation at `c8f80fe1`, then verify all 16 layers.
-  See [the End portal parity history](renderer-port/docs/history/end-portal.md) for the failing runs and diagnostic.
-- **Last verified renderer commit.** At `093a91a0`, moving piston heads, bases, and pushed glass matched same-frame
-  Radiant OpenGL across all four configurations. The production build is restored. See [the piston parity history](renderer-port/docs/history/pistons.md).
-- **Remaining gap.** End portal parity, remaining block-entity draws, other specialized entity draws, first-person rendering, remaining frame
-  composition, and an intermittent one-level dragon eye difference need parity.
+- **Next step.** Trace the End portal's eye-linear Q through interpolation and texel selection at a mismatched pixel,
+  then verify all 16 layers. See [the End portal parity history](renderer-port/docs/history/end-portal.md) for the
+  feedback replay and direct plane evaluation diagnostics.
+- **Last verified renderer commit.** At `792b5c89`, the boat hull, empty minecart body, and both wither skull variants
+  matched same-frame Radiant OpenGL across all four configurations. See [the model parity history](renderer-port/docs/history/vehicle-skull.md).
+- **Remaining gap.** End portal parity, remaining block-entity draws, minecart contents and other specialized entity
+  draws, first-person rendering, remaining frame composition, and an intermittent one-level dragon eye difference need parity.
 
 ## Where to look
 
