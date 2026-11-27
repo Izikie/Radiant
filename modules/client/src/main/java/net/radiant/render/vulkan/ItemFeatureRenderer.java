@@ -28,7 +28,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
-    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT }
+    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -96,6 +96,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
 
         void submitLivingModel(Batch batch, int[] quads) {
+            if (isLivingAdditive()) {
+                transformTextureUv(quads);
+                submitModel(batch, quads, glGetBoolean(GL_DEPTH_WRITEMASK)
+                        ? Material.LIVING_ADDITIVE : Material.LIVING_ADDITIVE_NO_DEPTH_WRITE);
+                return;
+            }
             Material material = !glGetBoolean(GL_DEPTH_WRITEMASK) ? Material.LIVING_TRANSLUCENT
                     : glIsEnabled(GL_BLEND) ? Material.MODEL_BLEND : Material.LIVING_OPAQUE;
             submitModel(batch, quads, material);
@@ -207,7 +213,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     glintTexture = VulkanTextureBindings.Image.capture();
                     glintId = id;
                 }
-                transformGlintUv(quads);
+                transformTextureUv(quads);
             }
             submit(batch, quads, glint ? Material.GLINT : Material.ATLAS, null, false);
         }
@@ -240,6 +246,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final VkDevice device;
     private final long layout, pipeline, glintPipeline, specialPipeline, specialUnculledPipeline, shadowPipeline, firePipeline, texturedOpaquePipeline, footprintPipeline;
     private final long modelBlendPipeline, livingOpaquePipeline, livingTranslucentPipeline;
+    private final long livingAdditivePipeline, livingAdditiveNoDepthWritePipeline;
     private final VulkanTextureBindings textures;
     private final Map<VulkanTextureBindings.Image, VulkanTextureBindings> modelTextures = new IdentityHashMap<>();
     private VulkanBuffer vertices;
@@ -339,6 +346,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
             livingTranslucentPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, false,
                     VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
+            livingAdditivePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ONE_ONE, true,
+                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
+            livingAdditiveNoDepthWritePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ONE_ONE, false,
+                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
             footprintPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true, inputs, vertex, separateTextureFragment);
             shadowPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
@@ -346,7 +359,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
-    private static void transformGlintUv(int[] vertices) {
+    private static void transformTextureUv(int[] vertices) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer values = stack.mallocFloat(16);
             glGetFloatv(GL_TEXTURE_MATRIX, values);
@@ -361,13 +374,17 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
+    private static boolean isLivingAdditive() {
+        return glIsEnabled(GL_BLEND) && glGetInteger(GL_BLEND_SRC) == GL_ONE
+                && glGetInteger(GL_BLEND_DST) == GL_ONE;
+    }
+
     static boolean supportsLivingLayer() {
-        // Additive eyes, aura and glint need their own material and depth state.
         return glIsEnabled(GL_TEXTURE_2D) && !glIsEnabled(GL_CULL_FACE)
                 && glGetInteger(GL_DEPTH_FUNC) == GL_LEQUAL
-                && glGetBoolean(GL_DEPTH_WRITEMASK)
+                && (isLivingAdditive() || (glGetBoolean(GL_DEPTH_WRITEMASK)
                 && (!glIsEnabled(GL_BLEND) || (glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA
-                && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA));
+                && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA))));
     }
 
     private static void prepareLighting(int[] vertices, boolean useCurrentNormal) {
@@ -477,6 +494,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MODEL_BLEND -> modelBlendPipeline;
                 case LIVING_OPAQUE -> livingOpaquePipeline;
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
+                case LIVING_ADDITIVE -> livingAdditivePipeline;
+                case LIVING_ADDITIVE_NO_DEPTH_WRITE -> livingAdditiveNoDepthWritePipeline;
                 case FOOTPRINT -> footprintPipeline;
                 case TEXTURED_OPAQUE -> texturedOpaquePipeline;
             };
@@ -508,6 +527,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         if (vertices != null) vertices.close();
         vkDestroyPipeline(device, texturedOpaquePipeline, null);
         vkDestroyPipeline(device, firePipeline, null);
+        vkDestroyPipeline(device, livingAdditiveNoDepthWritePipeline, null);
+        vkDestroyPipeline(device, livingAdditivePipeline, null);
         vkDestroyPipeline(device, livingTranslucentPipeline, null);
         vkDestroyPipeline(device, livingOpaquePipeline, null);
         vkDestroyPipeline(device, modelBlendPipeline, null);
