@@ -452,6 +452,17 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.terrain.items.submitDragonEffect(preview.itemBatch, vertices, beam);
     }
 
+    public static void submitBeaconBeam(WorldRenderer mesh, boolean glow) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || preview.itemBatch == null || mesh.getVertexCount() == 0) return;
+        preview.ensureAtlas(Minecraft.get());
+        int[] vertices = mesh.getVertexState().getRawBuffer();
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_TEX_COLOR);
+        }
+        preview.terrain.items.submitBeaconBeam(preview.itemBatch, vertices, glow);
+    }
+
     public static void submitEntityShadow(WorldRenderer mesh) {
         VulkanTerrainPreview preview = active;
         if (preview == null || preview.itemBatch == null || mesh.getVertexCount() == 0) return;

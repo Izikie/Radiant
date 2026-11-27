@@ -28,7 +28,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
-    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION }
+    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -244,6 +244,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submit(batch, expandPositionTex(vertices), material, boundTexture(), false, true);
         }
 
+        void submitBeaconBeam(Batch batch, int[] vertices, boolean glow) {
+            submit(batch, expandPositionTexColor(vertices), glow ? Material.BEACON_GLOW : Material.BEACON_CORE,
+                    boundTexture(), false);
+        }
+
         void submitFire(Batch batch, int[] vertices) {
             int minFilter = glGetTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER);
             submit(batch, expandPositionTex(vertices), Material.FIRE, null, minFilter != GL_NEAREST && minFilter != GL_LINEAR);
@@ -313,6 +318,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final VkDevice device;
     private final long layout, pipeline, glintPipeline, specialPipeline, specialUnculledPipeline, shadowPipeline, firePipeline, texturedOpaquePipeline, footprintPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline, dragonRaysPipeline, dragonBeamPipeline;
+    private final long beaconCorePipeline, beaconGlowPipeline;
     private final long[] signGlyphPipelines = new long[3];
     private final long[] signDecorationPipelines = new long[3];
     private final long livingAdditivePipeline, livingAdditiveNoDepthWritePipeline, armorGlintPipeline;
@@ -402,6 +408,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
             firePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true, inputs, vertex, atlasFragment);
             String separateTextureFragment = header + "layout(set=1,binding=0) uniform sampler2D itemTexture;\n" + fragment;
+            beaconCorePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
+                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
+            beaconGlowPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, false,
+                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
             glintPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ITEM_GLINT, false, inputs, vertex, separateTextureFragment);
             specialPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
@@ -632,6 +644,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case BLOCK_ENTITY_DAMAGE -> blockEntityDamagePipelines[model.cullMode];
                 case SIGN_GLYPH -> signGlyphPipelines[model.cullMode];
                 case SIGN_DECORATION -> signDecorationPipelines[model.cullMode];
+                case BEACON_CORE -> beaconCorePipeline;
+                case BEACON_GLOW -> beaconGlowPipeline;
                 case LIVING_OPAQUE_EQUAL -> livingOpaqueEqualPipelines[model.cullMode];
                 case LIVING_COLOR_EQUAL -> livingColorEqualPipelines[model.cullMode];
                 case LIVING_ADDITIVE_EQUAL -> livingAdditiveEqualPipelines[model.cullMode];
@@ -680,6 +694,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         for (long pipeline : blockEntityDamagePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : signGlyphPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : signDecorationPipelines) vkDestroyPipeline(device, pipeline, null);
+        vkDestroyPipeline(device, beaconCorePipeline, null);
+        vkDestroyPipeline(device, beaconGlowPipeline, null);
         for (long pipeline : livingColorEqualPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingOpaqueEqualPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingAdditiveEqualPipelines) vkDestroyPipeline(device, pipeline, null);
