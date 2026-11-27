@@ -18,22 +18,29 @@ import java.util.Map;
 
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL12.GL_RESCALE_NORMAL;
+import static org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE;
+import static org.lwjgl.opengl.GL13.glActiveTexture;
 import static org.lwjgl.vulkan.VK10.*;
 
 /** Executes ordered item model submissions using Radiant's legacy item lighting. */
 final class ItemFeatureRenderer implements AutoCloseable {
     private static final int WORDS_PER_VERTEX = 7;
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
-    private static final int CONSTANTS = VulkanFogState.BYTES + 3 * Float.BYTES + Integer.BYTES;
+    private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
     private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT }
 
+    private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
+    private static final Vector4f WHITE = new Vector4f(1);
+    private static final Vector4f NO_OVERLAY = new Vector4f(0, 0, 0, -1);
+
     private record Submit(VulkanFogState pose, float blockLight, float skyLight, int[] quads,
-                          Material material, VulkanTextureBindings.Image texture, boolean mipmapped, float opacity) {}
+                          Material material, VulkanTextureBindings.Image texture, boolean mipmapped, Vector4f tint, Vector4f overlay) {}
 
     static final class Batch {
         private final List<Submit> models = new ArrayList<>();
         private int bytes;
+        private int colorOffset;
 
         int vertexCount() {
             return bytes / (WORDS_PER_VERTEX * Integer.BYTES);
@@ -98,8 +105,25 @@ final class ItemFeatureRenderer implements AutoCloseable {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 FloatBuffer color = stack.mallocFloat(4);
                 glGetFloatv(GL_CURRENT_COLOR, color);
+                var tint = new Vector4f(color.get(0), color.get(1), color.get(2), color.get(3));
                 submit(batch, quads, material, boundTexture(), false, false,
-                        OpenGlHelper.lastBrightnessX, OpenGlHelper.lastBrightnessY, color.get(3));
+                        OpenGlHelper.lastBrightnessX, OpenGlHelper.lastBrightnessY, tint, captureOverlay(color));
+            }
+        }
+
+        private static Vector4f captureOverlay(FloatBuffer color) {
+            int unit = glGetInteger(GL_ACTIVE_TEXTURE);
+            try {
+                glActiveTexture(OpenGlHelper.GL_TEXTURE2);
+                if (!glIsEnabled(GL_TEXTURE_2D)) return NO_OVERLAY;
+                glActiveTexture(OpenGlHelper.lightmapTexUnit);
+                if (glGetTexEnvi(GL_TEXTURE_ENV, OpenGlHelper.GL_COMBINE_RGB) != OpenGlHelper.GL_INTERPOLATE) {
+                    return NO_OVERLAY;
+                }
+                glGetTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, color);
+                return new Vector4f(color.get(0), color.get(1), color.get(2), color.get(3));
+            } finally {
+                glActiveTexture(unit);
             }
         }
 
@@ -200,15 +224,15 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
         private void submit(Batch batch, int[] quads, Material material, VulkanTextureBindings.Image texture,
                             boolean mipmapped, boolean useCurrentNormal, float blockLight, float skyLight) {
-            submit(batch, quads, material, texture, mipmapped, useCurrentNormal, blockLight, skyLight, 1.0F);
+            submit(batch, quads, material, texture, mipmapped, useCurrentNormal, blockLight, skyLight, WHITE, NO_OVERLAY);
         }
 
         private void submit(Batch batch, int[] quads, Material material, VulkanTextureBindings.Image texture,
-                            boolean mipmapped, boolean useCurrentNormal, float blockLight, float skyLight, float opacity) {
+                            boolean mipmapped, boolean useCurrentNormal, float blockLight, float skyLight, Vector4f tint, Vector4f overlay) {
             prepareLighting(quads, useCurrentNormal);
             var pose = new VulkanFogState();
             pose.capture();
-            batch.models.add(new Submit(pose, blockLight, skyLight, quads, material, texture, mipmapped, opacity));
+            batch.models.add(new Submit(pose, blockLight, skyLight, quads, material, texture, mipmapped, tint, overlay));
             batch.bytes += quads.length * Integer.BYTES;
         }
     }
@@ -233,27 +257,34 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     .pSetLayouts(stack.longs(frameLayout, textures.layout())).pPushConstantRanges(range), null, handle), "create item layout");
             layout = handle.get(0);
 
-            var stream = VkVertexInputBindingDescription.calloc(1, stack);
+            var stream = VkVertexInputBindingDescription.calloc(2, stack);
             stream.get(0).stride(WORDS_PER_VERTEX * Integer.BYTES);
-            var attrs = VkVertexInputAttributeDescription.calloc(4, stack);
+            stream.get(1).binding(1).stride(MODEL_COLOR_BYTES).inputRate(VK_VERTEX_INPUT_RATE_INSTANCE);
+            var attrs = VkVertexInputAttributeDescription.calloc(6, stack);
             attrs.get(0).location(0).format(VK_FORMAT_R32G32B32_SFLOAT);
             attrs.get(1).location(1).offset(12).format(VK_FORMAT_R8G8B8A8_UNORM);
             attrs.get(2).location(2).offset(16).format(VK_FORMAT_R32G32_SFLOAT);
             attrs.get(3).location(3).offset(24).format(VK_FORMAT_R32_SFLOAT);
+            attrs.get(4).binding(1).location(4).format(VK_FORMAT_R32G32B32A32_SFLOAT);
+            attrs.get(5).binding(1).location(5).offset(4 * Float.BYTES).format(VK_FORMAT_R32G32B32A32_SFLOAT);
             var inputs = VkPipelineVertexInputStateCreateInfo.calloc(stack).sType$Default()
                     .pVertexBindingDescriptions(stream).pVertexAttributeDescriptions(attrs);
-            String header = VulkanFogState.shaderHeader(device, "vec2 lightUv; int mipmapped; float opacity;\n");
+            String header = VulkanFogState.shaderHeader(device, "vec2 lightUv; int mipmapped;\n");
             String vertex = header + """
                     layout(location=0) in vec3 position;
                     layout(location=1) in vec4 vertexColor;
                     layout(location=2) in vec2 texCoord;
                     layout(location=3) in float diffuse;
+                    layout(location=4) in vec4 modelTint;
+                    layout(location=5) in vec4 modelOverlay;
                     layout(location=0) out vec2 uv;
                     layout(location=1) flat out vec4 tint;
                     layout(location=2) out float eyeZ;
+                    layout(location=3) flat out vec4 overlay;
                     void main() {
                         uv = texCoord;
-                        tint = vec4(clamp(vertexColor.rgb * diffuse, 0.0, 1.0), vertexColor.a * draw.opacity);
+                        tint = vec4(clamp(vertexColor.rgb * modelTint.rgb * diffuse, 0.0, 1.0), vertexColor.a * modelTint.a);
+                        overlay = modelOverlay;
                         vec4 p = vec4(position, 1);
                         eyeZ = dot(draw.eyeZ, p);
                         vec4 clip = draw.transform * p;
@@ -269,10 +300,16 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     layout(location=0) in vec2 uv;
                     layout(location=1) flat in vec4 tint;
                     layout(location=2) in float eyeZ;
+                    layout(location=3) flat in vec4 overlay;
                     layout(location=0) out vec4 color;
                     void main() {
                         float lod = draw.mipmapped != 0 ? atlasMipLod(itemTexture, uv) : 0.0;
-                        color = textureLod(itemTexture, uv, lod) * tint;
+                        vec4 texel = textureLod(itemTexture, uv, lod);
+                        color = texel * tint;
+                        if (overlay.a >= 0.0) {
+                            color.rgb = mix(color.rgb, overlay.rgb, overlay.a);
+                            color.a = texel.a;
+                        }
                         if (color.a <= draw.fogColorAndAlphaRef.a) discard;
                         color.rgb *= texture(lightmap, (draw.lightUv + 8.0) / 256.0).rgb;
                         color.rgb = applyFog(color.rgb, eyeZ);
@@ -322,6 +359,15 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 vertices[i + 1] = Float.floatToRawIntBits(uv.y);
             }
         }
+    }
+
+    static boolean supportsLivingLayer() {
+        // Additive eyes, aura and glint need their own material and depth state.
+        return glIsEnabled(GL_TEXTURE_2D) && !glIsEnabled(GL_CULL_FACE)
+                && glGetInteger(GL_DEPTH_FUNC) == GL_LEQUAL
+                && glGetBoolean(GL_DEPTH_WRITEMASK)
+                && (!glIsEnabled(GL_BLEND) || (glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA
+                && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA));
     }
 
     private static void prepareLighting(int[] vertices, boolean useCurrentNormal) {
@@ -382,7 +428,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
             entry.getValue().close();
             return true;
         });
-        int bytes = submissions.drops.bytes + submissions.litParticles.bytes;
+        // Store one tint and overlay pair per draw after the shared geometry stream.
+        int geometryBytes = submissions.drops.bytes + submissions.litParticles.bytes;
+        int bytes = geometryBytes + (submissions.drops.models.size() + submissions.litParticles.models.size()) * MODEL_COLOR_BYTES;
         if (bytes == 0) return;
         if (capacity < bytes) {
             var replacement = VulkanBuffer.mapped(gpu, device, bytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
@@ -391,9 +439,15 @@ final class ItemFeatureRenderer implements AutoCloseable {
             capacity = bytes;
         }
         var target = vertices.data().asIntBuffer();
+        ByteBuffer colors = vertices.data();
+        int colorOffset = geometryBytes;
         for (Batch batch : List.of(submissions.drops, submissions.litParticles)) {
+            batch.colorOffset = colorOffset;
             for (Submit model : batch.models) {
                 target.put(model.quads);
+                model.tint.get(colorOffset, colors);
+                model.overlay.get(colorOffset + 4 * Float.BYTES, colors);
+                colorOffset += MODEL_COLOR_BYTES;
                 if (model.texture != null && !modelTextures.containsKey(model.texture)) {
                     try (MemoryStack stack = MemoryStack.stackPush()) {
                         var texture = new VulkanTextureBindings(device, 1);
@@ -409,8 +463,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
     void draw(MemoryStack stack, VkCommandBuffer commands, VulkanTerrainPipeline terrain, VulkanBuffer indices, Batch batch, int firstVertex) {
         terrain.bindFrame(stack, commands, layout);
         vkCmdBindIndexBuffer(commands, indices.handle(), 0, VK_INDEX_TYPE_UINT32);
-        vkCmdBindVertexBuffers(commands, 0, stack.longs(vertices.handle()), stack.longs(0));
+        vkCmdBindVertexBuffers(commands, 0, stack.longs(vertices.handle(), vertices.handle()), stack.longs(0, batch.colorOffset));
         ByteBuffer parameters = stack.malloc(CONSTANTS - VulkanFogState.BYTES);
+        int instance = 0;
         for (Submit model : batch.models) {
             long modelPipeline = switch (model.material) {
                 case ATLAS -> pipeline;
@@ -437,14 +492,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
             }
             parameters.putFloat(0, model.blockLight).putFloat(Float.BYTES, model.skyLight);
             parameters.putInt(2 * Float.BYTES, model.mipmapped ? 1 : 0);
-            parameters.putFloat(2 * Float.BYTES + Integer.BYTES, model.opacity);
             vkCmdPushConstants(commands, layout, STAGES, VulkanFogState.BYTES, parameters);
             int quads = model.quads.length / (4 * WORDS_PER_VERTEX);
             for (int first = 0; first < quads; first += VulkanQuadIndices.CAPACITY) {
                 int count = Math.min(quads - first, VulkanQuadIndices.CAPACITY);
-                vkCmdDrawIndexed(commands, count * 6, 1, 0, firstVertex + first * 4, 0);
+                vkCmdDrawIndexed(commands, count * 6, 1, 0, firstVertex + first * 4, instance);
             }
             firstVertex += quads * 4;
+            instance++;
         }
     }
 

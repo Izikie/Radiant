@@ -56,7 +56,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private Extraction frame;
     private boolean frameStarted;
     private ItemFeatureRenderer.Batch itemBatch;
-    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING }
+    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_LAYER }
     private ModelCapture modelCapture;
     private float clearRed, clearGreen, clearBlue;
     private TerrainComparison comparison;
@@ -293,11 +293,15 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         withModelCapture(ModelCapture.LIVING, render);
     }
 
+    public static void withLivingLayer(Runnable render) {
+        withModelCapture(ModelCapture.LIVING_LAYER, render);
+    }
+
     private static void withModelCapture(ModelCapture capture, Runnable render) {
         VulkanTerrainPreview preview = active;
         if (preview == null || preview.itemBatch == null
                 || (capture == ModelCapture.MOB_APPEARANCE && preview.itemBatch != preview.terrain.items.litParticles)
-                || (capture == ModelCapture.LIVING && preview.modelCapture != null)) {
+                || ((capture == ModelCapture.LIVING || capture == ModelCapture.LIVING_LAYER) && preview.modelCapture != null)) {
             render.run();
             return;
         }
@@ -317,16 +321,18 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     public static void submitModelPart(int[] vertices, int displayList) {
         VulkanTerrainPreview preview = active;
         if (!capturingModel() || vertices.length == 0) return;
+        if (preview.modelCapture == ModelCapture.LIVING_LAYER && !ItemFeatureRenderer.supportsLivingLayer()) return;
         preview.ensureAtlas(Minecraft.get());
-        if (preview.comparison != null && preview.comparison.active()) {
-            preview.comparison.drawOverlay(() -> GlStateManager.callList(displayList));
-        }
+        // Snapshot current model color before replaying the legacy display list.
         var items = preview.terrain.items;
         int[] quads = vertices.clone();
         switch (preview.modelCapture) {
             case SPECIAL_ITEM -> items.submitSpecial(preview.itemBatch, quads);
             case MOB_APPEARANCE -> items.submitMobAppearance(preview.itemBatch, quads);
-            case LIVING -> items.submitLivingModel(preview.itemBatch, quads);
+            case LIVING, LIVING_LAYER -> items.submitLivingModel(preview.itemBatch, quads);
+        }
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(() -> GlStateManager.callList(displayList));
         }
     }
 
