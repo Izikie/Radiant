@@ -13,10 +13,10 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port standing and wall sign models and verify their breaking overlays, then port sign text.
-- **Last verified renderer commit.** At `d12d3637`, standing and wall banners matched same-frame Radiant OpenGL across
-  all four configurations. The production build is restored. See [the banner parity history](renderer-port/docs/history/banners.md).
-- **Remaining gap.** Remaining block-entity draws, other specialized entity draws, first-person rendering, remaining frame
+- **Next step.** Port sign text and verify glyphs on standing and wall signs, including the breaking pass interaction.
+- **Last verified renderer commit.** At `94749800`, standing and wall sign models and breaking overlays matched
+  same-frame Radiant OpenGL across all four configurations. The production build is restored. See [the sign parity history](renderer-port/docs/history/signs.md).
+- **Remaining gap.** Sign text, remaining block-entity draws, other specialized entity draws, first-person rendering, remaining frame
   composition, and an intermittent one-level dragon eye difference need parity.
 
 ## Where to look
