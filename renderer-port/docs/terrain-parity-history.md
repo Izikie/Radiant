@@ -23,4 +23,4 @@
 - <a id="mob-appearance"></a>[Guardian apparition](history/mob-appearance.md) · `25104d0d`
 - <a id="entity-effects"></a>[Entity shadows and fire](history/entity-effects.md) · `3c115be1`
 - <a id="living-models"></a>[Base living-entity models](history/living-models.md) · `6fd23fc7`
-- <a id="living-overlays"></a><a id="next-session-checks"></a>[Living-entity tint, model layers and additive overlays](history/living-overlays.md) · `d56f4722`, `e7b0c03f`
+- <a id="living-overlays"></a><a id="next-session-checks"></a>[Living-entity tint, model layers, additive overlays and armor glint](history/living-overlays.md) · `d56f4722`, `e7b0c03f`, `2f41626f`

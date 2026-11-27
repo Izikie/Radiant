@@ -19,7 +19,17 @@ and zero Vulkan validation errors.
 
 Reproduce the expanded fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/living-emissive.init.gradle --warmup 2 --seconds 2`.
 
+### Enchanted armor glint
+
+At `2f41626f`, Vulkan draws both glint passes with the captured texture transform, depth equality, and depth writes
+disabled. A zombie wore all four pieces of diamond armor with and without enchantment beside a terrain occluder.
+The fixture (`run-zl0fvldw`) matched 195 populated frames with zero differing RGB pixels across display lists and VBOs
+with render regions off and on. The production check (`run-tuq19q0t`) matched all 117 populated frames with zero
+differing pixels and zero Vulkan validation errors.
+
+Reproduce the fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/armor-glint.init.gradle --warmup 2 --seconds 2`.
+
 ### Next-session checks
 
-Port enchanted armor glint and compare both animated texture transforms with depth equality. The Ender Dragon's
-separate base, death and eye rendering paths still need parity.
+Port the Ender Dragon's base model and depth-equal eyes. Its hurt and death rendering, death rays, and crystal healing
+beam also need parity.
