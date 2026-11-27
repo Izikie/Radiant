@@ -46,3 +46,28 @@ eye plane while retaining fixed-function eye-linear Q on OpenGL. The base layer 
 frames, with 1,237 differing pixels and zero validation errors. Sample 4 differed within the portal surfaces in
 `run/benchmarks/terrain-pair-15959618394046368585`, with a maximum RGB channel error of 15 for that sample.
 Reproduce with `python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-analytic-q.init.gradle --warmup 2 --seconds 3`.
+
+The coordinate-encoded base-layer diagnostic (`run-t0jz9mj0`) replaced the sky texture with a 128 × 128 texture
+whose red and green channels encode the column and row. It matched 0 of 5 populated frames, with 726 differing
+pixels and zero Vulkan validation errors. Sample 4 had 152 differing pixels in
+`run/benchmarks/terrain-pair-15330888186330973446`. At PNG pixel (389, 151), the OpenGL and Vulkan captures
+reported RGB (123, 93, 228) and (123, 94, 228), respectively, after lighting and fog.
+
+Reconstructing perspective interpolation at that pixel center gives OpenGL Q ≈ −0.0135243400 and Vulkan
+Q ≈ −0.0135245106. The projected texture row before wrapping is approximately −6561.025 in OpenGL and
+−6560.943 in Vulkan. Nearest sampling therefore selects row 94 or 95 after wrapping, consistent with the one-row
+shift in the capture. Substituting the reconstructed Vulkan Q alone into the OpenGL calculation gives
+−6560.942, which crosses the same boundary. The reconstruction uses OpenGL feedback positions and depth to
+estimate clip W, so the reported Q and projected rows are estimates. The earlier feedback replay still differed,
+leaving raster interpolation and sampling precision to isolate after matching the vertex Q values.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-texels.init.gradle --warmup 2 --seconds 3`.
+The local `end-portal-pixel.py` script reconstructs pixel coordinates from the saved sample and its corresponding log.
+
+The unchanged 16-layer fixture (`run-cyic4z6h`) matched 4 of 36 populated frames across the four configurations.
+Only the four samples before the portals appeared matched.
+It recorded 4,704 differing pixels, a maximum RGB channel error of 15, and zero Vulkan validation errors.
+The first mismatch was sample 4 in all four modes. In each pair, the difference bounds covered the portal surfaces.
+
+The restored production check (`run-hu0kf1en`) matched all 44 populated frames across the four configurations,
+with zero Vulkan validation errors.

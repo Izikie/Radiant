@@ -13,9 +13,9 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Trace the End portal's eye-linear Q through interpolation and texel selection at a mismatched pixel,
-  then verify all 16 layers. See [the End portal parity history](renderer-port/docs/history/end-portal.md) for the
-  feedback replay and direct plane evaluation diagnostics.
+- **Next step.** Match the End portal's fixed-function eye-linear Q evaluation, then isolate any remaining
+  raster interpolation differences. Use the coordinate-encoded base-layer capture in
+  [the End portal parity history](renderer-port/docs/history/end-portal.md) before rerunning all 16 layers.
 - **Last verified renderer commit.** At `792b5c89`, the boat hull, empty minecart body, and both wither skull variants
   matched same-frame Radiant OpenGL across all four configurations. See [the model parity history](renderer-port/docs/history/vehicle-skull.md).
 - **Remaining gap.** End portal parity, remaining block-entity draws, minecart contents and other specialized entity
