@@ -10,6 +10,7 @@ import net.minecraft.tileentity.TileEntityBanner;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.util.*;
 
@@ -63,7 +64,7 @@ public class TileEntityBannerRenderer extends TileEntitySpecialRenderer<TileEnti
             this.bindTexture(resourcelocation);
             GlStateManager.pushMatrix();
             GlStateManager.scale(f, -f, -f);
-            this.bannerModel.renderBanner();
+            VulkanTerrainPreview.withBlockEntityModel(false, this.bannerModel::renderBanner);
             GlStateManager.popMatrix();
         }
 
