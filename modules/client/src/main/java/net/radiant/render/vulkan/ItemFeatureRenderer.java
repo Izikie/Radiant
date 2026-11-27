@@ -272,7 +272,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
             pose.capture();
             int cullMode = VK_CULL_MODE_NONE;
             if ((material == Material.LIVING_OPAQUE || material == Material.LIVING_ADDITIVE_EQUAL
-                    || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL)
+                    || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
+                    || material == Material.BLOCK_ENTITY_DAMAGE)
                     && glIsEnabled(GL_CULL_FACE)) {
                 cullMode = glGetInteger(GL_CULL_FACE_MODE) == GL_FRONT ? VK_CULL_MODE_FRONT_BIT : VK_CULL_MODE_BACK_BIT;
             }
@@ -283,9 +284,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     private final VkDevice device;
     private final long layout, pipeline, glintPipeline, specialPipeline, specialUnculledPipeline, shadowPipeline, firePipeline, texturedOpaquePipeline, footprintPipeline;
-    private final long modelBlendPipeline, livingTranslucentPipeline, dragonRaysPipeline, dragonBeamPipeline, blockEntityDamagePipeline;
+    private final long modelBlendPipeline, livingTranslucentPipeline, dragonRaysPipeline, dragonBeamPipeline;
     private final long livingAdditivePipeline, livingAdditiveNoDepthWritePipeline, armorGlintPipeline;
     private final long[] livingOpaquePipelines = new long[3];
+    private final long[] blockEntityDamagePipelines = new long[3];
     private final long[] livingAdditiveEqualPipelines = new long[3];
     private final long[] livingOpaqueEqualPipelines = new long[3];
     private final long[] livingColorEqualPipelines = new long[3];
@@ -403,6 +405,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP, VulkanGraphics.Blend.OPAQUE, true,
                     VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, smoothVertex,
                     separateTextureFragment.replace("flat in vec4 tint", "in vec4 tint"));
+            boolean emulateDamageBias = VulkanGraphics.emulateD24Bias(depthFormat);
+            String damageFragment = emulateDamageBias ? separateTextureFragment.replace(
+                    "color.rgb = applyFog(color.rgb, eyeZ);",
+                    "color.rgb = applyFog(color.rgb, eyeZ); gl_FragDepth = clamp(gl_FragCoord.z - 40.0 / 16777215.0, 0.0, 1.0);")
+                    : separateTextureFragment;
             for (int cullMode : new int[]{VK_CULL_MODE_NONE, VK_CULL_MODE_FRONT_BIT, VK_CULL_MODE_BACK_BIT}) {
                 livingOpaquePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
@@ -418,15 +425,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 livingColorEqualPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true, VulkanGraphics.RGBA,
                         modelRasterization, VK_COMPARE_OP_EQUAL, inputs, vertex, untexturedFragment);
+                blockEntityDamagePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.BLOCK_DAMAGE, true,
+                        cullMode, VulkanGraphics.RGBA, -1, emulateDamageBias ? 0 : -10, inputs, vertex, damageFragment);
             }
-            boolean emulateDamageBias = VulkanGraphics.emulateD24Bias(depthFormat);
-            String damageFragment = emulateDamageBias ? separateTextureFragment.replace(
-                    "color.rgb = applyFog(color.rgb, eyeZ);",
-                    "color.rgb = applyFog(color.rgb, eyeZ); gl_FragDepth = clamp(gl_FragCoord.z - 40.0 / 16777215.0, 0.0, 1.0);")
-                    : separateTextureFragment;
-            blockEntityDamagePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.BLOCK_DAMAGE, true,
-                    VK_CULL_MODE_BACK_BIT, VulkanGraphics.RGBA, -1, emulateDamageBias ? 0 : -10, inputs, vertex, damageFragment);
             armorGlintPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ITEM_GLINT, false,
                     VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
@@ -591,7 +593,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case ARMOR_GLINT -> armorGlintPipeline;
                 case DRAGON_RAYS -> dragonRaysPipeline;
                 case DRAGON_BEAM -> dragonBeamPipeline;
-                case BLOCK_ENTITY_DAMAGE -> blockEntityDamagePipeline;
+                case BLOCK_ENTITY_DAMAGE -> blockEntityDamagePipelines[model.cullMode];
                 case LIVING_OPAQUE_EQUAL -> livingOpaqueEqualPipelines[model.cullMode];
                 case LIVING_COLOR_EQUAL -> livingColorEqualPipelines[model.cullMode];
                 case LIVING_ADDITIVE_EQUAL -> livingAdditiveEqualPipelines[model.cullMode];
@@ -637,7 +639,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, armorGlintPipeline, null);
         vkDestroyPipeline(device, dragonRaysPipeline, null);
         vkDestroyPipeline(device, dragonBeamPipeline, null);
-        vkDestroyPipeline(device, blockEntityDamagePipeline, null);
+        for (long pipeline : blockEntityDamagePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingColorEqualPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingOpaqueEqualPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingAdditiveEqualPipelines) vkDestroyPipeline(device, pipeline, null);

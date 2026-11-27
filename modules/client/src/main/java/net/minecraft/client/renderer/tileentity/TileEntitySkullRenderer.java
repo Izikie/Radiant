@@ -13,6 +13,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraft.util.Direction;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 import java.util.Map;
@@ -30,7 +31,9 @@ public class TileEntitySkullRenderer extends TileEntitySpecialRenderer<TileEntit
     @Override
     public void renderTileEntityAt(TileEntitySkull te, double x, double y, double z, float partialTicks, int destroyStage) {
         Direction enumfacing = Direction.getFront(te.getBlockMetadata() & 7);
-        this.renderSkull((float) x, (float) y, (float) z, enumfacing, (te.getSkullRotation() * 360) / 16.0F, te.getSkullType(), te.getPlayerProfile(), destroyStage);
+        VulkanTerrainPreview.withBlockEntityModel(destroyStage >= 0, () -> this.renderSkull((float) x, (float) y,
+                (float) z, enumfacing, (te.getSkullRotation() * 360) / 16.0F, te.getSkullType(),
+                te.getPlayerProfile(), destroyStage));
     }
 
     @Override
