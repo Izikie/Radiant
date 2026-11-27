@@ -13,12 +13,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port living-entity damage tint and textured model layers. Compare the hurt and recovered
-  poses, a saddle cutout, and dyed sheep wool.
-- **Last verified renderer commit.** At `6fd23fc7`, standard base living-entity models matched same-frame
-  Radiant OpenGL across all four configurations. The production build is restored.
-  See [the parity history and next-session checks](renderer-port/docs/history/living-models.md).
-- **Remaining gap.** Living-entity overlays and render layers, other entity and block-entity draws,
+- **Next step.** Port additive eye and charged-mob layers. Compare eye brightness, the aura's animated
+  texture transform, and layer depth and blend behavior.
+- **Last verified renderer commit.** At `d56f4722`, living-entity damage tint and standard model layers
+  matched same-frame Radiant OpenGL across all four configurations. The production build is restored.
+  See [the parity history and next-session checks](renderer-port/docs/history/living-overlays.md).
+- **Remaining gap.** Specialized living-entity layers, other entity and block-entity draws,
   first-person rendering, and the remaining frame composition passes need parity.
 
 ## Where to look
