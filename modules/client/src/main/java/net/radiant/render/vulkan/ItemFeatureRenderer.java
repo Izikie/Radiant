@@ -28,7 +28,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
-    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE }
+    private enum Material { ATLAS, GLINT, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -249,6 +249,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     boundTexture(), false);
         }
 
+        void submitBlockModel(Batch batch, int[] quads) {
+            int minFilter = glGetTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER);
+            submit(batch, quads, Material.BLOCK_MODEL, null, minFilter != GL_NEAREST && minFilter != GL_LINEAR);
+        }
+
         void submitMovingBlock(Batch batch, int[] quads) {
             boolean flat = glGetInteger(GL_SHADE_MODEL) == GL_FLAT;
             for (int i = 0; i < quads.length; i += 4 * WORDS_PER_VERTEX) {
@@ -361,7 +366,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
                     || material == Material.BLOCK_ENTITY_DAMAGE || material == Material.SIGN_GLYPH
                     || material == Material.SIGN_DECORATION || material == Material.END_PORTAL_BASE
-                    || material == Material.END_PORTAL_ADDITIVE)
+                    || material == Material.END_PORTAL_ADDITIVE || material == Material.BLOCK_MODEL)
                     && glIsEnabled(GL_CULL_FACE)) {
                 cullMode = glGetInteger(GL_CULL_FACE_MODE) == GL_FRONT ? VK_CULL_MODE_FRONT_BIT : VK_CULL_MODE_BACK_BIT;
             }
@@ -377,6 +382,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long movingBlockPipeline;
     private final long[] endPortalBasePipelines = new long[3];
     private final long[] endPortalAdditivePipelines = new long[3];
+    private final long[] blockModelPipelines = new long[3];
     private final long[] signGlyphPipelines = new long[3];
     private final long[] signDecorationPipelines = new long[3];
     private final long livingAdditivePipeline, livingAdditiveNoDepthWritePipeline, armorGlintPipeline;
@@ -537,6 +543,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     "color.rgb = applyFog(color.rgb, eyeZ); gl_FragDepth = clamp(gl_FragCoord.z - 40.0 / 16777215.0, 0.0, 1.0);")
                     : separateTextureFragment;
             for (int cullMode : new int[]{VK_CULL_MODE_NONE, VK_CULL_MODE_FRONT_BIT, VK_CULL_MODE_BACK_BIT}) {
+                blockModelPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
+                        cullMode, VulkanGraphics.RGBA, inputs, vertex, atlasFragment);
                 endPortalBasePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true,
                         cullMode, VulkanGraphics.RGBA, inputs, endPortalVertex, endPortalFragment);
@@ -737,6 +746,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case BEACON_CORE -> beaconCorePipeline;
                 case BEACON_GLOW -> beaconGlowPipeline;
                 case MOVING_BLOCK -> movingBlockPipeline;
+                case BLOCK_MODEL -> blockModelPipelines[model.cullMode];
                 case END_PORTAL_BASE -> endPortalBasePipelines[model.cullMode];
                 case END_PORTAL_ADDITIVE -> endPortalAdditivePipelines[model.cullMode];
                 case LIVING_OPAQUE_EQUAL -> livingOpaqueEqualPipelines[model.cullMode];
@@ -790,6 +800,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, beaconCorePipeline, null);
         vkDestroyPipeline(device, beaconGlowPipeline, null);
         vkDestroyPipeline(device, movingBlockPipeline, null);
+        for (long pipeline : blockModelPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : endPortalBasePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : endPortalAdditivePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : livingColorEqualPipelines) vkDestroyPipeline(device, pipeline, null);

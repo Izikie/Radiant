@@ -23,6 +23,7 @@ import net.optifine.model.ListQuadsOverlay;
 import net.optifine.render.RenderEnv;
 import net.optifine.shaders.SVertexBuilder;
 import net.optifine.shaders.Shaders;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 import java.util.BitSet;
@@ -399,6 +400,7 @@ public class BlockModelRenderer {
 
             Vec3i vec3i = bakedquad.getFace().getDirectionVec();
             worldrenderer.putNormal(vec3i.getX(), vec3i.getY(), vec3i.getZ());
+            VulkanTerrainPreview.submitMinecartContents(worldrenderer);
             tessellator.draw();
         }
     }

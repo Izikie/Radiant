@@ -57,7 +57,9 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private boolean frameStarted;
     private ItemFeatureRenderer.Batch itemBatch;
     private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_LAYER, BLOCK_ENTITY_DAMAGE }
+
     private ModelCapture modelCapture;
+    private boolean minecartContents;
     private boolean signText;
     private float clearRed, clearGreen, clearBlue;
     private TerrainComparison comparison;
@@ -505,6 +507,32 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             preview.comparison.drawOverlay(vertices, DefaultVertexFormats.ITEM);
         }
         preview.terrain.items.submit(preview.itemBatch, vertices, glint);
+    }
+
+    public static void withMinecartContents(Runnable render) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || preview.itemBatch == null) {
+            render.run();
+            return;
+        }
+        boolean previous = preview.minecartContents;
+        preview.minecartContents = true;
+        try {
+            render.run();
+        } finally {
+            preview.minecartContents = previous;
+        }
+    }
+
+    public static void submitMinecartContents(WorldRenderer mesh) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || !preview.minecartContents) return;
+        preview.ensureAtlas(Minecraft.get());
+        int[] vertices = mesh.getVertexState().getRawBuffer();
+        preview.terrain.items.submitBlockModel(preview.itemBatch, vertices.clone());
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(vertices, DefaultVertexFormats.ITEM);
+        }
     }
 
     public static void submitParticles(boolean blockAtlas, boolean depthWrite, WorldRenderer mesh) {
