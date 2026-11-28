@@ -115,3 +115,17 @@ Use `end-portal-fragment-q.init.gradle` for the Q probe.
 The fused texture-matrix candidate still read `0x959b29` and `0x959b2a` at the target pixel (`run-hwnu8sik`,
 samples 10, 20 and 30 in `run/benchmarks/terrain-pair-9028898229547070217`). It reduced the differences elsewhere
 in the bit-encoded diagnostic, but left the same target-pixel discrepancy.
+
+Reanalyzing the layer 11 vertex feedback in `run-u2oslnlp` found a one-step S difference at vertex 0 of the
+OpenGL triangle covering (462, 122). All 249 selected observations matched this pattern. At that vertex,
+OpenGL reported S = −0.28754401206970215 and Vulkan reported S = −0.28754404187202454. The other two vertices
+of the triangle matched. The previously tested fused calculation retained the vertex 0 difference.
+
+In the first 500 feedback records, the production calculation matched 2,685 of 4,000 S and T values and
+the fused candidate matched 3,339. Of the operation orders that matched all three target triangle vertices,
+the best matched 2,737 values across those records. This rules out using either arithmetic change as a
+verified parity fix. The perspective reconstruction from feedback did not reproduce the captured fragment bits,
+so the vertex comparison alone does not establish how much of the fragment difference comes from interpolation.
+
+Reproduce the analysis with the local scripts `end-portal-target-vertex-s.py` and `end-portal-target-st-orders.py`
+under `renderer-port/local/parity/fixtures/`.

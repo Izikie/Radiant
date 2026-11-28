@@ -21,3 +21,13 @@ Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script r
 
 The production check (`run-eig27kuw`) matched all 44 populated frames across the four configurations, with zero
 differing pixels and zero Vulkan validation errors.
+
+At `62900a09`, the flashing TNT minecart submits its untextured block overlay with the legacy source-alpha and
+destination-alpha blend factors. The focused TNT minecart fixture (`run-1b6rtpag`) matched 28 of 28 populated
+frames across the four configurations with zero differing pixels and zero Vulkan validation errors. The fixture
+holds the client fuse at 80 during capture to keep the flash visible.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/minecart-flash.init.gradle --warmup 2 --seconds 4`.
+
+The production check (`run-jnbpdgk0`) matched all 43 populated frames across the four configurations with zero
+differing pixels and zero Vulkan validation errors.
