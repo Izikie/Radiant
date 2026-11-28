@@ -101,3 +101,13 @@ The production Q fix matched 58 of 69 populated frames in the 16-layer, two-came
 the four configurations it left 12 differing pixels, with a maximum channel error of 5 and zero Vulkan validation
 errors. The standard production check (`run-k1nj6_d7`) matched all 44 populated frames with zero Vulkan validation
 errors.
+
+The separate fragment probes at pixel (462, 122) encoded the low 24 bits of each interpolated float directly as RGB.
+In the S probe (`run-xwsgn3qo`), samples 11 and 30 read `0x959b29` on OpenGL and `0x959b2a` on Vulkan in
+`run/benchmarks/terrain-pair-10601811499440566565`. In the Q probe (`run-ux9h0avf`), samples 10, 20 and 30 all
+read `0x1bb00a` on both backends in `run/benchmarks/terrain-pair-3018316956988684217`. The Q diagnostic matched 24
+of 24 frames. Both probes reported zero Vulkan validation errors. The measured S difference is one float step at
+this pixel, with the captured Q bits equal.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-fragment-s.init.gradle --warmup 2 --seconds 3`.
+Use `end-portal-fragment-q.init.gradle` for the Q probe.
