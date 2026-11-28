@@ -11,3 +11,13 @@ Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script r
 
 The production check (`run-gi9u8fff`) rebuilt the production client and matched all 44 populated frames across the
 four configurations with zero differing pixels and zero Vulkan validation errors.
+
+At `4fcbca08`, baked minecart display blocks submit the same quads, pose, brightness, and normals used by OpenGL.
+Vulkan samples the shared block atlas with mip filtering. The focused furnace display-block fixture (`run-_8u5jqv5`)
+matched all 26 populated frames across the four configurations, with zero differing pixels and zero Vulkan
+validation errors.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/minecart-contents.init.gradle --warmup 2 --seconds 4`.
+
+The production check (`run-eig27kuw`) matched all 44 populated frames across the four configurations, with zero
+differing pixels and zero Vulkan validation errors.

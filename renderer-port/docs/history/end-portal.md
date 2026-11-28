@@ -111,3 +111,7 @@ this pixel, with the captured Q bits equal.
 
 Reproduce with `python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-fragment-s.init.gradle --warmup 2 --seconds 3`.
 Use `end-portal-fragment-q.init.gradle` for the Q probe.
+
+The fused texture-matrix candidate still read `0x959b29` and `0x959b2a` at the target pixel (`run-hwnu8sik`,
+samples 10, 20 and 30 in `run/benchmarks/terrain-pair-9028898229547070217`). It reduced the differences elsewhere
+in the bit-encoded diagnostic, but left the same target-pixel discrepancy.

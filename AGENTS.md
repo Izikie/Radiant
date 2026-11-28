@@ -16,9 +16,9 @@ ordered section submissions, including translucent order.
 - **Next step.** Trace the one-step End portal fragment S difference at oblique-camera pixel (462, 122) through
   vertex texture-matrix evaluation and raster interpolation. See [the separate S and Q captures](renderer-port/docs/history/end-portal.md)
   before rerunning all 16 layers.
-- **Last verified renderer commit.** At `792b5c89`, the boat hull, empty minecart body, and both wither skull variants
-  matched same-frame Radiant OpenGL across all four configurations. See [the model parity history](renderer-port/docs/history/vehicle-skull.md).
-- **Remaining gap.** End portal parity, remaining block-entity draws, minecart contents and other specialized entity
+- **Last verified renderer commit.** At `4fcbca08`, the furnace minecart display block matched same-frame Radiant
+  OpenGL across all four configurations. See [the model parity history](renderer-port/docs/history/vehicle-skull.md).
+- **Remaining gap.** End portal parity, remaining block-entity draws, specialized minecart contents and other entity
   draws, first-person rendering, remaining frame composition, and an intermittent one-level dragon eye difference need parity.
 
 ## Where to look
