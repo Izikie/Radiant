@@ -151,3 +151,42 @@ before changing production arithmetic or repeating the full 16-layer fixture.
 
 The restored production check (`run-jek1yms8`) matched all 106 populated frames across the four configurations
 with zero differing pixels and zero Vulkan validation errors. The check used production sources at `8dc61d62`.
+
+The oblique-camera layer 11 texel fixture with saved vertex S replay (`run-j4lf3vg5`, display lists) matched 33 of
+34 populated frames. Sample 28 had one differing pixel at PNG (486, 143), with OpenGL RGB (129, 140, 228) and
+Vulkan RGB (129, 141, 228). At (462, 122), both backends returned RGB (232, 61, 228) in that sample. The capture
+pair is in `run/benchmarks/terrain-pair-9799301495803944372`. The replay run reported zero Vulkan validation errors.
+
+A fresh run with production coordinates (`run-tx38qjdo`) differed in all 32 populated frames, with 33 differing
+pixels total. All four saved portal sample pairs showed the column difference at (462, 122). The pair directory
+is `run/benchmarks/terrain-pair-873161061266519430`. The texture scroll varies with wall-clock time, so compare
+the two backends within each sample and use a fixed scroll phase for cross-run comparisons.
+
+Reproduce the replay with
+`python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-oblique-layer-s-replay.init.gradle --warmup 2 --seconds 3`.
+The ignored init script combines the coordinate texture from `end-portal-oblique-layer.init.gradle` with the
+four guarded vertex S substitutions from `end-portal-fragment-s-replay.init.gradle`. The local
+`end-portal-compare-texels.py` script reports differing coordinates and RGB values from a capture directory.
+
+On 16,000 S and T values from the first 2,000 saved feedback records in `run-u2oslnlp`, the best tested pair
+of partial sums matched 13,091 values. The prior fused candidate matched 13,380, and production matched 10,854.
+The feedback also includes a shared vertex at (1.5, 0.75, 4.5) with the same captured Q, model-view matrix,
+eye plane, screen position and S matrix row in two quads. The OpenGL S values differ by one float step
+(−0.0900685564 and −0.0900685489), while the T matrix translation differs between the observations.
+The vertex occupies different quad slots, so this comparison cannot isolate scroll phase from quad assembly.
+Repeat with identical full matrices and then probe fragment T and Q at (486, 143) before changing production code.
+
+The fixed-scroll feedback fixture (`run-1y6zkk91`) set the scroll offset to 0.25 and matched all 29 populated
+display-list frames with saved S replay. Of six vertices shared across quads with equal full texture and
+model-view matrices, eye plane, screen position and captured Q, two still differed in OpenGL feedback. The
+vertex at (0.5, 0.75, 4.5) differed by one float step in S between slots 1 and 0. The vertex at (2.5, 0.75, 4.5)
+differed by one float step in T between slots 2 and 3. Rotate the input order of the same feedback quad to
+test whether the values follow the vertex slot or change with the other positions in the quad.
+
+Reproduce with
+`python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-oblique-layer-frozen-feedback.init.gradle --warmup 2 --seconds 3`.
+The fixture adds the feedback draw from `end-portal-array-feedback.init.gradle` to the saved S texel replay.
+The ignored `end-portal-frozen-feedback.py` script groups the log records by shared vertex and full matrix state.
+
+The production check (`run-lv96zp7_`) matched all 107 populated frames across the four configurations with
+zero differing pixels and zero Vulkan validation errors. It ran before the fixed-scroll probe.
