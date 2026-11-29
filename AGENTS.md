@@ -13,14 +13,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Submit first-person held items through the separate hand batch and verify the sword, glint,
-  solid block and ice fixture. For the End portal, trace layer 14 fragment T at (446, 125) in the oblique
-  pose with scroll set to `26796 / 700000.0F`. See [first-person history](renderer-port/docs/history/first-person.md)
-  and [End portal history](renderer-port/docs/history/end-portal.md).
-- **Last verified renderer commit.** At `aac3301f`, the first-person empty hand matched same-frame Radiant
-  OpenGL across all four configurations.
-- **Remaining gap.** End portal parity, remaining block-entity and entity draws, first-person held items and
-  overlays, remaining frame composition, and an intermittent one-level dragon eye difference need parity.
+- **Next step.** Compare first-person glint UVs against OpenGL feedback at the fixed glint phase. For the
+  End portal, trace layer 14 fragment T at (446, 125) in the oblique pose at `26796 / 700000.0F`.
+  See [first-person history](renderer-port/docs/history/first-person.md) and [End portal history](renderer-port/docs/history/end-portal.md).
+- **Last verified renderer commit.** At `a7312800`, the empty hand, iron sword, stone and ice matched
+  same-frame Radiant OpenGL across all four configurations.
+- **Remaining gap.** End portal parity, remaining block-entity and entity draws, held glint, first-person
+  map and overlays, remaining frame composition, and an intermittent one-level dragon eye difference need parity.
 
 ## Where to look
 
