@@ -13,9 +13,10 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Capture layer 11 vertex S and fragment S in the same oblique-camera run at pixel (462, 122).
-  Replay the captured vertex S values to isolate any residual raster interpolation difference before rerunning
-  all 16 layers. See [the End portal parity history](renderer-port/docs/history/end-portal.md).
+- **Next step.** Replay the saved layer 11 OpenGL vertex S values in the oblique-camera texel fixture and compare
+  actual texel selection across the portal. The saved S values already match fragment S at pixel (462, 122).
+  Use the remaining texel differences to guide the texture-matrix fix before rerunning all 16 layers.
+  See [the End portal parity history](renderer-port/docs/history/end-portal.md).
 - **Last verified renderer commit.** At `62900a09`, the TNT minecart flash matched same-frame Radiant OpenGL
   across all four configurations. See [the model parity history](renderer-port/docs/history/vehicle-skull.md).
 - **Remaining gap.** End portal parity, remaining block-entity draws, specialized minecart contents and other entity

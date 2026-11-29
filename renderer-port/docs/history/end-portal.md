@@ -129,3 +129,25 @@ so the vertex comparison alone does not establish how much of the fragment diffe
 
 Reproduce the analysis with the local scripts `end-portal-target-vertex-s.py` and `end-portal-target-st-orders.py`
 under `renderer-port/local/parity/fixtures/`.
+
+The combined layer 11 probe captured four unclipped quads at the oblique camera (`run-co76q7vr`). For the quad
+covering PNG pixel (462, 122), vertex 0 was `0xbe9338f8` on OpenGL and `0xbe9338f9` in the Vulkan submission.
+The other three S values matched. The feedback draw interfered with the OpenGL fragment probe in this run and in
+its two replay variants (`run-ortyt6fr` and `run-h2of5ic5`). The OpenGL capture showed sampled texture colors.
+Those runs still captured the vertex values, and Vulkan read `0x959b2a` with production coordinates, `0x959b29`
+with live vertex S replay, and `0x959b1b` with live replay and the rotated quad.
+
+Replaying the saved OpenGL S bits on Vulkan without a feedback draw left the production Vulkan quad order in place.
+Both backends returned `0x959b29` at (462, 122) in samples 14, 20, 30 and 40 (`run-5_un7o3q`,
+`run/benchmarks/terrain-pair-3709671457551180059`). The replay checks all four original S values before applying
+the captured values. The target pixel matches, and sample 14 still has 1,089 differing pixels within the portal
+bounds in the bit-encoded image. With this encoding, a float step can register as a color difference even when
+both backends sample the same texel.
+
+Reproduce the saved-value replay with
+`python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-fragment-s-replay.init.gradle --warmup 2 --seconds 3`.
+Apply the same replay in `end-portal-oblique-layer.init.gradle` to measure the remaining texel differences
+before changing production arithmetic or repeating the full 16-layer fixture.
+
+The restored production check (`run-jek1yms8`) matched all 106 populated frames across the four configurations
+with zero differing pixels and zero Vulkan validation errors. The check used production sources at `8dc61d62`.
