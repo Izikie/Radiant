@@ -182,3 +182,16 @@ validation errors. White tint is passed through both captures. Use the same
 white tint and disappears with explicit shader sampling. Next, compare fixed-function and
 shader output with nearest filtering on the bound glint texture in both backends to test
 whether linear filter weights account for the difference.
+
+With nearest minification and magnification at phases 796 and 431, the white-tint
+fixed-function fixture matched 11 of 13 populated display-list frames
+(`first-person-glint-white-tint-nearest.init.gradle`, `run-k_emyk4i`). Each differing
+frame had one differing pixel. At (794, 352), sample 8 in
+`run/benchmarks/terrain-pair-5543643580777160109` has grayscale 109 in OpenGL and 163
+in Vulkan. The equivalent explicit OpenGL fragment shader matched all 17 populated
+frames (`first-person-glint-shader-white-nearest.init.gradle`, `run-z2comhvk`).
+Both runs used `--mode list --warmup 1 --seconds 1` with the frozen phase variables
+and reported zero Vulkan validation errors. The residual can occur without linear
+filtering. Next, use a nearest-filtered texture that encodes texel indices to identify
+the selected row and column at (794, 352), then compare the explicit shader UV against
+that boundary for each glint draw.

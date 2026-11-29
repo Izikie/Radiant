@@ -343,3 +343,17 @@ with the feedback triangle 0/1/2 left a maximum error of 280 steps. Using triang
 decomposition can differ from rasterization. Next, compare a fixture that explicitly
 submits OpenGL triangles 0/1/3 and 1/2/3 against the original quad at the same phase and
 rectangle, then isolate the residual interpolation arithmetic.
+
+At 26,796 ms, the layer 14 T probe reproduced the quad's entire 5×5 OpenGL
+rectangle with explicit triangles 0/1/3 and 1/2/3. Use
+`end-portal-poses-layer-14-explicit-triangles.init.gradle` with
+`RADIANT_PORTAL_GL_TRIANGLES=0` for quads or `1` for triangles, the fixed phase
+variables, and `--mode list --warmup 2 --seconds 6`. Only the OpenGL comparison
+draw uses the switch. The Vulkan submission uses the same quad vertices in both runs.
+Quad sample 49 (`run-yheon29j`, `run/benchmarks/terrain-pair-14729429837585884409`)
+and triangle sample 59 (`run-2mg1v72n`, `run/benchmarks/terrain-pair-4688199513789472496`)
+agree at all 25 pixels within each backend. At (446, 125), OpenGL still encodes
+`0xedb43d` and Vulkan `0xedb43a`. Both runs reported zero Vulkan validation errors.
+The explicit split reproduces the quad output in this rectangle. Next, use the same
+explicit split to compare the OpenGL and Vulkan inverse-W probes alongside T to
+locate the residual in the perspective numerator or reciprocal.

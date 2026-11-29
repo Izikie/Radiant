@@ -13,10 +13,10 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** At held-glint phases 796 and 431, compare fixed-function and shader
-  sampling with nearest filtering and white tint. For the End portal, compare explicit OpenGL
-  triangles 0/1/3 and 1/2/3 against quad rasterization in the layer 14 rectangle at
-  `26796 / 700000.0F`. See [first-person history](renderer-port/docs/history/first-person.md)
+- **Next step.** At held-glint phases 796 and 431, identify the nearest texel row and
+  column selected at (794, 352), then compare each draw's UV against that boundary.
+  For the End portal, compare inverse W alongside T with explicit OpenGL triangles
+  in the layer 14 rectangle at `26796 / 700000.0F`. See [first-person history](renderer-port/docs/history/first-person.md)
   and [End portal history](renderer-port/docs/history/end-portal.md).
 - **Last verified renderer commit.** At `fa5a8fab`, the first-person map and its texture update
   matched same-frame Radiant OpenGL across all four configurations.
