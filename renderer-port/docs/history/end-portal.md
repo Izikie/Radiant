@@ -190,3 +190,59 @@ The ignored `end-portal-frozen-feedback.py` script groups the log records by sha
 
 The production check (`run-lv96zp7_`) matched all 107 populated frames across the four configurations with
 zero differing pixels and zero Vulkan validation errors. It ran before the fixed-scroll probe.
+
+At scroll phase 0.25, four cyclic rotations of each of the four unclipped layer 11 OpenGL feedback quads
+produced 16 vertex groups with all four slots observed (`run-554vr4r1`). Eight groups changed S or T by one
+float step. In each changing group slots 0 and 3 agreed, and slots 1 and 2 agreed. Q stayed equal within
+each group. For the quad starting at (0.5, 0.75, 3.5), the vertex at (0.5, 0.75, 4.5) read S = −0.287544
+in slots 0 and 3 and S = −0.28754404 in slots 1 and 2. The fixture rotated only the feedback input.
+The saved S texel replay still matched 27 of 27 populated display-list frames.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-oblique-layer-rotated-feedback.init.gradle --warmup 2 --seconds 3`.
+Use the ignored `end-portal-rotated-feedback.py` script to group the records by quad, vertex and matrix state.
+
+With saved S replay, the phase sweep `run-2xt1rl5x` matched 43 of 46 populated display-list frames. The other
+three samples had one differing pixel each. Sample 37 reproduced the original difference at PNG
+(486, 143), with OpenGL RGB (129, 140, 228) and Vulkan RGB (129, 141, 228). Samples 22 and 47 differed at
+(402, 118). The capture directory is `run/benchmarks/terrain-pair-11533713628554598089`.
+
+The fixed-phase run `run-es8fuo77` reproduced the original row difference with the scroll set to
+`17510 / 700000.0F`. It matched 1 of 24 populated frames, with 23 differing pixels total. Set
+`RADIANT_PORTAL_PHASES=17510` and `RADIANT_PORTAL_PHASE_STEP=0`, then run
+`python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-oblique-layer-phase-sweep.init.gradle --warmup 2 --seconds 2`.
+The corresponding pair directory is `run/benchmarks/terrain-pair-10946129050590774641`.
+
+At the fixed phase, the fragment probes with saved S replay measured T bits `0x897173` on OpenGL and
+`0x897172` on Vulkan at (486, 143) in all 22 populated frames (`run-q48eht6w`). The Q probe matched
+`0x1bb014` in all 22 frames (`run-_eub809_`). The projected T/Q bits were `0xe20002` and `0xe20000`,
+respectively (`run-ulyddqxz`). Capture paths are in the named logs. Use the fixed-phase environment above
+with `end-portal-oblique-layer-fragment-t.init.gradle`, `end-portal-oblique-layer-fragment-q.init.gradle`
+or `end-portal-oblique-layer-fragment-row.init.gradle` in the same command.
+
+The diagnostic replay of OpenGL vertex T, with saved S replay active, matched all 30 populated frames
+at that phase (`run-am_arx_3`). Reproduce with `end-portal-oblique-layer-fixed-t-replay.init.gradle`.
+The local `end-portal-slot-st-orders.py` script matched all 21,600 selected S and T values by rounding
+the X product first in slots 0 and 3, the Z product first in slots 1 and 2, and fusing the other
+product and the Q translation in that order. At `ee793d0a`, Vulkan uses this operation order. The
+fixed-phase coordinate-texture fixture without either replay matched 23 of 23 populated display-list
+frames (`run-myp2d4uk`). Reproduce it with `end-portal-oblique-layer-phase-candidate.init.gradle` and the
+same fixed-phase environment.
+
+The 16-layer, two-camera run at `ee793d0a` (`run-jpc47_ie`) matched 179 of 193 populated frames across
+all four configurations, with 15 differing pixels, a maximum channel error of 6 and zero Vulkan
+validation errors. Differences occurred in both poses. The first display-list sample difference
+was at (402, 171) in `run/benchmarks/terrain-pair-4667972492480272405`, sample 21. Reproduce the
+full run with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/end-portal-poses.init.gradle --warmup 2 --seconds 6`.
+
+The standard production check at `ee793d0a` (`run-523oqg1p`) matched all 111 populated frames across
+the four configurations, with zero differing pixels and zero Vulkan validation errors.
+
+The synchronized 16-layer phase sweep at `ee793d0a` (`run-zh81kowl`) matched 129 of 138 populated
+display-list frames. It held one scroll phase across every layer and portal tile in each comparison.
+Sample 40 at 17,480 ms differed at (419, 170) in the original pose. Sample 108 at 26,796 ms differed
+at (446, 125) in the oblique pose, with OpenGL RGB (12, 17, 21) and Vulkan RGB (8, 9, 15).
+All nine differing samples and their phases are in the named log. Each pair is in
+`run/benchmarks/terrain-pair-9379138494098301583`.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-poses-phase-sweep.init.gradle --warmup 2 --seconds 10`.
+Set `RADIANT_PORTAL_PHASES=26796` and `RADIANT_PORTAL_PHASE_STEP=0` to hold the oblique regression phase.

@@ -13,12 +13,10 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Rotate the vertex order in a single layer 11 OpenGL feedback quad at fixed scroll phase and
-  check whether its S and T follow the vertex slot. Then sweep scroll phase with saved S replay to reproduce
-  the row difference at (486, 143) and probe fragment T and Q. Rerun all 16 layers after a fix.
-  See [the End portal parity history](renderer-port/docs/history/end-portal.md).
-- **Last verified renderer commit.** At `62900a09`, the TNT minecart flash matched same-frame Radiant OpenGL
-  across all four configurations. See [the model parity history](renderer-port/docs/history/vehicle-skull.md).
+- **Next step.** Reproduce a remaining 16-layer End portal mismatch at a fixed scroll phase and isolate the
+  responsible layer with the coordinate texture. See [the End portal parity history](renderer-port/docs/history/end-portal.md).
+- **Last verified renderer commit.** At `ee793d0a`, the fixed-phase layer 11 End portal regression and the
+  standard four-configuration check matched same-frame Radiant OpenGL. Full End portal parity remains open.
 - **Remaining gap.** End portal parity, remaining block-entity draws, specialized minecart contents and other entity
   draws, first-person rendering, remaining frame composition, and an intermittent one-level dragon eye difference need parity.
 
