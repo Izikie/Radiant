@@ -117,7 +117,7 @@ public class ItemRenderer {
         GlStateManager.rotate(64.0F, 1.0F, 0.0F, 0.0F);
         GlStateManager.rotate(-62.0F, 0.0F, 0.0F, 1.0F);
         GlStateManager.translate(0.25F, -0.85F, 0.75F);
-        renderPlayerIn.renderRightArm(this.mc.player);
+        VulkanTerrainPreview.withLivingLayer(() -> renderPlayerIn.renderRightArm(this.mc.player));
         GlStateManager.popMatrix();
     }
 
@@ -127,7 +127,7 @@ public class ItemRenderer {
         GlStateManager.rotate(45.0F, 1.0F, 0.0F, 0.0F);
         GlStateManager.rotate(41.0F, 0.0F, 0.0F, 1.0F);
         GlStateManager.translate(-0.3F, -1.1F, 0.45F);
-        renderPlayerIn.renderLeftArm(this.mc.player);
+        VulkanTerrainPreview.withLivingLayer(() -> renderPlayerIn.renderLeftArm(this.mc.player));
         GlStateManager.popMatrix();
     }
 
@@ -177,6 +177,7 @@ public class ItemRenderer {
         worldrenderer.pos(135.0D, 135.0D, 0.0D).tex(1.0D, 1.0D).endVertex();
         worldrenderer.pos(135.0D, -7.0D, 0.0D).tex(1.0D, 0.0D).endVertex();
         worldrenderer.pos(-7.0D, -7.0D, 0.0D).tex(0.0D, 0.0D).endVertex();
+        VulkanTerrainPreview.submitFirstPersonMap(worldrenderer);
         tessellator.draw();
         MapData mapdata = Items.FILLED_MAP.getMapData(this.itemToRender, this.mc.world);
 

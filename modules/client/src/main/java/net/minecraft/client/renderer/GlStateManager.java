@@ -329,7 +329,7 @@ public class GlStateManager {
 
     public static void deleteTexture(int texture) {
         if (texture != 0) {
-            VulkanTerrainPreview.itemTextureDeleted(texture);
+            VulkanTerrainPreview.invalidateItemTexture(texture);
             GL11.glDeleteTextures(texture);
 
             for (TextureState glstatemanager$texturestate : textureState) {

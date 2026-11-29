@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.Vec4b;
 import net.minecraft.world.storage.MapData;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 import java.util.Arrays;
@@ -79,6 +80,7 @@ public class MapItemRenderer {
             }
 
             this.mapTexture.updateDynamicTexture();
+            VulkanTerrainPreview.invalidateItemTexture(this.mapTexture.getGlTextureId());
         }
 
         private void render(boolean noOverlayRendering) {
@@ -96,6 +98,7 @@ public class MapItemRenderer {
             worldrenderer.pos(((i + 128) - f), ((j + 128) - f), -0.009999999776482582D).tex(1.0D, 1.0D).endVertex();
             worldrenderer.pos(((i + 128) - f), ((j) + f), -0.009999999776482582D).tex(1.0D, 0.0D).endVertex();
             worldrenderer.pos(((i) + f), ((j) + f), -0.009999999776482582D).tex(0.0D, 0.0D).endVertex();
+            VulkanTerrainPreview.submitFirstPersonMap(worldrenderer);
             tessellator.draw();
             GlStateManager.enableAlpha();
             GlStateManager.disableBlend();
@@ -120,6 +123,7 @@ public class MapItemRenderer {
                     worldrenderer.pos(1.0D, 1.0D, (k * -0.001F)).tex(f3, f2).endVertex();
                     worldrenderer.pos(1.0D, -1.0D, (k * -0.001F)).tex(f3, f4).endVertex();
                     worldrenderer.pos(-1.0D, -1.0D, (k * -0.001F)).tex(f1, f4).endVertex();
+                    VulkanTerrainPreview.submitFirstPersonMap(worldrenderer);
                     tessellator.draw();
                     GlStateManager.popMatrix();
                     ++k;

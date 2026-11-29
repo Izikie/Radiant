@@ -405,8 +405,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    public static void itemTextureDeleted(int texture) {
-        if (active != null) active.terrain.items.textureDeleted(texture);
+    public static void invalidateItemTexture(int texture) {
+        if (active != null) active.terrain.items.invalidateTexture(texture);
     }
 
     public static void submitFootprint(WorldRenderer mesh) {
@@ -518,6 +518,17 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_TEX_COLOR);
         }
         preview.terrain.items.submitShadow(preview.itemBatch, vertices);
+    }
+
+    public static void submitFirstPersonMap(WorldRenderer mesh) {
+        VulkanTerrainPreview preview = active;
+        if (!capturingFirstPersonItems()) return;
+        preview.ensureAtlas(Minecraft.get());
+        int[] vertices = mesh.getVertexState().getRawBuffer();
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_TEX);
+        }
+        preview.terrain.items.submitFirstPersonMap(preview.itemBatch, vertices);
     }
 
     public static void submitItemModel(WorldRenderer mesh, boolean glint) {
