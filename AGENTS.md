@@ -13,10 +13,10 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** At held-glint phases 796 and 431, inspect the second-draw tint and blue texel at
-  (790, 312) and compare fixed-function modulation and UNORM conversion at the half-step. For the
-  End portal, calculate the perspective T planes for the identified layer 14 triangles at
-  `26796 / 700000.0F` and compare them with the 5×5 fragment T captures. See
+- **Next step.** At held-glint phases 796 and 431, compare fixed-function and shader
+  texture sampling with white tint to isolate the remaining modulation difference. For the End
+  portal, capture the Vulkan shader clip vertices of the covering layer 14 quad at
+  `26796 / 700000.0F` and compare their rasterizer T plane with OpenGL feedback. See
   [first-person history](renderer-port/docs/history/first-person.md) and
   [End portal history](renderer-port/docs/history/end-portal.md).
 - **Last verified renderer commit.** At `fa5a8fab`, the first-person map and its texture update

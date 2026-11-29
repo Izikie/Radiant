@@ -305,3 +305,20 @@ Vulkan uses slots 1/2/3 throughout. OpenGL uses 0/1/2 except at x=444–445 on y
 where it uses 0/2/3. Next, calculate the perspective T plane for the covering triangles from
 the feedback vertices and compare predicted steps against the 5×5 T captures before trying
 another index or shader change.
+
+Run `python renderer-port/local/parity/fixtures/end-portal-layer14-t-planes.py` to
+reconstruct the two perspective T planes. The script uses sample 49 of the T probe,
+OpenGL feedback window coordinates, clip W reconstructed from the logged modelview,
+and the two index patterns. The predicted OpenGL–Vulkan difference is at most one
+float step throughout the rectangle, with the opposite sign at (446, 125).
+At the center the predicted low bits are `0xedb3af` and `0xedb3b0`, while the captures
+read `0xedb43d` and `0xedb43a`. The topology-only prediction leaves both a common
+offset and the captured backend difference unexplained.
+
+The script also reconstructs the screen-linear numerator with inverse W from the
+matching 5×5 probe. In the center, OpenGL minus Vulkan T/W is approximately
+−1.26×10⁻⁹ in the captures and +1.84×10⁻¹⁰ in the analytical planes. Across the
+central quad, the measured difference is approximately −0.85×10⁻⁹ to −1.28×10⁻⁹.
+Next, measure Vulkan's actual shader clip vertices for the covering quad and
+compare the rasterizer plane setup with the matching OpenGL feedback record before
+testing a position or interpolation change.

@@ -145,3 +145,22 @@ The remaining source difference already appears at texture modulation by vertex 
 inspect the tint and blue texel bits at (790, 312) and compare the fixed-function output
 against float and integer modulation and UNORM conversion around the half-step. The source
 captures show a mismatch before additive blending.
+
+At the same frozen phases, `first-person-glint-modulation.init.gradle` with
+`RADIANT_GLINT_PROBE=modulated-b` encodes the low 24 bits after an explicit shader
+texture × tint multiplication. All 33 populated display-list frames matched
+(`run-ortbw8vv`). At (790, 312), sample 20 encodes blue as `0xe64fea`, which is
+114.706254 in byte units. The prior blue texel probe gives approximately 0.56228554,
+and the blue tint byte is 204. Sample 20 is in
+`run/benchmarks/terrain-pair-17062585523132732203`.
+
+The explicit shader multiplication written straight to the UNORM attachment with
+replacement blending matched all 34 populated frames (`run-0r9abm0x`,
+`first-person-glint-shader-tint.init.gradle`). Both backends wrote (72, 36, 115)
+at (790, 312) in sample 20 of `run/benchmarks/terrain-pair-8836285812458050702`.
+The fixed-function tint-only run wrote blue 114 there. Rounding the Vulkan
+sample to 8 bits before modulation was rejected. It produced 9,448 differing pixels
+in each of five frames (`run-l4uhim9a`, `first-person-glint-quantized-texel.init.gradle`).
+All three runs reported zero Vulkan validation errors. Next, compare the fixed-function
+texture environment against the explicit shader with white tint and, if needed, a
+controlled color ramp to distinguish a sampling difference from modulation precision.
