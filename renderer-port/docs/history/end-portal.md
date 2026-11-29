@@ -271,3 +271,10 @@ At (446, 125), the inverse clip W probe matched across all 47 populated frames (
 Use `end-portal-poses-layer-14-fragment-inverse-w.init.gradle` at 26,796 ms. Interpolating vertex
 STQ divided by clip W with `noperspective` left 22 differing pixels (`run-6m3m1z4h`). Using
 `textureProjLod` left 24 (`run-c5sdq4ku`). Each run retained the layer 14 texel mismatch.
+
+Both cyclic permutations of the existing Vulkan triangles left the layer 14 difference
+(`run-2__lyyvb`, `run-6h7yav5d`). The explicit paired clip-position sum and the fused
+clip-position sum both left it (`run-77gv8hnl`, `run-srjtn6qz`). Carrying projective Q as the
+fourth component of a vec4 varying also left it (`run-l8xumsun`). All are ignored fixtures
+named `end-portal-poses-layer-14-*.init.gradle`. Use the fixed phase to compare interpolation
+planes at neighboring pixels before another production change.

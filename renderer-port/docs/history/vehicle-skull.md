@@ -31,3 +31,10 @@ Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script r
 
 The production check (`run-jnbpdgk0`) matched all 43 populated frames across the four configurations with zero
 differing pixels and zero Vulkan validation errors.
+
+The spawner minecart fixture (`run-sramwppa`) matched all 72 populated frames across the four configurations
+at `ee793d0a`, with zero differing pixels and zero Vulkan validation errors. It verified the existing
+baked cage and normal living-entity submissions for a spinning pig preview. The display-list captures
+are in `run/benchmarks/terrain-pair-8159775787341669615`.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/minecart-spawner.init.gradle --warmup 2 --seconds 4`.
