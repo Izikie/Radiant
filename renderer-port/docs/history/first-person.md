@@ -63,3 +63,36 @@ a decoration, and a texture update for the next feature pass.
 
 The production check at `758c9f8a` (`run-qcq_ow10`) matched all 68 populated frames across
 the four configurations with zero differing pixels and zero Vulkan validation errors.
+
+At `758c9f8a`, the animated phase log (`run-54b33qyn`) captured five differences at phases
+796 and 431 in sample 13. The frozen pair (`run-83jot1yv`, sample 9) reproduced the same
+five positions, including (790, 312). The captures are in
+`run/benchmarks/terrain-pair-7720866020827104721`.
+
+Set `RADIANT_GLINT_PHASE_0=796` and `RADIANT_GLINT_PHASE_1=431`, then run
+`python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/first-person-glint-phase-log.init.gradle --warmup 1 --seconds 1`.
+The `first-person-glint-probe.init.gradle` fixture now reads the same phase variables.
+The S and T probes (`run-q1bl2tx7`, `run-g4ngeubj`) showed bit differences elsewhere on the sword.
+At (790, 312) both second-pass UV components matched in the inspected sample. The replacement-blend
+red-channel probe matched all 11 populated frames for the second pass (`run-wdcuew55`) and
+all 38 for the first pass (`run-ayu3pgkn`, with `RADIANT_GLINT_FIRST_PASS=1`). To isolate the
+remaining difference, probe green and blue inputs and the destination color before each additive draw.
+
+## First-person maps
+
+At `fa5a8fab`, the first-person batch submits both map arms, the paper background, the map pixels,
+and the decorations in OpenGL draw order. The map pixel draw uses the legacy premultiplied blend
+factors and preserves destination alpha. Updating a map invalidates its cached texture snapshot
+so the next Vulkan draw uses the new pixels.
+
+The map fixture (`run-g4oaenne`) matched all 116 populated frames across display lists and VBOs
+with render regions on and off, with zero differing pixels and zero Vulkan validation errors.
+It changes the map pixels and moves the marker, then switches to a steeper view. Display-list
+sample 36 in `run/benchmarks/terrain-pair-7860869258526229730` shows both arms and the map.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/first-person-map.init.gradle --warmup 2 --seconds 2`.
+
+The production check at `fa5a8fab` (`run-y0_efzf1`) matched all 42 populated frames in the three
+modes that completed. The display-list run exited before its first populated comparison because
+the window size changed. The display-list rerun (`run-yhns6rwr`) matched 10 of 10 populated
+frames. Both runs reported zero differing pixels and zero Vulkan validation errors.
