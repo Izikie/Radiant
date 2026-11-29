@@ -322,3 +322,24 @@ central quad, the measured difference is approximately −0.85×10⁻⁹ to −1
 Next, measure Vulkan's actual shader clip vertices for the covering quad and
 compare the rasterizer plane setup with the matching OpenGL feedback record before
 testing a position or interpolation change.
+
+`end-portal-poses-layer-14-clip-vertices.init.gradle` at 26,796 ms draws Vulkan diagnostic
+points after computing the production vertex shader clip vector. The three rows of points
+encode the low 24 float bits of clip X, Y and W for the four selected corners. Use the
+same fixed-phase display-list command. `run-699i1bi_` deliberately differs because the
+Vulkan points replace the surface and the OpenGL T probe still draws the rectangle.
+It reported zero Vulkan validation errors. Use Vulkan sample 49 in
+`run/benchmarks/terrain-pair-7638793533760461987`. Across the four vertices, converting
+the measured clip positions to window coordinates differs from feedback by less than
+0.000008 pixels per axis. The unsnapped plane using the measured clip positions still
+predicts a four-step offset at the center with the opposite sign to the captures.
+Run `end-portal-layer14-measured-clip-planes.py` to reproduce the calculation.
+
+`end-portal-layer14-subpixel-grid.py` compares the 18 pixels with consistent triangle
+coverage on the central quad. Rounding window vertices to the nearest 1/256 pixel reduced
+the Vulkan plane's largest error from 204 float steps to 7. For OpenGL, the same rounding
+with the feedback triangle 0/1/2 left a maximum error of 280 steps. Using triangle
+1/2/3 with the same grid reduced the largest error to 10. This suggests the feedback
+decomposition can differ from rasterization. Next, compare a fixture that explicitly
+submits OpenGL triangles 0/1/3 and 1/2/3 against the original quad at the same phase and
+rectangle, then isolate the residual interpolation arithmetic.

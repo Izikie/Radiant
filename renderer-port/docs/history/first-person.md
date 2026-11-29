@@ -164,3 +164,21 @@ in each of five frames (`run-l4uhim9a`, `first-person-glint-quantized-texel.init
 All three runs reported zero Vulkan validation errors. Next, compare the fixed-function
 texture environment against the explicit shader with white tint and, if needed, a
 controlled color ramp to distinguish a sampling difference from modulation precision.
+
+At phases 796 and 431, the replacement-blend white-tint fixture
+`first-person-glint-white-tint.init.gradle` matched 10 of 12 populated display-list frames
+(`run-4tukdz33`). Both differing samples had the same four one-level RGB differences.
+Sample 8 at (834, 272), (769, 325), (844, 346), and (733, 472) produced OpenGL grayscale
+bytes 209, 112, 162, and 120 and Vulkan bytes 210, 113, 163, and 119. The first and last
+also differed in the tinted capture. The white-tint pair is in
+`run/benchmarks/terrain-pair-11892040934870676547`.
+
+The equivalent white-tint OpenGL fragment shader fixture,
+`first-person-glint-shader-white.init.gradle` (`run-dgd_42r8`), matched all 11 populated
+frames and reproduced Vulkan's bytes at those four positions in sample 8 of
+`run/benchmarks/terrain-pair-17695707343270008161`. Both runs reported zero Vulkan
+validation errors. White tint is passed through both captures. Use the same
+`--mode list --warmup 1 --seconds 1` command and phase variables. The difference survives
+white tint and disappears with explicit shader sampling. Next, compare fixed-function and
+shader output with nearest filtering on the bound glint texture in both backends to test
+whether linear filter weights account for the difference.
