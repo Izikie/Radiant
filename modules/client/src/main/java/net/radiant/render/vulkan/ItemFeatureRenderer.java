@@ -348,7 +348,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     glintTexture = VulkanTextureBindings.Image.capture();
                     glintId = id;
                 }
-                transformTextureUv(quads);
+                transformTextureUv(quads, batch == firstPersonItems);
             }
             Material material;
             if (batch == firstPersonItems) {
@@ -629,6 +629,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     private static void transformTextureUv(int[] vertices) {
+        transformTextureUv(vertices, false);
+    }
+
+    private static void transformTextureUv(int[] vertices, boolean heldGlint) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer values = stack.mallocFloat(16);
             glGetFloatv(GL_TEXTURE_MATRIX, values);
@@ -636,7 +640,21 @@ final class ItemFeatureRenderer implements AutoCloseable {
             Vector4f uv = new Vector4f();
             for (int i = 4; i < vertices.length; i += WORDS_PER_VERTEX) {
                 uv.set(Float.intBitsToFloat(vertices[i]), Float.intBitsToFloat(vertices[i + 1]), 0, 1);
-                textureMatrix.transform(uv);
+                if (heldGlint) {
+                    // Legacy glint starts with the texture translation, then fuses the products in quad slot order.
+                    int slot = (i / WORDS_PER_VERTEX) % 4;
+                    boolean xFirst = slot == 0 || slot == 3;
+                    float s = uv.x;
+                    float t = uv.y;
+                    uv.x = xFirst
+                            ? Math.fma(t, textureMatrix.m10(), Math.fma(s, textureMatrix.m00(), textureMatrix.m30()))
+                            : Math.fma(s, textureMatrix.m00(), Math.fma(t, textureMatrix.m10(), textureMatrix.m30()));
+                    uv.y = xFirst
+                            ? Math.fma(t, textureMatrix.m11(), Math.fma(s, textureMatrix.m01(), textureMatrix.m31()))
+                            : Math.fma(s, textureMatrix.m01(), Math.fma(t, textureMatrix.m11(), textureMatrix.m31()));
+                } else {
+                    textureMatrix.transform(uv);
+                }
                 vertices[i] = Float.floatToRawIntBits(uv.x);
                 vertices[i + 1] = Float.floatToRawIntBits(uv.y);
             }
