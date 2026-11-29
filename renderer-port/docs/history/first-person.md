@@ -121,3 +121,27 @@ The production check at `fa5a8fab` (`run-y0_efzf1`) matched all 42 populated fra
 modes that completed. The display-list run exited before its first populated comparison because
 the window size changed. The display-list rerun (`run-yhns6rwr`) matched 10 of 10 populated
 frames. Both runs reported zero differing pixels and zero Vulkan validation errors.
+
+## Frozen glint source and tint
+
+At phases 796 and 431, `first-person-glint-source.init.gradle` keeps the fixed-function
+OpenGL color path and the production Vulkan held-glint shader. It uses ONE/ZERO blending on
+both, so the final visible glint draw supplies the captured color. In `run-qzdfreeq`, 9 of
+11 populated display-list frames matched. Samples 9 and 10 differed at the same seven pixels,
+with a maximum channel error of one and zero Vulkan validation errors. Sample 10 at (790, 312)
+read OpenGL RGB (70, 35, 112) and Vulkan RGB (71, 35, 112). Captures are in
+`run/benchmarks/terrain-pair-4095425590240873424`.
+
+`first-person-glint-tint-only.init.gradle` disables fixed-function fog and lightmap during
+the glint draws and removes those operations from the held-glint fragment shader. It matched
+9 of 11 populated frames in `run-sti9o76i`, with four pixels off by one channel level in
+each of samples 9 and 10 and zero Vulkan validation errors. At (790, 312), OpenGL wrote
+(72, 36, 114) and Vulkan wrote (72, 36, 115). The OpenGL state trace showed fog disabled
+at every glint call and recorded both enabled and disabled lightmap states. Captures are in
+`run/benchmarks/terrain-pair-3855614212371296699`.
+
+Run either fixture with the same frozen phase environment, `--mode list --warmup 1 --seconds 1`.
+The remaining source difference already appears at texture modulation by vertex tint. Next,
+inspect the tint and blue texel bits at (790, 312) and compare the fixed-function output
+against float and integer modulation and UNORM conversion around the half-step. The source
+captures show a mismatch before additive blending.

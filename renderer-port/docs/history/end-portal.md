@@ -289,3 +289,19 @@ The center still read `0xedb43d` on OpenGL and `0xedb43a` on Vulkan. Captures ar
 Use the fixed-phase command above with `end-portal-poses-layer-14-fragment-t-neighbors.init.gradle`
 to reproduce. Extend the existing Q and inverse clip W probes to the same rectangle and
 identify the covering triangles before comparing their interpolation planes.
+
+At frozen phase 26,796 ms, the matching 5×5 Q and inverse clip W probes passed 76/76
+and 70/70 populated display-list frames, respectively, with zero Vulkan validation errors.
+Use `end-portal-poses-layer-14-fragment-q-neighbors.init.gradle` (`run-nqunxlhk`) and
+`end-portal-poses-layer-14-fragment-inverse-w-neighbors.init.gradle` (`run-1m31pgwt`).
+
+Testing pixel centers against the unclipped feedback triangles in `run-o4bc2k2g` identifies
+two covering quads in the rectangle. In OpenGL window coordinates, the quad at the changed
+pixel is approximately V0=(489.777, 334.584), V1=(502.164, 352.028), V2=(435.531, 356.871),
+V3=(410.064, 341.783). At PNG (446, 125), the pixel center is (446.5, 354.5) in OpenGL
+window coordinates. OpenGL covers it with slots 0/1/2, and Vulkan's index pattern covers it
+with 1/2/3. The neighboring quad covers y=123 throughout the rectangle. For y=124–127
+Vulkan uses slots 1/2/3 throughout. OpenGL uses 0/1/2 except at x=444–445 on y=127,
+where it uses 0/2/3. Next, calculate the perspective T plane for the covering triangles from
+the feedback vertices and compare predicted steps against the 5×5 T captures before trying
+another index or shader change.
