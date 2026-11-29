@@ -32,7 +32,7 @@ linear filtering and replacement blending found 49 pixels with different sampled
 (`run-czht1i0v`). The fixed-phase diagnostic with slot-dependent fused UV arithmetic left two
 color differences per enchanted frame, at (848, 288) and (771, 398) in sample 11
 (`run-hiuw0gt7`, `run/benchmarks/terrain-pair-16188223695188496209`).
-Production keeps linear filtering and the existing UV transform.
+At `a7312800`, production kept linear filtering and the earlier UV transform.
 
 Reproduce with `python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/first-person-glint-fixed.init.gradle --warmup 2 --seconds 1`.
 Set `RADIANT_GLINT_NEAREST=1` for the nearest test or `RADIANT_GLINT_VERTEX_FMA=1` for the
@@ -41,3 +41,25 @@ for the red-channel sample probe.
 
 The production check at `a7312800` (`run-hum3od6m`) matched all 44 populated frames across
 the four configurations, with zero differing pixels and zero Vulkan validation errors.
+
+At `758c9f8a`, held glint starts with the texture translation and accumulates the coordinate products
+with fused multiply-add in quad slot order. The fixed-phase diagnostic with that order
+(`run-d09nvwdt`) matched all 47 populated display-list frames. The subsequent animated fixture
+(`run-f90795bg`) matched 158 of 182 populated frames across the four configurations. It still had
+100 differing pixels, each off by one channel level. The first display-list difference in sample 31
+is in `run/benchmarks/terrain-pair-3875424869310918255`.
+
+The live OpenGL feedback run (`run-od381hxi`) matched 18,640 vertex S and T components with the
+new arithmetic. The remaining 16 components came from two quads clipped at the bottom of the
+feedback viewport. To reproduce that capture, run
+`python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/first-person-glint-feedback-live.init.gradle --warmup 2 --seconds 1`
+and pass the named log to `first-person-glint-feedback.py`. The script includes the clipped records.
+
+The next glint diagnostic is `first-person-glint-phase-log.init.gradle`. It is prepared locally
+and has yet to run. It logs both scroll phases for each mismatched sample. Use
+`RADIANT_GLINT_PHASE_0` and `RADIANT_GLINT_PHASE_1` to replay a logged pair, then compare fragment
+UVs and sampled texels. The local `first-person-map.init.gradle` fixture prepares a patterned map,
+a decoration, and a texture update for the next feature pass.
+
+The production check at `758c9f8a` (`run-qcq_ow10`) matched all 68 populated frames across
+the four configurations with zero differing pixels and zero Vulkan validation errors.

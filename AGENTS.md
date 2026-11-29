@@ -13,11 +13,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Compare first-person glint UVs against OpenGL feedback at the fixed glint phase. For the
-  End portal, trace layer 14 fragment T at (446, 125) in the oblique pose at `26796 / 700000.0F`.
-  See [first-person history](renderer-port/docs/history/first-person.md) and [End portal history](renderer-port/docs/history/end-portal.md).
-- **Last verified renderer commit.** At `a7312800`, the empty hand, iron sword, stone and ice matched
-  same-frame Radiant OpenGL across all four configurations.
+- **Next step.** Record and freeze a mismatching animated held-glint phase, then compare fragment UV and
+  texel values. For the End portal, trace layer 14 fragment T at (446, 125) in the oblique pose at
+  `26796 / 700000.0F`. See [first-person history](renderer-port/docs/history/first-person.md)
+  and [End portal history](renderer-port/docs/history/end-portal.md).
+- **Last verified renderer commit.** At `758c9f8a`, fixed-phase held glint matched Radiant OpenGL.
+  Plain first-person items matched across all four configurations at `a7312800`.
 - **Remaining gap.** End portal parity, remaining block-entity and entity draws, held glint, first-person
   map and overlays, remaining frame composition, and an intermittent one-level dragon eye difference need parity.
 
