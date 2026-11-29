@@ -13,9 +13,10 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** At held-glint phases 796 and 431, probe green, blue and destination color before
-  each additive draw. For the End portal, trace layer 14 fragment T at (446, 125) in the oblique pose
-  at `26796 / 700000.0F`. See [first-person history](renderer-port/docs/history/first-person.md)
+- **Next step.** At held-glint phases 796 and 431, compare second-draw source RGB after tint, lightmap
+  and fog, then isolate blend rounding if the source matches. For the End portal, probe Q and inverse
+  clip W in the 5×5 layer 14 rectangle around (446, 125) at `26796 / 700000.0F` and identify the covering
+  triangles. See [first-person history](renderer-port/docs/history/first-person.md)
   and [End portal history](renderer-port/docs/history/end-portal.md).
 - **Last verified renderer commit.** At `fa5a8fab`, the first-person map and its texture update
   matched same-frame Radiant OpenGL across all four configurations.

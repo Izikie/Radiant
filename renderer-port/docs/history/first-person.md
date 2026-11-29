@@ -78,6 +78,31 @@ red-channel probe matched all 11 populated frames for the second pass (`run-wdcu
 all 38 for the first pass (`run-ayu3pgkn`, with `RADIANT_GLINT_FIRST_PASS=1`). To isolate the
 remaining difference, probe green and blue inputs and the destination color before each additive draw.
 
+At `fa5a8fab`, the map pipelines sit between the held-glint and block-model pipeline
+declarations. The old glint probe's shader replacement matched the map pixels pipeline.
+Use `first-person-glint-channels.init.gradle`, which targets the held-glint declaration.
+With phases 796 and 431, `RADIANT_GLINT_PROBE=texel-g` and `texel-b` matched all 11 and
+22 populated display-list frames for the second draw (`run-2ghxss4p`, `run-6sl9ltcp`).
+With `RADIANT_GLINT_FIRST_PASS=1`, the first draw matched all 13 and 14 populated frames
+(`run-jt9uk1ce`, `run-qiuigele`). All four probes reported zero Vulkan validation errors.
+The fragment shaders encode the sampled channel's low 24 float bits into RGB with
+replacement blending. These runs exercise texture sampling before tint, fog and blending.
+
+The `first-person-glint-destination.init.gradle` fixture keeps the captured draws in
+their original order and truncates both backends at the same point. With the same frozen
+phases, set `RADIANT_GLINT_DRAW_LIMIT=0` to capture before the first draw or `1` to capture
+before the second. Use the same display-list run options as the channel probes.
+The zero-draw run (`run-j4pz2ej1`) matched all 11 populated frames.
+The one-draw run (`run-11yyo39i`) also matched all 11. Both reported zero Vulkan
+validation errors. At (790, 312), sample 10 read RGB (113, 113, 113) before the
+first draw and (136, 127, 154) before the second. All five regression positions
+matched in both destination captures.
+
+The next diagnostic is the second draw's source RGB after tint and any lightmap or
+fog operations. Keep phases 796 and 431 and compare that source under replacement
+blending. If the sources match, measure blend rounding around the same five positions
+using the captured destination from the one-draw run.
+
 ## First-person maps
 
 At `fa5a8fab`, the first-person batch submits both map arms, the paper background, the map pixels,

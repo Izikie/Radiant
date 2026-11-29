@@ -278,3 +278,14 @@ clip-position sum both left it (`run-77gv8hnl`, `run-srjtn6qz`). Carrying projec
 fourth component of a vec4 varying also left it (`run-l8xumsun`). All are ignored fixtures
 named `end-portal-poses-layer-14-*.init.gradle`. Use the fixed phase to compare interpolation
 planes at neighboring pixels before another production change.
+
+At `fa5a8fab`, the 5×5 fragment T probe at 26,796 ms (`run-xk8veyc1`) reproduced the
+oblique layer 14 difference at (446, 125). In sample 49, the five pixels at y=123
+matched. OpenGL T exceeded Vulkan T by three float steps throughout rows 124 and 125.
+The offsets across rows 126 and 127 were two or three and two steps, respectively.
+The center still read `0xedb43d` on OpenGL and `0xedb43a` on Vulkan. Captures are in
+`run/benchmarks/terrain-pair-8784881920183920050`.
+
+Use the fixed-phase command above with `end-portal-poses-layer-14-fragment-t-neighbors.init.gradle`
+to reproduce. Extend the existing Q and inverse clip W probes to the same rectangle and
+identify the covering triangles before comparing their interpolation planes.
