@@ -13,8 +13,9 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Reproduce a remaining 16-layer End portal mismatch at a fixed scroll phase and isolate the
-  responsible layer with the coordinate texture. See [the End portal parity history](renderer-port/docs/history/end-portal.md).
+- **Next step.** Trace the End portal layer 14 fragment T difference at (446, 125) in the oblique
+  pose with scroll set to `26796 / 700000.0F`. Vertex S, T and Q and fragment Q match.
+  See [the End portal parity history](renderer-port/docs/history/end-portal.md).
 - **Last verified renderer commit.** At `ee793d0a`, the fixed-phase layer 11 End portal regression and the
   standard four-configuration check matched same-frame Radiant OpenGL. Full End portal parity remains open.
 - **Remaining gap.** End portal parity, remaining block-entity draws, specialized minecart contents and other entity

@@ -246,3 +246,28 @@ All nine differing samples and their phases are in the named log. Each pair is i
 
 Reproduce with `python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-poses-phase-sweep.init.gradle --warmup 2 --seconds 10`.
 Set `RADIANT_PORTAL_PHASES=26796` and `RADIANT_PORTAL_PHASE_STEP=0` to hold the oblique regression phase.
+
+At 26,796 ms, the coordinate-texture layer cycle (`run-ngcdxxq5`) reproduced (446, 125) in layer 14
+in samples 63 and 79. OpenGL RGB was (10, 24, 228) and Vulkan RGB was (10, 23, 228). The same
+run found two row differences in layer 1 in the original pose, one row difference in layer 2, and
+one column difference in layer 9 in the oblique pose. The captures are in
+`run/benchmarks/terrain-pair-7622649108125210788`. Use the fixed-phase environment and run
+`python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/end-portal-poses-layer-cycle.init.gradle --warmup 2 --seconds 6`.
+
+In the layer 14 vertex replay (`run-o4bc2k2g`), all 1,068 eligible unclipped quad feedback records had
+identical S, T and Q bits at all four vertices. Replaying those bits left the original layer 14
+texel difference in 25 of 54 populated frames. At (446, 125) in the oblique pose, the fragment
+probes measured low 24 bits of T as `0xedb43d` on OpenGL and `0xedb43a` on Vulkan
+(`run-59cx65ui`). Both Q values were `0x9e7828` (`run-oxdeemf8`). Projected T/Q was
+`0xc00000` on OpenGL and `0xbffffe` on Vulkan (`run-awzz6gxx`). Rotating the Vulkan vertices after
+coordinate generation to match the OpenGL feedback diagonal increased differences to 196 pixels
+across 46 populated frames (`run-rsizqtbc`).
+
+With the same fixed-phase environment, use `end-portal-poses-layer-14-replay.init.gradle` for
+feedback. Use `end-portal-poses-layer-14-fragment-t.init.gradle`, `end-portal-poses-layer-14-fragment-q.init.gradle`
+or `end-portal-poses-layer-14-fragment-row.init.gradle` for the fragment probes.
+
+At (446, 125), the inverse clip W probe matched across all 47 populated frames (`run-y8lelaw9`).
+Use `end-portal-poses-layer-14-fragment-inverse-w.init.gradle` at 26,796 ms. Interpolating vertex
+STQ divided by clip W with `noperspective` left 22 differing pixels (`run-6m3m1z4h`). Using
+`textureProjLod` left 24 (`run-c5sdq4ku`). Each run retained the layer 14 texel mismatch.
