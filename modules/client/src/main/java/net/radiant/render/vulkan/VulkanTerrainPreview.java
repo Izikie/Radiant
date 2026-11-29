@@ -284,7 +284,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    public static void withFirstPersonHand(Runnable render) {
+    public static void withFirstPersonItems(Runnable render) {
         VulkanTerrainPreview preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
@@ -294,12 +294,16 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             preview.comparison.drawSky(() -> glClear(GL_DEPTH_BUFFER_BIT));
         }
         var previous = preview.itemBatch;
-        preview.itemBatch = preview.terrain.items.firstPersonHand;
+        preview.itemBatch = preview.terrain.items.firstPersonItems;
         try {
-            withLivingLayer(render);
+            render.run();
         } finally {
             preview.itemBatch = previous;
         }
+    }
+
+    public static boolean capturingFirstPersonItems() {
+        return active != null && active.itemBatch == active.terrain.items.firstPersonItems;
     }
 
     public static void withSpecialItem(Runnable render) {

@@ -746,7 +746,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
                 if (Config.isShaders()) {
                     ShadersRender.renderItemFP(this.itemRenderer, p_renderHand_1_, p_renderHand_5_);
                 } else {
-                    this.itemRenderer.renderItemInFirstPerson(p_renderHand_1_);
+                    VulkanTerrainPreview.withFirstPersonItems(() -> this.itemRenderer.renderItemInFirstPerson(p_renderHand_1_));
                 }
 
                 this.disableLightmap();

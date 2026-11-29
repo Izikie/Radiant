@@ -207,7 +207,7 @@ public class ItemRenderer {
         Render<AbstractClientPlayer> render = this.renderManager.getEntityRenderObject(this.mc.player);
         GlStateManager.disableCull();
         RenderPlayer renderplayer = (RenderPlayer) render;
-        VulkanTerrainPreview.withFirstPersonHand(() -> renderplayer.renderRightArm(this.mc.player));
+        VulkanTerrainPreview.withLivingLayer(() -> renderplayer.renderRightArm(this.mc.player));
         GlStateManager.enableCull();
     }
 

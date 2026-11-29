@@ -227,13 +227,13 @@ final class VulkanTerrainScene implements VulkanScene {
         if (clouds.visible && !clouds.afterTerrain) cloudPipeline.draw(stack, commands, quadIndices, clouds);
         drawTerrainAndWeather(stack, commands, viewWidth, viewHeight);
         if (clouds.visible && clouds.afterTerrain) cloudPipeline.draw(stack, commands, quadIndices, clouds);
-        if (!items.firstPersonHand.isEmpty() && atlas != null) {
+        if (!items.firstPersonItems.isEmpty() && atlas != null) {
             VkClearAttachment.Buffer clear = VkClearAttachment.calloc(1, stack);
             clear.aspectMask(VK_IMAGE_ASPECT_DEPTH_BIT).clearValue().depthStencil().set(1.0F, 0);
             VkClearRect.Buffer area = VkClearRect.calloc(1, stack);
             area.layerCount(1).rect().extent().set(width, height);
             vkCmdClearAttachments(commands, clear, area);
-            itemRenderer.draw(stack, commands, pipeline, quadIndices, items.firstPersonHand,
+            itemRenderer.draw(stack, commands, pipeline, quadIndices, items.firstPersonItems,
                     items.drops.vertexCount() + items.litParticles.vertexCount());
         }
     }
