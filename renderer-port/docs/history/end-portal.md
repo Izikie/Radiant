@@ -357,3 +357,14 @@ agree at all 25 pixels within each backend. At (446, 125), OpenGL still encodes
 The explicit split reproduces the quad output in this rectangle. Next, use the same
 explicit split to compare the OpenGL and Vulkan inverse-W probes alongside T to
 locate the residual in the perspective numerator or reciprocal.
+
+The explicit-triangle inverse-W variant
+`end-portal-poses-layer-14-explicit-triangles-inverse-w.init.gradle` matched all
+80 populated display-list frames at the same phase (`run-wkdk74j5`, zero Vulkan
+validation errors). The oblique pose at (446, 125) encodes `0x66de08` in both
+backends in sample 46 of `run/benchmarks/terrain-pair-2980593920310115097`. This
+also matches the earlier quad inverse-W capture. The three-step T difference
+persists with matching inverse W, placing the residual in the T interpolation path.
+Next, compare the measured T/W gradient across the explicit triangle with a plane
+built from per-vertex T/W on the observed subpixel grid, including its evaluation
+origin and rounding.

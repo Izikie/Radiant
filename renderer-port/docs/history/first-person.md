@@ -195,3 +195,29 @@ and reported zero Vulkan validation errors. The residual can occur without linea
 filtering. Next, use a nearest-filtered texture that encodes texel indices to identify
 the selected row and column at (794, 352), then compare the explicit shader UV against
 that boundary for each glint draw.
+
+The nearest-index fixture `first-person-glint-nearest-indices.init.gradle` uses
+the original 64×64 dimensions and writes column and row to red and green. With
+both draws at phases 796 and 431, 25 of 30 populated frames matched
+(`run-8ypbg9sl`). Sample 21 of `run/benchmarks/terrain-pair-6885485410130367084`
+selects (14, 49) on fixed-function OpenGL and (15, 49) on Vulkan at (736, 435).
+At the previous (794, 352) regression, both selected (17, 46) in this capture.
+The first-draw-only run matched 30/30 (`run-ye9f4sti`), with both backends
+selecting (11, 61) at (794, 352) and (12, 0) at (736, 435) in sample 20 of
+`run/benchmarks/terrain-pair-1820729491523424444`. Use `--mode list --warmup 1
+--seconds 1` and set `RADIANT_GLINT_FIRST_PASS=1` for the first-draw-only run.
+
+The explicit shader fixture `first-person-glint-nearest-boundary.init.gradle`
+encodes each UV's signed distance to the nearest integer in texel units. It uses
+2⁻²⁰ steps and clamps to ±2047 steps. With both draws, 17/17 populated frames
+matched (`run-xgdfx0x8`). At (736, 435), sample 12 of
+`run/benchmarks/terrain-pair-4660409527274060405` encodes zero column distance
+in both backends. At (794, 352), both encoded axes saturated below the nearest
+integer, so this run did not isolate the original boundary crossing. With only
+the first draw, 14/17 frames matched (`run-z04d7qam`). In sample 11 of
+`run/benchmarks/terrain-pair-11627272176374322523`, all 80 decoded differences
+were in the row coordinate at 4 or 8 probe steps. Neither target pixel differed.
+Use the same phase variables, `--warmup 1 --seconds 2`, and the draw selector above.
+All four runs reported zero Vulkan validation errors. Next, pin the held-item
+modelview across fixtures and capture raw column UV near (736, 435) so the
+texel-selection result and the shader coordinate can be compared at full precision.
