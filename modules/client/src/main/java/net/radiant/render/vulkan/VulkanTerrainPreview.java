@@ -284,6 +284,24 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
+    public static void withFirstPersonHand(Runnable render) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawSky(() -> glClear(GL_DEPTH_BUFFER_BIT));
+        }
+        var previous = preview.itemBatch;
+        preview.itemBatch = preview.terrain.items.firstPersonHand;
+        try {
+            withLivingLayer(render);
+        } finally {
+            preview.itemBatch = previous;
+        }
+    }
+
     public static void withSpecialItem(Runnable render) {
         withModelCapture(ModelCapture.SPECIAL_ITEM, render);
     }

@@ -60,17 +60,19 @@ final class ItemFeatureRenderer implements AutoCloseable {
     static final class Submissions {
         final Batch drops = new Batch();
         final Batch litParticles = new Batch();
+        final Batch firstPersonHand = new Batch();
         private VulkanTextureBindings.Image glintTexture;
         private int glintId = -1;
         private final Map<Integer, VulkanTextureBindings.Image> textureImages = new HashMap<>();
 
         boolean isEmpty() {
-            return drops.isEmpty() && litParticles.isEmpty();
+            return drops.isEmpty() && litParticles.isEmpty() && firstPersonHand.isEmpty();
         }
 
         void clear() {
             drops.clear();
             litParticles.clear();
+            firstPersonHand.clear();
         }
 
         void invalidateTextures() {
@@ -694,11 +696,15 @@ final class ItemFeatureRenderer implements AutoCloseable {
         // Keep textures referenced by an already submitted draw until that frame finishes.
         var images = Collections.newSetFromMap(new IdentityHashMap<VulkanTextureBindings.Image, Boolean>());
         images.addAll(submissions.textureImages.values());
-        for (Submit model : submissions.drops.models) {
-            if (model.texture != null) images.add(model.texture);
-        }
-        for (Submit model : submissions.litParticles.models) {
-            if (model.texture != null) images.add(model.texture);
+        var batches = List.of(submissions.drops, submissions.litParticles, submissions.firstPersonHand);
+        int geometryBytes = 0;
+        int models = 0;
+        for (Batch batch : batches) {
+            geometryBytes += batch.bytes;
+            models += batch.models.size();
+            for (Submit model : batch.models) {
+                if (model.texture != null) images.add(model.texture);
+            }
         }
         modelTextures.entrySet().removeIf(entry -> {
             if (images.contains(entry.getKey())) return false;
@@ -706,8 +712,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return true;
         });
         // Store one tint and overlay pair per draw after the shared geometry stream.
-        int geometryBytes = submissions.drops.bytes + submissions.litParticles.bytes;
-        int bytes = geometryBytes + (submissions.drops.models.size() + submissions.litParticles.models.size()) * MODEL_COLOR_BYTES;
+        int bytes = geometryBytes + models * MODEL_COLOR_BYTES;
         if (bytes == 0) return;
         if (capacity < bytes) {
             var replacement = VulkanBuffer.mapped(gpu, device, bytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
@@ -718,7 +723,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         var target = vertices.data().asIntBuffer();
         ByteBuffer colors = vertices.data();
         int colorOffset = geometryBytes;
-        for (Batch batch : List.of(submissions.drops, submissions.litParticles)) {
+        for (Batch batch : batches) {
             batch.colorOffset = colorOffset;
             for (Submit model : batch.models) {
                 target.put(model.quads);

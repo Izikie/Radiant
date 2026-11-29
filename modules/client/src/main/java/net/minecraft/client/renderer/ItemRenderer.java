@@ -29,6 +29,7 @@ import net.minecraft.world.storage.MapData;
 import net.optifine.Config;
 import net.optifine.DynamicLights;
 import net.optifine.shaders.Shaders;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class ItemRenderer {
@@ -206,7 +207,7 @@ public class ItemRenderer {
         Render<AbstractClientPlayer> render = this.renderManager.getEntityRenderObject(this.mc.player);
         GlStateManager.disableCull();
         RenderPlayer renderplayer = (RenderPlayer) render;
-        renderplayer.renderRightArm(this.mc.player);
+        VulkanTerrainPreview.withFirstPersonHand(() -> renderplayer.renderRightArm(this.mc.player));
         GlStateManager.enableCull();
     }
 

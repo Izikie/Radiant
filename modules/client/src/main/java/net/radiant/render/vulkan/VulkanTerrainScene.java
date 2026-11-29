@@ -3,6 +3,8 @@ package net.radiant.render.vulkan;
 import org.joml.Matrix4fc;
 import org.joml.Vector4fc;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.vulkan.VkClearAttachment;
+import org.lwjgl.vulkan.VkClearRect;
 import org.lwjgl.vulkan.VkCommandBuffer;
 import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkFormatProperties;
@@ -225,6 +227,15 @@ final class VulkanTerrainScene implements VulkanScene {
         if (clouds.visible && !clouds.afterTerrain) cloudPipeline.draw(stack, commands, quadIndices, clouds);
         drawTerrainAndWeather(stack, commands, viewWidth, viewHeight);
         if (clouds.visible && clouds.afterTerrain) cloudPipeline.draw(stack, commands, quadIndices, clouds);
+        if (!items.firstPersonHand.isEmpty() && atlas != null) {
+            VkClearAttachment.Buffer clear = VkClearAttachment.calloc(1, stack);
+            clear.aspectMask(VK_IMAGE_ASPECT_DEPTH_BIT).clearValue().depthStencil().set(1.0F, 0);
+            VkClearRect.Buffer area = VkClearRect.calloc(1, stack);
+            area.layerCount(1).rect().extent().set(width, height);
+            vkCmdClearAttachments(commands, clear, area);
+            itemRenderer.draw(stack, commands, pipeline, quadIndices, items.firstPersonHand,
+                    items.drops.vertexCount() + items.litParticles.vertexCount());
+        }
     }
 
     private void drawTerrainAndWeather(MemoryStack stack, VkCommandBuffer commands, int viewWidth, int viewHeight) {
