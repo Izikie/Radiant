@@ -657,17 +657,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
             for (int i = 4; i < vertices.length; i += WORDS_PER_VERTEX) {
                 uv.set(Float.intBitsToFloat(vertices[i]), Float.intBitsToFloat(vertices[i + 1]), 0, 1);
                 if (heldGlint) {
-                    // Legacy glint starts with the texture translation, then fuses the products in quad slot order.
-                    int slot = (i / WORDS_PER_VERTEX) % 4;
-                    boolean xFirst = slot == 0 || slot == 3;
+                    // Legacy glint starts with the texture translation, then fuses the X and Y products in order.
                     float s = uv.x;
                     float t = uv.y;
-                    uv.x = xFirst
-                            ? Math.fma(t, textureMatrix.m10(), Math.fma(s, textureMatrix.m00(), textureMatrix.m30()))
-                            : Math.fma(s, textureMatrix.m00(), Math.fma(t, textureMatrix.m10(), textureMatrix.m30()));
-                    uv.y = xFirst
-                            ? Math.fma(t, textureMatrix.m11(), Math.fma(s, textureMatrix.m01(), textureMatrix.m31()))
-                            : Math.fma(s, textureMatrix.m01(), Math.fma(t, textureMatrix.m11(), textureMatrix.m31()));
+                    uv.x = Math.fma(t, textureMatrix.m10(), Math.fma(s, textureMatrix.m00(), textureMatrix.m30()));
+                    uv.y = Math.fma(t, textureMatrix.m11(), Math.fma(s, textureMatrix.m01(), textureMatrix.m31()));
                 } else {
                     textureMatrix.transform(uv);
                 }
