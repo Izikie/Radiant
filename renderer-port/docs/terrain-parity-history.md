@@ -35,4 +35,4 @@
 - <a id="end-portal"></a>[End portal surface](history/end-portal.md) · `8df96a55`, `ee793d0a`, `a559d721` (342 exact frames across all four configurations with all 16 layers and fixed and advancing phases)
 - <a id="spawners"></a>[Mob spawner previews](history/spawners.md)
 - <a id="vehicle-skull"></a>[Boat hull, minecart body and display blocks, and wither skull models](history/vehicle-skull.md) · `792b5c89`, `4fcbca08`, `62900a09`
-- <a id="first-person"></a>[First-person hands and items](history/first-person.md) · `aac3301f`, `a7312800`, `758c9f8a`, `fa5a8fab`, `3080ceea` (empty hand, held items and maps, 233 exact frames with fixed and animated glint across all four configurations)
+- <a id="first-person"></a>[First-person hands, items and screen effects](history/first-person.md) · `aac3301f`, `a7312800`, `758c9f8a`, `fa5a8fab`, `3080ceea`, `1c0eb3b2` (233 exact glint frames and 144 exact overlay frames across all four configurations)
