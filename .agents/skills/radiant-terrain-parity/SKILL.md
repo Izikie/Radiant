@@ -15,6 +15,8 @@ python renderer-port/tools/check.py
 
 The check builds production classes offline and runs all four modes with fresh game directories, framebuffers enabled, and shader, AA and AF defaults. Its summary names the run directory or failing log under `renderer-port/local/parity/runs/`. The client writes paired captures under `run/benchmarks/terrain-pair-*`. Both backends need a local graphical session, cached Gradle dependencies, Minecraft assets and a Vulkan driver.
 
+If the default scene does not exercise the pass, also run `terrain_parity.py run --init-script` with the pass fixture and confirm the affected draw appears in the sampled frames. Omitting `--mode` runs all four configurations.
+
 For a single-mode rerun use the command below. Other modes are `list`, `vbo` and `vbo-regions`. Validation is on by default. Record any use of `--no-validation` with the result.
 
 ```sh
@@ -31,8 +33,10 @@ For a custom benchmark launch, `-PbenchmarkGameDir=<path>` selects an isolated g
 
 ## Locate a difference
 
+Replace the example path with a completed benchmark log from the run directory.
+
 ```sh
-python renderer-port/tools/terrain_parity.py summarize <run-log>
+python renderer-port/tools/terrain_parity.py summarize "renderer-port/local/parity/runs/run-EXAMPLE/list.log"
 ```
 
 Read only the final summary from `run` or `summarize`. Never tail whole logs. Use `--json` for structured results, including maximum channel error. If a failure needs diagnosis, search the named log for the specific error or sample number and compare matching PNGs in the reported capture directory.
