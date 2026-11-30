@@ -2,9 +2,14 @@
 
 ## Objective
 
-Port Minecraft 26.3's renderer into Radiant's Minecraft 1.8.9 MCP client. Use 26.3 for architecture and renderer
-behavior. Radiant 1.8.9 OpenGL is the pixel reference. Defer optimizations until parity is established and the user
-requests them.
+Port the rendering engine from Minecraft 26.3 into Radiant's Minecraft 1.8.9 MCP client. The result should look like
+Radiant's original 1.8.9 OpenGL rendering and work like 26.3's engine. Use `26.3.jar` as the reference for how the
+renderer works: architecture, render state, pipelines, draw submission, pass order and frame composition. Radiant 1.8.9
+OpenGL is the pixel reference, and the finished frame must match it. Keep 26.3's structure and reproduce Radiant's
+appearance through the data and state fed into it (geometry, textures, lighting, fog, blend and depth state), not by
+reshaping passes to imitate the legacy path. Where a legacy quirk can't be matched that way, make the smallest
+adaptation that matches the pixels and record it in that pass's history file. Defer optimizations until parity is
+established and the user requests them.
 
 Keep dual rendering. OpenGL presents the full game in the main window. Add each ported pass to the Vulkan comparison
 window and compare the same frame. Switch the main window to Vulkan only after the complete frame has verified 1:1
@@ -25,6 +30,10 @@ ordered section submissions, including translucent order.
 
 ## Where to look
 
+- Before porting a pass, inspect the corresponding 26.3 implementation in `renderer-port/local/reference/src/`,
+  extracted from `renderer-port/local/reference/jars/26.3.jar`. Use `rg --no-ignore-vcs -n` so `.ignore` still excludes
+  assets. If the sources are missing, follow the [class map and extraction setup](renderer-port/docs/class-map.md). If
+  extraction fails, report what is missing and stop. Don't reconstruct the sources from memory.
 - Under `modules/client/src/main/java/`, start with `net/minecraft/client/renderer/RenderGlobal.java` and
   `net/radiant/render/terrain/TerrainDrawSubmitter.java`.
 - Backends live in `net/radiant/render/{opengl,vulkan}/*`.
@@ -40,8 +49,6 @@ ordered section submissions, including translucent order.
   differences and production rebuilds.
 - The Vulkan preview covers overworld sky, fast and fancy clouds, precipitation, and terrain with shader packs,
   antialiasing and anisotropic filtering off.
-- Search the extracted 26.3 render sources in `renderer-port/local/reference/src/` with `rg --no-ignore-vcs -n` so
-  `.ignore` still excludes assets. See [the class map and extraction setup](renderer-port/docs/class-map.md).
 - Use the older [vk-blaze3d port](https://github.com/Izikie/Radiant/tree/vk-blaze3d) for ideas only. Its implementation
   may be outdated or inaccurate. Check ideas against `renderer-port/local/reference/src/` and Radiant OpenGL output
   before using them.
@@ -49,7 +56,12 @@ ordered section submissions, including translucent order.
 - When a verified result or user decision changes the next step, update only the next step, last verified renderer
   commit and remaining gap in the resume block. Keep the last verified renderer commit through later workflow-only
   commits.
-- Read only the history index and the relevant pass file. Append results to that file and update its index entry.
+- Read only the history index and the relevant pass file. A history file over about 8 KB starts with a current-state
+  summary of at most 20 lines. Read that first and use `rg` for details. Append new results below it, move superseded
+  probe-by-probe detail to `renderer-port/docs/history/archive/`, and update the summary and the index entry when the
+  state changes.
+- If a choice would be costly to undo (deleting files, rewriting history, changing script behavior), ask first. For
+  anything cheap to redo, pick a default and mention it in the report.
 
 ## Git
 
@@ -59,19 +71,26 @@ ordered section submissions, including translucent order.
   agent tooling and instructions.
 - One logical change per commit. Commit verified parity fixes separately, and keep code, history entries and the
   resume-block update in separate commits.
+- Never commit the 26.3 JAR, decompiled sources, screenshots or logs. They stay under ignored `renderer-port/local/` or
+  build and run directories.
 - Don't push, amend pushed commits or rewrite history unless asked. Never stage `.codex/config.toml`.
 
 ## Orchestration
 
 - Handle tiny edits directly. When spawning a subagent for other work, set its model and reasoning effort explicitly
   from the task's row in [agent routing](renderer-port/agent-routing.md). Never inherit the lead's model. If the spawn
-  can't set the model, or the row names the lead's own model, do the work directly.
+  can't set the model, or the row names the model you're running, do the work directly.
 - Never delegate a Vulkan pass, a parity diagnosis or `check.py`. Delegate only bounded edits with a written brief that
   names files and symbols.
 - Start a fresh session without chat history. Supply the goal, commit hash, paths and symbols, done condition and
   expected short result. Reuse a session only for dependent steps in the same port or diagnosis.
+- Work one pass per session. After the pass is committed, verified and recorded (history file, then resume block), stop.
 - After a build, renderer or parity code change, commit and run `python renderer-port/tools/check.py` directly in the
-  current session. Run it in the background when other work can proceed. Review only its summary (at most 10 lines).
-- On parity FAIL the lead searches the named log for the specific error or sample and compares matching PNGs.
+  current session. Run it in the background when other work can proceed. Read only its summary (at most 10 lines).
+- On parity FAIL the session that owns the pass searches the named log for the specific error or sample and compares
+  matching PNGs. After 3 failed `check.py` rounds on the same pass, stop and report the specific differences and what
+  you tried. Don't keep iterating.
+- Don't report a pass as verified without a `check.py` PASS at the commit being described. State anything you could not
+  run, such as the GPU comparison.
 - For other lower-tier failures or unexpected replies, escalate one tier once. Return the outcome without retrying the
   same tier.
