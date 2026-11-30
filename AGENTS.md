@@ -18,15 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the first-person opaque-block, water, and fire overlays
-  from `ItemRenderer.renderOverlays`. Compare each overlay on the same frame
-  across display lists and VBOs with render regions on and off.
-- **Last verified renderer commit.** At `3080ceea`, fixed and animated held
-  glint matched same-frame Radiant OpenGL across all four configurations.
-  The End portal matched in the same configurations at `a559d721`.
-- **Remaining gap.** First-person overlays, remaining block-entity and entity
-  draws, remaining frame composition, and an intermittent one-level dragon eye
-  difference need parity.
+- **Next step.** Port falling-block entity geometry from `RenderFallingBlock`.
+  Compare the entity on the same frame across display lists and VBOs with
+  render regions on and off.
+- **Last verified renderer commit.** At `1c0eb3b2`, first-person opaque-block,
+  water and fire overlays matched same-frame Radiant OpenGL across all four
+  configurations. The production check passed 113/113 populated frames.
+- **Remaining gap.** Remaining block-entity and entity draws, remaining frame
+  composition, and an intermittent one-level dragon eye difference need parity.
 
 ## Where to look
 
