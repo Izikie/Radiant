@@ -296,3 +296,54 @@ The quad, triangle and expanded-viewport runs reported zero Vulkan
 validation errors.
 Next, compare fragment inverse W at that pixel and test Vulkan side clipping
 with the same expanded viewport before changing the draw or interpolation.
+
+At phases 796 and 431, `first-person-glint-inverse-w-and-vulkan-guard.init.gradle`
+keeps the OpenGL comparison at its original projection with the explicit
+1–3 split. Set `RADIANT_GLINT_GL_MODE=13` and
+`RADIANT_GLINT_COMPONENT=w` to capture fragment inverse W. The ordinary
+Vulkan viewport matched 15/15 populated frames (`run-s23udqdy`).
+With `RADIANT_GLINT_VK_GUARD=1`, the Vulkan held-glint vertex shader
+scales clip X and Y by 1/4, and the draw expands the viewport around
+the same center with the original scissor. This matched 24/24 populated
+frames (`run-9s3fr01t`). At (736, 435), both backends encoded
+`0xbda4ee` in the low 24 bits in ordinary sample 10 and expanded
+sample 14 of captures `terrain-pair-18070518457665375539` and
+`terrain-pair-45556621251556270`.
+
+With the expanded Vulkan viewport and `RADIANT_GLINT_COMPONENT=s`,
+sample 14 of `terrain-pair-13626344283143275344` (`run-8irfmm58`)
+still encodes `0x4effff` on OpenGL and `0x4f0000` on Vulkan at that
+pixel. All three runs used `--mode list --warmup 1 --seconds 1` and
+reported zero Vulkan validation errors. The one-step S difference
+survives removing either backend's side clipping for the covering
+triangle, with matching inverse W.
+
+`first-person-glint-noperspective-plane.init.gradle` with
+`RADIANT_GLINT_VK_PLANE=1` and the expanded Vulkan viewport sends S/W
+as a screen-linear varying and reconstructs S using fragment inverse W.
+At the same phases and display-list settings, sample 20 of
+`terrain-pair-735215431027702078` (`run-7374987p`, zero validation errors)
+encodes `0x4effff` on OpenGL and `0x4f0002` on Vulkan at (736, 435).
+The six differing frames each have 30,311 differing probe pixels. The
+expanded-viewport control with normal interpolation had 10,690 per
+differing frame. Keep the normal Vulkan varying. Next, replay the
+captured vertex S on OpenGL with an identity texture matrix and compare
+the original and replayed S/W at the same pixel.
+
+`first-person-glint-texcoord-replay.init.gradle` captures S/W in four
+interleaved OpenGL modes. The first two use the original texture matrix
+with array and immediate triangles. The other two replay the transformed
+UV words with an identity texture matrix, also using immediate and array
+triangles. Vulkan uses the same smooth varying in all modes. Use phases
+796 and 431 with `RADIANT_GLINT_GL_MODE=13`, the ordinary viewports, and
+`--mode list --warmup 1 --seconds 4`. In `run-28imbb0z`, the seven
+populated enchanted frames with the original matrix each differ at
+8,751 pixels. The seven replay frames match exactly. There were zero
+Vulkan validation errors.
+
+Samples 37, 38, 39, and 40 of `terrain-pair-8995251567630962543`
+show all four modes. At (736, 435), multiplying S by the shared inverse
+W rounds to the same `0x99585c` encoding in each mode and backend. This
+probe therefore resolves the surrounding S/W differences while the
+target still needs a raw S comparison. Capture raw S under the four
+OpenGL modes, then compare GPU-rasterized point S with OpenGL feedback.
