@@ -32,7 +32,7 @@ For a custom benchmark launch, `-PbenchmarkGameDir=<path>` selects an isolated g
 ## Locate a difference
 
 ```sh
-python renderer-port/tools/terrain_parity.py summarize renderer-port/local/parity/archive/logs/terrain-panel-before-vbo.log
+python renderer-port/tools/terrain_parity.py summarize <run-log>
 ```
 
 Read only the final summary from `run` or `summarize`. Never tail whole logs. Use `--json` for structured results, including maximum channel error. If a failure needs diagnosis, search the named log for the specific error or sample number and compare matching PNGs in the reported capture directory.
