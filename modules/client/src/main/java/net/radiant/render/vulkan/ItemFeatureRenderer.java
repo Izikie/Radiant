@@ -305,13 +305,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     float eyeZ = Math.fma(z, modelView.m22(), (y * modelView.m12() + modelView.m32()) + x * modelView.m02());
                     float q = Math.fma(eyeZ, eyePlane.z, eyeX * eyePlane.x + eyeY * eyePlane.y) + eyePlane.w;
                     coordinate.set(x, z, 1, q).mul(texture);
-                    // OpenGL's portal quads use opposite accumulation orders for the two pairs of vertex slots.
-                    int slot = (src / 4) % 4;
-                    boolean xFirst = slot == 0 || slot == 3;
-                    float s = xFirst ? Math.fma(z, texture.m10(), x * texture.m00())
-                            : Math.fma(x, texture.m00(), z * texture.m10());
-                    float t = xFirst ? Math.fma(z, texture.m11(), x * texture.m01())
-                            : Math.fma(x, texture.m01(), z * texture.m11());
+                    // The rasterized texgen coordinates round the X product before fusing the Z product.
+                    float s = Math.fma(z, texture.m10(), x * texture.m00());
+                    float t = Math.fma(z, texture.m11(), x * texture.m01());
                     quads[dst + 4] = Float.floatToRawIntBits(Math.fma(q, texture.m30(), s));
                     quads[dst + 5] = Float.floatToRawIntBits(Math.fma(q, texture.m31(), t));
                     quads[dst + 6] = Float.floatToRawIntBits(coordinate.w);
