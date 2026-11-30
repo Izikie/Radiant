@@ -53,6 +53,13 @@ ordered section submissions, including translucent order.
   commits.
 - Read only the history index and the relevant pass file. Append results to that file and update its index entry.
 
+## Git
+
+- Commit subjects use Conventional Commits: `type(scope): imperative summary`, at most 72 characters, no body unless a breaking change needs one.
+- Types: `feat`, `fix`, `docs`, `chore`, `refactor`. Scopes: `renderer` for port work and parity docs, `workflow` for agent tooling and instructions.
+- One logical change per commit. Keep code, history entries and the resume-block update in separate commits.
+- Don't push, amend pushed commits or rewrite history unless asked. Never stage `.codex/config.toml`.
+
 ## Orchestration
 
 - Handle tiny edits directly. When spawning a subagent for other work, set its model and reasoning effort explicitly
