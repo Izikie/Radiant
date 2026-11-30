@@ -437,3 +437,21 @@ Both residuals exceed the 4.26×10⁻¹⁰ capture rounding bound. The earlier
 smaller Vulkan residual used the neighboring tile's values. Measure the
 interpolation weights in triangle 1/2/3 to distinguish plane evaluation
 from rounding in the per-vertex T/W products.
+
+At the same phase, `end-portal-layer-14-barycentric-weights.init.gradle`
+sets each of the three texture coordinate channels to one at one vertex
+of triangle 1/2/3 and zero at the other two. The fragment probe reads one
+channel per frame. With `RADIANT_PORTAL_GL_TRIANGLES=1`, all 79 populated
+display-list frames matched (`run-3ic3yaiy`, zero Vulkan validation errors).
+At (446, 125), samples 64–66 in
+`run/benchmarks/terrain-pair-177914582496029240` give
+`3e53c45b`, `3f2f314d`, and `3ddeece0` in both backends.
+
+`end-portal-layer14-barycentric-weights.py` applies the measured weights
+to the isolated vertex T values. The double-precision sum rounds to
+`0xbcedb438`. Float sums and fused variants give `0xbcedb438` or
+`0xbcedb439`. Adding the two weighted differences to vertex 1's T
+with separate float rounding reproduces Vulkan's `0xbcedb43a` at the center
+pixel. The OpenGL value `0xbcedb43d` remains outside the tested arithmetic.
+Next, compare the screen-linear T/W plane for the original attribute
+and for vertex differences anchored at slot 1 across the oblique triangle.
