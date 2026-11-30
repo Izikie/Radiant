@@ -13,10 +13,10 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** At held-glint phases 796 and 431, pin the held-item modelview across
-  fixtures and capture raw column UV near the nearest-texel difference at (736, 435).
-  For the End portal, compare the explicit-triangle T/W gradient with the per-vertex
-  plane at `26796 / 700000.0F`. See [first-person history](renderer-port/docs/history/first-person.md)
+- **Next step.** At held-glint phases 796 and 431, capture second-draw vertex S and
+  clip W for the pinned triangle covering (736, 435), where the fragment S values
+  straddle a texel boundary by one float step. For the End portal, measure Vulkan
+  vertex T and rebuild the explicit-triangle T/W plane at `26796 / 700000.0F`. See [first-person history](renderer-port/docs/history/first-person.md)
   and [End portal history](renderer-port/docs/history/end-portal.md).
 - **Last verified renderer commit.** At `fa5a8fab`, the first-person map and its texture update
   matched same-frame Radiant OpenGL across all four configurations.

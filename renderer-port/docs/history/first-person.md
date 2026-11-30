@@ -221,3 +221,23 @@ Use the same phase variables, `--warmup 1 --seconds 2`, and the draw selector ab
 All four runs reported zero Vulkan validation errors. Next, pin the held-item
 modelview across fixtures and capture raw column UV near (736, 435) so the
 texel-selection result and the shader coordinate can be compared at full precision.
+
+The local fixtures `first-person-glint-pinned-indices.init.gradle` and
+`first-person-glint-pinned-column.init.gradle` reset the modelview before the
+enchanted item's first-person transforms and fix equip and swing at zero. Both
+use `RADIANT_GLINT_PHASE_0=796`, `RADIANT_GLINT_PHASE_1=431` and
+`--mode list --warmup 1 --seconds 2`. The nearest-index fixture reproduced a
+single differing pixel in all eight enchanted frames (32/40 populated frames
+exact, `run-ngx5cgim`). Sample 24 of
+`run/benchmarks/terrain-pair-18132802326719063856` selects column 14 in OpenGL
+and column 15 in Vulkan at (736, 435), with row 49 in both.
+
+The raw shader column fixture deliberately exposes sub-texel differences
+(37/45 populated frames exact, `run-x2vtbm1u`). Sample 24 of
+`run/benchmarks/terrain-pair-6154624246057750206` encodes low float bits
+`0x4effff` in OpenGL and `0x4f0000` in Vulkan at the same pixel. Unwrapping
+against the observed texel boundary gives 206.999984741 and 207.0 texels,
+one float step apart and on opposite sides of the nearest-filter selection.
+Both runs completed with zero Vulkan validation errors. Next, capture the
+covering triangle's second-draw vertex S and clip W with the pinned pose
+to distinguish a vertex-UV difference from rasterizer interpolation.

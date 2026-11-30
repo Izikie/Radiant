@@ -368,3 +368,17 @@ persists with matching inverse W, placing the residual in the T interpolation pa
 Next, compare the measured T/W gradient across the explicit triangle with a plane
 built from per-vertex T/W on the observed subpixel grid, including its evaluation
 origin and rounding.
+
+The local `end-portal-layer14-explicit-gradient.py` reconstructs T/W from
+explicit-triangle T sample 59 and inverse-W sample 46 above. Across 18 pixels
+in triangle 1/2/3, the fitted X and Y gradients differ from the 1/256-pixel
+per-vertex plane by at most 2.85×10⁻¹⁰ per pixel. At (446, 125), the sampled
+T/W is below the plane by 3.03×10⁻⁹ in OpenGL and 1.67×10⁻⁹ in Vulkan.
+Float rounding of captured T and inverse W contributes at most 4.27×10⁻¹⁰
+there under round-to-nearest. Rounding the vertex T/W products to float
+still leaves offsets of −2.72×10⁻⁹ and −1.46×10⁻⁹. Quantizing the plane
+coefficients at the window origin, triangle vertex or sample center and
+rounding the final result also leaves a residual. The Vulkan plane uses
+measured clip positions and assumes OpenGL feedback T at each vertex.
+Next, measure the actual Vulkan vertex T and rebuild the plane from the
+captured Vulkan inputs before testing rasterizer arithmetic.
