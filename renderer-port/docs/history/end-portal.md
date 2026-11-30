@@ -490,3 +490,12 @@ The run reported zero Vulkan validation errors.
 The discrepancy follows the texgen path at the same inverse W. Next,
 rasterize the four covering vertices as OpenGL points with texgen active
 and compare fragment T against the feedback and submission words.
+
+Start from `renderer-port/local/parity/fixtures/end-portal-layer-14-texgen-draw-control.init.gradle`
+with `RADIANT_PORTAL_PHASES=26796`, `RADIANT_PORTAL_PHASE_STEP=0`, and
+`RADIANT_PORTAL_GL_TRIANGLES=1`. Use the covering tile's four corners
+near OpenGL window coordinates (489.777, 334.584), (502.164, 352.028),
+(435.531, 356.871), and (410.064, 341.783) in mesh order. Draw only
+that tile in the point probe to keep the neighboring tiles from writing
+at shared corners. The expected feedback and submission T words are
+`3bb78ec4`, `3ca9d347`, `bd23795c`, and `bd61712a`.

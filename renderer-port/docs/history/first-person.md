@@ -347,3 +347,19 @@ W rounds to the same `0x99585c` encoding in each mode and backend. This
 probe therefore resolves the surrounding S/W differences while the
 target still needs a raw S comparison. Capture raw S under the four
 OpenGL modes, then compare GPU-rasterized point S with OpenGL feedback.
+
+The replay fixture and decoder are under `renderer-port/local/parity/fixtures/`.
+For the raw S run, change the OpenGL probe expression
+`coord.s * gl_FragCoord.w` to `coord.s` and the Vulkan expression
+`uv.x * gl_FragCoord.w` to `uv.x` in a local copy of the fixture. Keep the
+four labeled replay modes and the same run settings. Set
+`RADIANT_GLINT_PHASE_0=796`, `RADIANT_GLINT_PHASE_1=431`,
+`RADIANT_GLINT_GL_MODE=13`, `RADIANT_GLINT_GUARD_BAND=0`, and
+`RADIANT_GLINT_VK_GUARD=0`. Check (736, 435) in each mode against the
+original raw S encodings `0x4effff` and `0x4f0000`.
+
+The restored production build passed 116/116 populated frames across
+display lists and VBOs with render regions on and off, with zero pixel
+differences and zero Vulkan validation errors. The production check
+recorded `38bd0d6f` in `run-4dl98bbn`. Its summary is
+`renderer-port/local/parity/port-resume-texgen-production-summary.log`.
