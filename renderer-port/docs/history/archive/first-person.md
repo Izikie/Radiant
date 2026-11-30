@@ -1,4 +1,6 @@
-# First-person hands and items
+# First-person hands and items: probe record
+
+Superseded detail kept for `rg` lookups of run IDs, capture directories and rejected experiments. The current state is in [the summary](../first-person.md).
 
 Minecraft 26.3's `GameRenderer.renderItemInHand` submits hands and items separately from world features.
 At `aac3301f`, Vulkan submits the legacy empty arm as a separate batch after the last world draws.
