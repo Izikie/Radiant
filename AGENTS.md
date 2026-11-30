@@ -46,8 +46,7 @@ ordered section submissions, including translucent order.
 - Use the older [vk-blaze3d port](https://github.com/Izikie/Radiant/tree/vk-blaze3d) for ideas only. Its implementation
   may be outdated or inaccurate. Check ideas against `renderer-port/local/reference/src/` and Radiant OpenGL output
   before using them.
-- Commit verified parity fixes separately. Keep fixture overrides, generated profiles, screenshots and logs in ignored
-  build or run directories.
+- Keep fixture overrides, generated profiles, screenshots and logs in ignored build or run directories.
 - When a verified result or user decision changes the next step, update only the next step, last verified renderer
   commit and remaining gap in the resume block. Keep the last verified renderer commit through later workflow-only
   commits.
@@ -55,9 +54,12 @@ ordered section submissions, including translucent order.
 
 ## Git
 
-- Commit subjects use Conventional Commits: `type(scope): imperative summary`, at most 72 characters, no body unless a breaking change needs one.
-- Types: `feat`, `fix`, `docs`, `chore`, `refactor`. Scopes: `renderer` for port work and parity docs, `workflow` for agent tooling and instructions.
-- One logical change per commit. Keep code, history entries and the resume-block update in separate commits.
+- Commit subjects use Conventional Commits: `type(scope): imperative summary`, at most 72 characters, no body unless a
+  breaking change needs one.
+- Types: `feat`, `fix`, `docs`, `chore`, `refactor`. Scopes: `renderer` for port work and parity docs, `workflow` for
+  agent tooling and instructions.
+- One logical change per commit. Commit verified parity fixes separately, and keep code, history entries and the
+  resume-block update in separate commits.
 - Don't push, amend pushed commits or rewrite history unless asked. Never stage `.codex/config.toml`.
 
 ## Orchestration
@@ -70,7 +72,7 @@ ordered section submissions, including translucent order.
 - Start a fresh session without chat history. Supply the goal, commit hash, paths and symbols, done condition and
   expected short result. Reuse a session only for dependent steps in the same port or diagnosis.
 - After a build, renderer or parity code change, commit and run `python renderer-port/tools/check.py` directly in the
-  current session. Run it in the background when other work can proceed. Read only its summary (at most 10 lines).
+  current session. Run it in the background when other work can proceed. Review only its summary (at most 10 lines).
 - On parity FAIL the lead searches the named log for the specific error or sample and compares matching PNGs.
 - For other lower-tier failures or unexpected replies, escalate one tier once. Return the outcome without retrying the
   same tier.
