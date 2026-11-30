@@ -241,3 +241,23 @@ one float step apart and on opposite sides of the nearest-filter selection.
 Both runs completed with zero Vulkan validation errors. Next, capture the
 covering triangle's second-draw vertex S and clip W with the pinned pose
 to distinguish a vertex-UV difference from rasterizer interpolation.
+
+The local `first-person-glint-pinned-vertices.init.gradle` fixture captures
+second-draw OpenGL feedback with clip W and writes Vulkan vertex values to
+individual pixels. The OpenGL probe scales projection X and Y by 1/4 during
+feedback to retain the off-screen corners, then restores the projection.
+Use the same phases and display-list settings as the pinned column probe.
+Sample 25 of `run/benchmarks/terrain-pair-3519151874345928289`
+(`run-19t5kj3l`, zero Vulkan validation errors) contains the Vulkan point
+capture. The differing-pixel count includes the probe pixels and the omitted
+Vulkan glint draws.
+
+The local decoder `first-person-glint-pinned-vertices.py` identifies the front
+quad at (736, 435) by projected coverage and interpolated depth. Its four
+S values in mesh order match bit for bit (`404d3d55`, `404a7861`, `405252b6`,
+`405517aa`). Clip W matches at slots 0–2 (`3f8cf1a3`, `3f505183`, `3e4a3180`).
+At slot 3 it is `3ef83c47` in OpenGL and `3ef83c46` in Vulkan. Vulkan's
+covering triangle is 0/1/3. The scaled OpenGL feedback reports 0/1/2 at the
+sample position, and several corners are outside the unscaled viewport.
+Next, compare the fragment S probe with explicit OpenGL triangles at the
+original projection and measure the effect of clip-space clipping.

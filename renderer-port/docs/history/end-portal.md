@@ -382,3 +382,33 @@ rounding the final result also leaves a residual. The Vulkan plane uses
 measured clip positions and assumes OpenGL feedback T at each vertex.
 Next, measure the actual Vulkan vertex T and rebuild the plane from the
 captured Vulkan inputs before testing rasterizer arithmetic.
+
+At 26,796 ms, `end-portal-poses-layer-14-vertex-t.init.gradle` adds vertex T
+to the point probe. Sample 55 of
+`run/benchmarks/terrain-pair-1277999302346954511` (`run-1sa81cl8`) reproduces
+the earlier clip X, Y and W bits at all four corners. The T probe reads
+`3bb78ec4`, `3ca9d345`, `bd23795e` and `bd61712a` in mesh order. The middle
+two values differ from OpenGL feedback by two float steps.
+`end-portal-layer14-measured-t-gradient.py` rebuilds the 1/256-pixel
+explicit-triangle plane with those values. At (446, 125) the Vulkan T/W
+residual drops from −1.67×10⁻⁹ to −3.48×10⁻¹⁰, within the 4.26×10⁻¹⁰
+capture rounding bound. Rounding each vertex product gives a residual of
+−5.49×10⁻¹¹ at the same pixel.
+
+The combined point and feedback fixture
+`end-portal-poses-layer-14-vertex-t-feedback.init.gradle` reproduces the
+point values in sample 49 of `run/benchmarks/terrain-pair-1182623356719679996`
+(`run-_3iqajff`). In this same run, all 180 matching oblique feedback records
+agree with the CPU submission at all four T vertices with the OpenGL
+fragment program bound or unbound. The two differing point values therefore
+need to be reconciled with the CPU submission before using them to change the
+production path. Both runs used list mode with `--warmup 2 --seconds 6`,
+`RADIANT_PORTAL_PHASES=26796`, and `RADIANT_PORTAL_PHASE_STEP=0`, and reported
+zero Vulkan validation errors.
+
+The `end-portal-poses-layer-14-vertex-t-uint.init.gradle` run
+(`run-9l0at_7w`, zero Vulkan validation errors) converts T to integer bits in
+the vertex shader and passes a flat uint to the point fragment shader.
+Sample 48 of `run/benchmarks/terrain-pair-872614170203367712` retains all
+four encoded values. Next, use raw Vulkan readback to compare the uploaded
+vertex words and shader input bits independently of the point color.

@@ -32,7 +32,7 @@
 - <a id="signs"></a>[Standing and wall signs](history/signs.md) · `94749800`, `694e2f33`
 - <a id="beacon"></a>[Beacon beam](history/beacon.md) · `d1c13995`
 - <a id="pistons"></a>[Moving piston blocks](history/pistons.md) · `093a91a0`
-- <a id="end-portal"></a>[End portal surface](history/end-portal.md) · `8df96a55`, `ee793d0a` (layer 11 regressions matched, layer 14 explicit-triangle T/W gradient and center offset measured)
+- <a id="end-portal"></a>[End portal surface](history/end-portal.md) · `8df96a55`, `ee793d0a` (layer 11 regressions matched, layer 14 Vulkan point T differs from the CPU submission)
 - <a id="spawners"></a>[Mob spawner previews](history/spawners.md)
 - <a id="vehicle-skull"></a>[Boat hull, minecart body and display blocks, and wither skull models](history/vehicle-skull.md) · `792b5c89`, `4fcbca08`, `62900a09`
-- <a id="first-person"></a>[First-person hands and items](history/first-person.md) · `aac3301f`, `a7312800`, `758c9f8a`, `fa5a8fab` (empty hand, held items and maps, pinned glint UV straddles the nearest-texel boundary by one float step)
+- <a id="first-person"></a>[First-person hands and items](history/first-person.md) · `aac3301f`, `a7312800`, `758c9f8a`, `fa5a8fab` (empty hand, held items and maps, pinned glint vertex S matches and one clip W differs by one float step)
