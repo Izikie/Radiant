@@ -35,4 +35,4 @@
 - <a id="end-portal"></a>[End portal surface](history/end-portal.md) · `8df96a55`, `ee793d0a` (layer 11 regressions matched, layer 14 vertex T verified after separating neighboring tiles)
 - <a id="spawners"></a>[Mob spawner previews](history/spawners.md)
 - <a id="vehicle-skull"></a>[Boat hull, minecart body and display blocks, and wither skull models](history/vehicle-skull.md) · `792b5c89`, `4fcbca08`, `62900a09`
-- <a id="first-person"></a>[First-person hands and items](history/first-person.md) · `aac3301f`, `a7312800`, `758c9f8a`, `fa5a8fab` (empty hand, held items and maps, pinned glint vertex S matches and one clip W differs by one float step)
+- <a id="first-person"></a>[First-person hands and items](history/first-person.md) · `aac3301f`, `a7312800`, `758c9f8a`, `fa5a8fab` (empty hand, held items and maps, glint fragment S residual survives explicit 1–3 triangles and expanded OpenGL clipping bounds)

@@ -261,3 +261,38 @@ covering triangle is 0/1/3. The scaled OpenGL feedback reports 0/1/2 at the
 sample position, and several corners are outside the unscaled viewport.
 Next, compare the fragment S probe with explicit OpenGL triangles at the
 original projection and measure the effect of clip-space clipping.
+
+At phases 796 and 431, `first-person-glint-original-projection.init.gradle`
+compares the pinned fragment S probe with OpenGL quads and both explicit
+triangle splits at the original projection. Set `RADIANT_GLINT_GL_MODE`
+to `quad`, `13` or `02`, and use `--mode list --warmup 1 --seconds 1`.
+The quad sample 20 of `run/benchmarks/terrain-pair-10484647261442985592`
+(`run-xieuu0sp`) and the 1–3 split sample 20 of
+`run/benchmarks/terrain-pair-7547214448895758030` (`run-h9siewwb`) both
+read `0x4effff` on OpenGL and `0x4f0000` on Vulkan at (736, 435).
+With 0–2 triangles, the OpenGL pixel retains the base sword color under
+the glint depth-equal test. Sample 20 of
+`run/benchmarks/terrain-pair-16122205712989945163` (`run-ln0iubos`)
+reads `0x7c7c7c` on OpenGL and `0x4f0000` on Vulkan. The base sword uses
+quads in both runs. The probe encodes raw float bits in RGB on pixels
+where the glint draws.
+
+`first-person-glint-original-projection.py` finds the nearest clipped
+feedback triangle at the pixel. The quad and 0–2 split produce the same
+feedback vertices there. The 1–3 split has different clip intersections.
+Perspective interpolation in double precision from those feedback
+vertices predicts S at 207.000032 texels for the quad and the 0–2 split,
+and 207.000023 texels for the 1–3 split. Both estimates lie above the
+boundary while the measured OpenGL fragment lies one float step below it.
+
+Set `RADIANT_GLINT_GL_MODE=quad` and `RADIANT_GLINT_GUARD_BAND=1` to
+scale the OpenGL comparison projection's X and Y by 1/4 and expand
+its viewport by 4 around the same center. This retains the projected
+pixel positions and moves the side clipping planes outside the covering
+triangle. Sample 20 of `run/benchmarks/terrain-pair-1831492026753439907`
+(`run-_a7j0fku`) still reads `0x4effff` and `0x4f0000` at (736, 435).
+The residual survives removal of OpenGL's side clipping for that triangle.
+The quad, triangle and expanded-viewport runs reported zero Vulkan
+validation errors.
+Next, compare fragment inverse W at that pixel and test Vulkan side clipping
+with the same expanded viewport before changing the draw or interpolation.
