@@ -13,16 +13,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** At held-glint phases 796 and 431, compare raw fragment S at
-  (736, 435) with the original and replayed OpenGL texture coordinates. For the
-  End portal at `26796 / 700000.0F`, rasterize the four covering layer 14
-  vertices as OpenGL points with texgen active and compare T against feedback
-  and submission words. See [first-person history](renderer-port/docs/history/first-person.md)
-  and [End portal history](renderer-port/docs/history/end-portal.md).
-- **Last verified renderer commit.** At `fa5a8fab`, the first-person map and its texture update
-  matched same-frame Radiant OpenGL across all four configurations.
-- **Remaining gap.** End portal parity, remaining block-entity and entity draws, animated held glint,
-  first-person overlays, remaining frame composition, and an intermittent one-level dragon eye difference need parity.
+- **Next step.** Port the first-person opaque-block, water, and fire overlays
+  from `ItemRenderer.renderOverlays`. Compare each overlay on the same frame
+  across display lists and VBOs with render regions on and off.
+- **Last verified renderer commit.** At `3080ceea`, fixed and animated held
+  glint matched same-frame Radiant OpenGL across all four configurations.
+  The End portal matched in the same configurations at `a559d721`.
+- **Remaining gap.** First-person overlays, remaining block-entity and entity
+  draws, remaining frame composition, and an intermittent one-level dragon eye
+  difference need parity.
 
 ## Where to look
 
