@@ -499,3 +499,45 @@ near OpenGL window coordinates (489.777, 334.584), (502.164, 352.028),
 that tile in the point probe to keep the neighboring tiles from writing
 at shared corners. The expected feedback and submission T words are
 `3bb78ec4`, `3ca9d347`, `bd23795c`, and `bd61712a`.
+
+`end-portal-layer-14-texgen-points.init.gradle` uses point feedback to
+select the covering tile by all four window positions before drawing
+points. At 26,796 ms in `run-1wstug5a`, sample 59 of
+`terrain-pair-5950573108600163730` encodes the original texgen T words
+`3bb78ec4`, `3ca9d345`, `bd23795e`, and `bd61712a` in mesh order.
+The point feedback agrees with that raster readback. In sample 60, the
+identity-matrix draw encodes the submitted words, which agree with the
+earlier polygon feedback. Slots 1 and 2 differ by two float steps between
+the draws. The point probe isolates the covering tile, including at the
+positions shared with its neighbor.
+
+`end-portal-layer-14-raster-t-replay.init.gradle` supplies the two measured
+point words for the covering tile in the explicit triangle fixture. In
+`run-zp796nf4`, samples 65–68 of `terrain-pair-12491293488850809152`
+cover the controls and replay modes. The original texgen and submission
+give T words `0xbcedb43d` and `0xbcedb43a` at (446, 125). When Vulkan uses
+the measured words, its raw T matches the original OpenGL texgen across
+all 18 pixels in the triangle. OpenGL with the same explicit words also
+matches across those pixels. Both fixtures used the same fixed phase
+and triangle settings with `--mode list --warmup 2 --seconds 6` and reported
+zero Vulkan validation errors.
+
+With the saved matrices and Q, rounding the X product before fusing the
+Z product and Q translation yields the measured point T at all four
+vertices. `end-portal-poses-x-first.init.gradle` applies that order to S
+and T in all four slots in every layer, alternating with the existing
+order at 26,796 and 17,510 ms. The fixture uses the normal portal
+textures and OpenGL quad draw. In `run-655a3d9p`, the X-first variant
+matched all 43 populated frames across both poses. At 26,796 ms, the
+existing order differed by one pixel in 10 of 21 populated frames, all
+at (446, 125), with a maximum channel error of 8. Both orders matched
+at 17,510 ms. The display-list run reported zero Vulkan validation errors.
+
+`end-portal-poses-x-first-sweep.init.gradle` keeps the X-first order
+and interleaves 26,796 and 17,510 ms with advancing phases in both
+camera poses. With all 16 layers and the normal textures, `run-fob6n2d1`
+matched 342/342 populated frames across display lists and VBOs with
+render regions on and off. It reported zero differing pixels and zero
+Vulkan validation errors. The run used `--warmup 2 --seconds 6`.
+At `a559d721`, the End portal submission uses that order for both S
+and T.

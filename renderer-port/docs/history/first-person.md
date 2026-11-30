@@ -358,6 +358,56 @@ four labeled replay modes and the same run settings. Set
 `RADIANT_GLINT_VK_GUARD=0`. Check (736, 435) in each mode against the
 original raw S encodings `0x4effff` and `0x4f0000`.
 
+`first-person-glint-texcoord-raw-s.init.gradle` ran that comparison at phases
+796 and 431 in `run-nf0s1u6l`. Samples 37–40 of `terrain-pair-1533800659344301433`
+cover the four draw modes. At (736, 435), both original OpenGL draws read
+`0x4effff` against Vulkan's `0x4f0000`. Both identity-matrix replays read
+`0x4f0000` and match Vulkan across the frame. All six enchanted samples with
+the original matrix differ at 10,690 probe pixels each. The run reported zero
+Vulkan validation errors.
+
+`first-person-glint-texture-points.init.gradle` draws each original and
+replayed vertex separately in the comparison framebuffer. It shrinks the
+projection in X and Y so the points fit the viewport and reads each pixel
+before drawing the next point. In `run-3rcqlcd0`, the original matrix's
+rasterized S matches point feedback for all 200 vertices of each pass. The
+replayed points match the submitted words. Those words differ from point
+feedback at 3 vertices in pass 0 and 14 vertices in pass 1, all in quad
+slots 1 and 2. For example, pass 1 vertex 1 reads `0x404a7860` in point
+feedback and submits `0x404a7861`.
+
+`first-person-glint-raster-s-replay.init.gradle` replays those 17 measured
+S words in the same two passes. In `run-yt3h5pxo`, the seven enchanted
+frames with the measured words match across the frame, including the three
+that retain the original OpenGL texture matrix. The seven controls still
+differ at 10,690 probe pixels each. Sample 40 of
+`terrain-pair-13921820288569020836` reads `0x4effff` at (736, 435) in
+both backends with original OpenGL coordinates and measured Vulkan S.
+Both runs used `--mode list --warmup 1 --seconds 4` and reported zero
+Vulkan validation errors.
+
+`first-person-glint-x-first.init.gradle` starts with the texture
+translation and fuses the X product before the Y product in every
+slot. It alternates that order with the current submission arithmetic.
+With normal textures and blending at phases 796 and 431, `run-2iz39rgw`
+matched every populated frame using the X-first variant. The existing
+order differed at five pixels in seven frames. Its maximum channel
+error was one. Samples 35 and 36 of `terrain-pair-8644941150656087200`
+show the existing and candidate orders. The display-list run used
+`--warmup 1 --seconds 4` with zero Vulkan validation errors.
+
+`first-person-glint-x-first-sweep.init.gradle` keeps the X-first order
+and interleaves the frozen pair with the live glint clock.
+`run-ge45xp3x` matched 233/233 populated frames across display lists
+and VBOs with render regions on and off using
+`--warmup 1 --seconds 3`. There were zero differing pixels and zero
+Vulkan validation errors. At `3080ceea`, the held-glint submission uses
+that order for both texture coordinates.
+
+The production check at `3080ceea` (`run-7mlvdkge`) matched all 104
+populated frames across the four configurations, with zero differing
+pixels and zero Vulkan validation errors.
+
 The restored production build passed 116/116 populated frames across
 display lists and VBOs with render regions on and off, with zero pixel
 differences and zero Vulkan validation errors. The production check
