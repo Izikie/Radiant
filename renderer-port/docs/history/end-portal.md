@@ -412,3 +412,28 @@ the vertex shader and passes a flat uint to the point fragment shader.
 Sample 48 of `run/benchmarks/terrain-pair-872614170203367712` retains all
 four encoded values. Next, use raw Vulkan readback to compare the uploaded
 vertex words and shader input bits independently of the point color.
+
+At 26,796 ms, `end-portal-layer-14-raw-vertex-t.init.gradle` separates
+points from neighboring tiles by checking the mesh slot as well as the
+projected position. In sample 48 of
+`run/benchmarks/terrain-pair-11291358030607032199` (`run-lj61asy7`),
+the covering quad gives `3bb78ec4`, `3ca9d347`, `bd23795c`, and
+`bd61712a` in mesh order. OpenGL feedback, CPU submission, the mapped
+vertex buffer, and the raw Vulkan readback of both float and integer vertex
+attributes agree. The neighboring tile writes `3ca9d345` and `bd23795e`
+from slots 0 and 3 at the same positions as the covering quad's slots 1 and 2.
+Those writes replaced the covering quad's points in the earlier probe.
+
+Use `RADIANT_PORTAL_PHASES=26796`, `RADIANT_PORTAL_PHASE_STEP=0`, and
+`--mode list --warmup 2 --seconds 6`. The run reported zero Vulkan
+validation errors. Its 33 of 69 exact frames include frames outside the
+oblique pose. The differing frames compare diagnostic points against the
+OpenGL fragment probe.
+
+`end-portal-layer14-isolated-t-gradient.py` uses the isolated points to
+rebuild the 1/256-pixel planes. At (446, 125), the captured T/W falls
+3.03×10⁻⁹ below the OpenGL plane and 1.67×10⁻⁹ below the Vulkan plane.
+Both residuals exceed the 4.26×10⁻¹⁰ capture rounding bound. The earlier
+smaller Vulkan residual used the neighboring tile's values. Measure the
+interpolation weights in triangle 1/2/3 to distinguish plane evaluation
+from rounding in the per-vertex T/W products.
