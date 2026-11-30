@@ -28,7 +28,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
-    private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH }
+    private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
+        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -61,18 +62,20 @@ final class ItemFeatureRenderer implements AutoCloseable {
         final Batch drops = new Batch();
         final Batch litParticles = new Batch();
         final Batch firstPersonItems = new Batch();
+        final Batch screenEffects = new Batch();
         private VulkanTextureBindings.Image glintTexture;
         private int glintId = -1;
         private final Map<Integer, VulkanTextureBindings.Image> textureImages = new HashMap<>();
 
         boolean isEmpty() {
-            return drops.isEmpty() && litParticles.isEmpty() && firstPersonItems.isEmpty();
+            return drops.isEmpty() && litParticles.isEmpty() && firstPersonItems.isEmpty() && screenEffects.isEmpty();
         }
 
         void clear() {
             drops.clear();
             litParticles.clear();
             firstPersonItems.clear();
+            screenEffects.clear();
         }
 
         void invalidateTextures() {
@@ -332,6 +335,28 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submit(batch, expandPositionTex(vertices), Material.FIRE, null, minFilter != GL_NEAREST && minFilter != GL_LINEAR);
         }
 
+        void submitScreenEffect(int[] vertices, VulkanTerrainPreview.ScreenEffect effect) {
+            Material material = switch (effect) {
+                case BLOCK -> Material.BLOCK_SCREEN_EFFECT;
+                case WATER -> Material.WATER_SCREEN_EFFECT;
+                case FIRE -> Material.FIRE_SCREEN_EFFECT;
+            };
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                FloatBuffer color = stack.mallocFloat(4);
+                glGetFloatv(GL_CURRENT_COLOR, color);
+                var tint = new Vector4f(color);
+                var pose = new VulkanFogState();
+                pose.capture();
+                boolean water = effect == VulkanTerrainPreview.ScreenEffect.WATER;
+                int minFilter = glGetTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER);
+                boolean mipmapped = !water && minFilter != GL_NEAREST && minFilter != GL_LINEAR;
+                int[] quads = expandPositionTex(vertices);
+                screenEffects.models.add(new Submit(pose, 0, 0, quads, material, water ? boundTexture() : null,
+                        mipmapped, tint, NO_OVERLAY, VK_CULL_MODE_BACK_BIT));
+                screenEffects.bytes += quads.length * Integer.BYTES;
+            }
+        }
+
         private static int[] expandPositionTex(int[] vertices) {
             int[] quads = new int[vertices.length / 5 * WORDS_PER_VERTEX];
             for (int src = 0, dst = 0; src < vertices.length; src += 5, dst += WORDS_PER_VERTEX) {
@@ -414,6 +439,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long modelBlendPipeline, livingTranslucentPipeline, dragonRaysPipeline, dragonBeamPipeline;
     private final long beaconCorePipeline, beaconGlowPipeline;
     private final long movingBlockPipeline;
+    private final long blockScreenEffectPipeline, waterScreenEffectPipeline, fireScreenEffectPipeline;
     private final long[] endPortalBasePipelines = new long[3];
     private final long[] endPortalAdditivePipelines = new long[3];
     private final long[] heldItemPipelines = new long[3];
@@ -532,6 +558,51 @@ final class ItemFeatureRenderer implements AutoCloseable {
             firePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true, inputs, vertex, atlasFragment);
             String separateTextureFragment = header + "layout(set=1,binding=0) uniform sampler2D itemTexture;\n" + fragment;
+            String screenEffectVertex = header + """
+                    layout(location=0) in vec3 position;
+                    layout(location=2) in vec2 texCoord;
+                    layout(location=4) in vec4 modelTint;
+                    layout(location=0) out vec2 uv;
+                    layout(location=1) flat out vec4 tint;
+                    void main() {
+                        uv = texCoord;
+                        tint = modelTint;
+                        vec4 clip = draw.transform * vec4(position, 1);
+                        #if !OPENGL_CLIP_DEPTH
+                        clip.z = (clip.z + clip.w) * 0.5;
+                        #endif
+                        gl_Position = clip;
+                    }
+                    """;
+            String screenEffectFragment = """
+                    layout(binding=0) uniform sampler2D screenTexture;
+                    layout(location=0) in vec2 uv;
+                    layout(location=1) flat in vec4 tint;
+                    layout(location=0) out vec4 color;
+                    void main() {
+                        color = textureLod(screenTexture, uv, 0.0) * tint;
+                    }
+                    """;
+            var screenEffectAttrs = VkVertexInputAttributeDescription.calloc(3, stack);
+            screenEffectAttrs.get(0).set(attrs.get(0));
+            screenEffectAttrs.get(1).set(attrs.get(2));
+            screenEffectAttrs.get(2).set(attrs.get(4));
+            var screenEffectInputs = VkPipelineVertexInputStateCreateInfo.calloc(stack).sType$Default()
+                    .pVertexBindingDescriptions(stream).pVertexAttributeDescriptions(screenEffectAttrs);
+            String atlasScreenEffect = header + VulkanTerrainPipeline.FRAME_UNIFORMS + VulkanTerrainPipeline.ATLAS_MIP_LOD
+                    + screenEffectFragment.replace("uv, 0.0", "uv, draw.mipmapped != 0 ? atlasMipLod(screenTexture, uv) : 0.0");
+            blockScreenEffectPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
+                    screenEffectInputs, screenEffectVertex, atlasScreenEffect);
+            waterScreenEffectPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true,
+                    screenEffectInputs, screenEffectVertex,
+                    "#version 450\n" + screenEffectFragment.replace("layout(binding=0)", "layout(set=1,binding=0)"));
+            var screenRasterization = VkPipelineRasterizationStateCreateInfo.calloc(stack).sType$Default()
+                    .cullMode(VK_CULL_MODE_BACK_BIT).frontFace(VK_FRONT_FACE_CLOCKWISE).lineWidth(1);
+            fireScreenEffectPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, false, VulkanGraphics.RGBA,
+                    screenRasterization, VK_COMPARE_OP_ALWAYS, screenEffectInputs, screenEffectVertex, atlasScreenEffect);
             String endPortalVertex = vertex.replace("in float diffuse;", "in float projectiveQ;")
                     .replace("out vec2 uv;", "out vec3 uv;").replace("uv = texCoord;", "uv = vec3(texCoord, projectiveQ);")
                     .replace(" * diffuse", "");
@@ -747,7 +818,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         // Keep textures referenced by an already submitted draw until that frame finishes.
         var images = Collections.newSetFromMap(new IdentityHashMap<VulkanTextureBindings.Image, Boolean>());
         images.addAll(submissions.textureImages.values());
-        var batches = List.of(submissions.drops, submissions.litParticles, submissions.firstPersonItems);
+        var batches = List.of(submissions.drops, submissions.litParticles, submissions.firstPersonItems, submissions.screenEffects);
         int geometryBytes = 0;
         int models = 0;
         for (Batch batch : batches) {
@@ -808,6 +879,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case HELD_GLINT -> heldGlintPipelines[model.cullMode];
                 case MAP_OPAQUE -> mapOpaquePipelines[model.cullMode];
                 case MAP_PIXELS -> mapPixelsPipelines[model.cullMode];
+                case BLOCK_SCREEN_EFFECT -> blockScreenEffectPipeline;
+                case WATER_SCREEN_EFFECT -> waterScreenEffectPipeline;
+                case FIRE_SCREEN_EFFECT -> fireScreenEffectPipeline;
                 case SPECIAL -> specialPipeline;
                 case SPECIAL_UNCULLED -> specialUnculledPipeline;
                 case SHADOW -> shadowPipeline;
@@ -879,6 +953,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, beaconCorePipeline, null);
         vkDestroyPipeline(device, beaconGlowPipeline, null);
         vkDestroyPipeline(device, movingBlockPipeline, null);
+        vkDestroyPipeline(device, blockScreenEffectPipeline, null);
+        vkDestroyPipeline(device, waterScreenEffectPipeline, null);
+        vkDestroyPipeline(device, fireScreenEffectPipeline, null);
         for (long pipeline : heldItemPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : heldItemNoDepthWritePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : heldGlintPipelines) vkDestroyPipeline(device, pipeline, null);

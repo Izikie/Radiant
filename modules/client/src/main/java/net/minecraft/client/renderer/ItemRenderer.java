@@ -393,6 +393,7 @@ public class ItemRenderer {
         worldrenderer.pos(1.0D, -1.0D, -0.5D).tex(f6, f9).endVertex();
         worldrenderer.pos(1.0D, 1.0D, -0.5D).tex(f6, f8).endVertex();
         worldrenderer.pos(-1.0D, 1.0D, -0.5D).tex(f7, f8).endVertex();
+        VulkanTerrainPreview.submitScreenEffect(worldrenderer, VulkanTerrainPreview.ScreenEffect.BLOCK);
         tessellator.draw();
         GlStateManager.popMatrix();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -421,6 +422,7 @@ public class ItemRenderer {
             worldrenderer.pos(1.0D, -1.0D, -0.5D).tex((0.0F + f7), (4.0F + f8)).endVertex();
             worldrenderer.pos(1.0D, 1.0D, -0.5D).tex((0.0F + f7), (0.0F + f8)).endVertex();
             worldrenderer.pos(-1.0D, 1.0D, -0.5D).tex((4.0F + f7), (0.0F + f8)).endVertex();
+            VulkanTerrainPreview.submitScreenEffect(worldrenderer, VulkanTerrainPreview.ScreenEffect.WATER);
             tessellator.draw();
             GlStateManager.popMatrix();
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -459,6 +461,7 @@ public class ItemRenderer {
             worldrenderer.pos(f6, f7, f9).tex(f1, f4).endVertex();
             worldrenderer.pos(f6, f8, f9).tex(f1, f3).endVertex();
             worldrenderer.pos(f5, f8, f9).tex(f2, f3).endVertex();
+            VulkanTerrainPreview.submitScreenEffect(worldrenderer, VulkanTerrainPreview.ScreenEffect.FIRE);
             tessellator.draw();
             GlStateManager.popMatrix();
         }

@@ -227,14 +227,20 @@ final class VulkanTerrainScene implements VulkanScene {
         if (clouds.visible && !clouds.afterTerrain) cloudPipeline.draw(stack, commands, quadIndices, clouds);
         drawTerrainAndWeather(stack, commands, viewWidth, viewHeight);
         if (clouds.visible && clouds.afterTerrain) cloudPipeline.draw(stack, commands, quadIndices, clouds);
-        if (!items.firstPersonItems.isEmpty() && atlas != null) {
+        if (atlas != null && (!items.firstPersonItems.isEmpty() || !items.screenEffects.isEmpty())) {
             VkClearAttachment.Buffer clear = VkClearAttachment.calloc(1, stack);
             clear.aspectMask(VK_IMAGE_ASPECT_DEPTH_BIT).clearValue().depthStencil().set(1.0F, 0);
             VkClearRect.Buffer area = VkClearRect.calloc(1, stack);
             area.layerCount(1).rect().extent().set(width, height);
             vkCmdClearAttachments(commands, clear, area);
-            itemRenderer.draw(stack, commands, pipeline, quadIndices, items.firstPersonItems,
-                    items.drops.vertexCount() + items.litParticles.vertexCount());
+            int firstPersonVertex = items.drops.vertexCount() + items.litParticles.vertexCount();
+            if (!items.firstPersonItems.isEmpty()) {
+                itemRenderer.draw(stack, commands, pipeline, quadIndices, items.firstPersonItems, firstPersonVertex);
+            }
+            if (!items.screenEffects.isEmpty()) {
+                itemRenderer.draw(stack, commands, pipeline, quadIndices, items.screenEffects,
+                        firstPersonVertex + items.firstPersonItems.vertexCount());
+            }
         }
     }
 

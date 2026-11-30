@@ -1422,6 +1422,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             }
 
             GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
+            VulkanTerrainPreview.clearFirstPersonReferenceDepth();
 
             if (flag) {
                 ShadersRender.renderFPOverlay(this, partialTicks, pass);

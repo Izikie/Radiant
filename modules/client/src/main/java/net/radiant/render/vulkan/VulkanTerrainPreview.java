@@ -37,6 +37,7 @@ import static org.lwjgl.system.MemoryUtil.memFree;
 
 /** Temporary presentation bridge while 1.8.9 runs its game loop and chunk builders. */
 public final class VulkanTerrainPreview implements AutoCloseable {
+    public enum ScreenEffect { BLOCK, WATER, FIRE }
     public static final boolean ENABLED = Boolean.getBoolean("radiant.vulkan.terrain");
     static final boolean COMPARE = Boolean.getBoolean("radiant.vulkan.compareTerrain");
     private static final Logger LOGGER = LoggerFactory.getLogger(VulkanTerrainPreview.class);
@@ -284,14 +285,18 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
+    public static void clearFirstPersonReferenceDepth() {
+        VulkanTerrainPreview preview = active;
+        if (preview != null && preview.frameStarted && preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawSky(() -> glClear(GL_DEPTH_BUFFER_BIT));
+        }
+    }
+
     public static void withFirstPersonItems(Runnable render) {
         VulkanTerrainPreview preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
             return;
-        }
-        if (preview.comparison != null && preview.comparison.active()) {
-            preview.comparison.drawSky(() -> glClear(GL_DEPTH_BUFFER_BIT));
         }
         var previous = preview.itemBatch;
         preview.itemBatch = preview.terrain.items.firstPersonItems;
@@ -529,6 +534,17 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_TEX);
         }
         preview.terrain.items.submitFirstPersonMap(preview.itemBatch, vertices);
+    }
+
+    public static void submitScreenEffect(WorldRenderer mesh, ScreenEffect effect) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || !preview.frameStarted) return;
+        preview.ensureAtlas(Minecraft.get());
+        int[] vertices = mesh.getVertexState().getRawBuffer();
+        preview.terrain.items.submitScreenEffect(vertices, effect);
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_TEX);
+        }
     }
 
     public static void submitItemModel(WorldRenderer mesh, boolean glint) {
