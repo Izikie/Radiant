@@ -14,6 +14,7 @@ import net.minecraft.entity.item.EntityFallingBlock;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class RenderFallingBlock extends Render<EntityFallingBlock> {
@@ -47,6 +48,7 @@ public class RenderFallingBlock extends Render<EntityFallingBlock> {
                     IBakedModel ibakedmodel = blockrendererdispatcher.getModelFromBlockState(iblockstate, world, null);
                     blockrendererdispatcher.getBlockModelRenderer().renderModel(world, ibakedmodel, iblockstate, blockpos, worldrenderer, false);
                     worldrenderer.setTranslation(0.0D, 0.0D, 0.0D);
+                    VulkanTerrainPreview.submitMovingBlock(worldrenderer);
                     tessellator.draw();
                     GlStateManager.enableLighting();
                     GlStateManager.popMatrix();
