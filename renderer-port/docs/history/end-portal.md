@@ -455,3 +455,38 @@ with separate float rounding reproduces Vulkan's `0xbcedb43a` at the center
 pixel. The OpenGL value `0xbcedb43d` remains outside the tested arithmetic.
 Next, compare the screen-linear T/W plane for the original attribute
 and for vertex differences anchored at slot 1 across the oblique triangle.
+
+`end-portal-layer-14-anchored-t-plane.init.gradle` rotates between
+the original OpenGL texgen draw, replay of the same vertex T values
+with an identity texture matrix, and replay after subtracting slot 1's
+T from each vertex on both backends. The fragment probe multiplies the
+interpolated value by fragment inverse W. Use the same fixed phase with
+`RADIANT_PORTAL_GL_TRIANGLES=1` and `--mode list --warmup 2 --seconds 6`.
+`run-6dx1qwek` compared 84 populated frames with zero Vulkan validation
+errors.
+
+`end-portal-layer14-anchored-t-plane.py` examines the 18 pixels in
+triangle 1/2/3 in `terrain-pair-8815941112534029704`. The original
+texgen sample 67 differs by 1–3 float steps across those pixels. At
+(446, 125), OpenGL T/W is `0xbbd65e19` and Vulkan T/W is
+`0xbbd65e16`. Replay sample 65 gives `0xbbd65e16` on both backends.
+Anchored sample 66 gives `0xbc37c299` on both backends. Both replay
+modes match across all 18 pixels. Reconstructing T from the anchored
+plane and the measured inverse W gives `0xbcedb43a` at the center.
+The original OpenGL fragment T is `0xbcedb43d`.
+
+`end-portal-layer-14-texgen-draw-control.init.gradle` adds an immediate
+draw with texgen enabled and captures inverse W in each of the four draw
+modes. Use the same phase and triangle settings with
+`--mode list --warmup 2 --seconds 8`. In `run-0pq5ksv1`, all 18 OpenGL
+T/W samples from the immediate texgen draw match the original array
+draw. The explicit-coordinate modes still match Vulkan. All four
+inverse-W modes agree across both backends and all 18 pixels. In
+`terrain-pair-1453433704999462801`, samples 81 and 84 give
+`0xbbd65e19` for the OpenGL array and immediate texgen center,
+respectively. Sample 90 gives `0xbbd65e16` with explicit coordinates.
+The run reported zero Vulkan validation errors.
+
+The discrepancy follows the texgen path at the same inverse W. Next,
+rasterize the four covering vertices as OpenGL points with texgen active
+and compare fragment T against the feedback and submission words.
