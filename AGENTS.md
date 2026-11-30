@@ -13,11 +13,11 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** At held-glint phases 796 and 431, compare fragment inverse W at
-  (736, 435) and test Vulkan side clipping with the expanded viewport. For the
-  End portal at `26796 / 700000.0F`, compare the layer 14 T/W plane for the
-  original attribute and for vertex differences anchored at slot 1 in the
-  oblique triangle. See [first-person history](renderer-port/docs/history/first-person.md)
+- **Next step.** At held-glint phases 796 and 431, compare raw fragment S at
+  (736, 435) with the original and replayed OpenGL texture coordinates. For the
+  End portal at `26796 / 700000.0F`, rasterize the four covering layer 14
+  vertices as OpenGL points with texgen active and compare T against feedback
+  and submission words. See [first-person history](renderer-port/docs/history/first-person.md)
   and [End portal history](renderer-port/docs/history/end-portal.md).
 - **Last verified renderer commit.** At `fa5a8fab`, the first-person map and its texture update
   matched same-frame Radiant OpenGL across all four configurations.
