@@ -18,17 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Pause individual renderer passes and build the core rendering pipeline
-  with Minecraft 26.3's Blaze3D and RenderPearl. Gradle's `:client:blaze3dJar` fetches
-  and verifies Mojang's 26.3 client download and puts its engine packages on the client
-  classpath. Trace frame-state extraction, draw submission and pass scheduling in
-  `26.3.jar` and start wiring those APIs into Radiant's Vulkan path. Adapt the modern
-  Minecraft types and runtime libraries as each integration step needs them. Keep dual
-  rendering and verify each change in all four terrain configurations.
-- **Last verified renderer commit.** At `5290fee8`, the fishing bobber and line matched
-  same-frame Radiant OpenGL across all four configurations. The fixture passed 72/72
-  populated frames and the production rebuild passed 106/106.
-- **Remaining gap.** The item-frame fixture passed 192/192 populated frames at `e0e18725`
+- **Next step.** Continue the core pipeline integration with RenderPearl's Vulkan device
+  and command encoder. Trace `VulkanBackend.createDevice` and `VulkanCommandEncoder` in
+  `26.3.jar`, then bring up an offscreen target with the needed runtime libraries and modern
+  Minecraft types. Keep dual rendering and verify each change in all four terrain configurations.
+- **Last verified renderer commit.** At `0918b45a`, Blaze3D scheduled the comparison
+  window's clear, sky and main passes. Production `check.py` passed 106/106 populated
+  frames across all four OpenGL terrain configurations with zero Vulkan validation errors.
+- **Remaining gap.** RenderPearl device, command and pipeline integration is pending.
+  The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
   pending. Other entity and block-entity draws, remaining frame composition, and an
   intermittent one-level dragon eye difference need parity.
