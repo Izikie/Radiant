@@ -35,6 +35,7 @@
 - <a id="falling-blocks"></a>[Falling-block entities](history/falling-blocks.md) · `1ddbdace` (71 exact frames across all four configurations, with all four models visible in 70 frames)
 - <a id="primed-tnt"></a>[Primed TNT geometry and fuse flash](history/primed-tnt.md) · `2953da29` (58 exact frames across all four configurations, with all four models and both flashes visible in 57 frames)
 - <a id="paintings"></a>[Painting geometry and per-tile lighting](history/paintings.md) · `3bba75cf` (64 exact frames across all four configurations, with all 17 tiles visible in 63 frames)
+- <a id="fishing"></a>[Fishing bobber and line](history/fishing.md) · `5290fee8` (72 exact frames across all four configurations, with both bobbers and lines visible in every frame)
 - <a id="end-portal"></a>[End portal surface](history/end-portal.md) · `8df96a55`, `ee793d0a`, `a559d721` (342 exact frames across all four configurations with all 16 layers and fixed and advancing phases)
 - <a id="spawners"></a>[Mob spawner previews](history/spawners.md)
 - <a id="vehicle-skull"></a>[Boat hull, minecart body and display blocks, and wither skull models](history/vehicle-skull.md) · `792b5c89`, `4fcbca08`, `62900a09`
