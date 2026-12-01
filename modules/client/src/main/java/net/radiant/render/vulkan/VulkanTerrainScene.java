@@ -1,5 +1,9 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.mojang.blaze3d.framegraph.FramePass;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import com.mojang.blaze3d.resource.ResourceHandle;
 import org.joml.Matrix4fc;
 import org.joml.Vector4fc;
 import org.lwjgl.system.MemoryStack;
@@ -10,12 +14,15 @@ import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkFormatProperties;
 import org.lwjgl.vulkan.VkPhysicalDevice;
 import org.lwjgl.vulkan.VkQueue;
+import org.lwjgl.vulkan.VkRenderingInfo;
 
 import java.nio.ByteBuffer;
 import java.util.List;
 
 import static org.lwjgl.system.MemoryUtil.memFree;
 import static org.lwjgl.vulkan.VK10.*;
+import static org.lwjgl.vulkan.VK13.vkCmdBeginRendering;
+import static org.lwjgl.vulkan.VK13.vkCmdEndRendering;
 
 final class VulkanTerrainScene implements VulkanScene {
     private final VulkanAtlasUpdates atlasUpdates = new VulkanAtlasUpdates();
@@ -212,18 +219,45 @@ final class VulkanTerrainScene implements VulkanScene {
     }
 
     @Override
-    public void draw(MemoryStack stack, VkCommandBuffer commands, int width, int height) {
-        if (frame == null && upperSky == null && lowerSky == null && twilight == null && !sun.visible && !moon.visible && stars == null && !clouds.visible && outline.bounds == null && damage.vertices == null && items.isEmpty() && particles.isEmpty() && weather.batches.isEmpty() && border.vertices == null) return;
+    public void recordMainTarget(MemoryStack stack, VkCommandBuffer commands, VkRenderingInfo target) {
+        int width = target.renderArea().extent().width();
+        int height = target.renderArea().extent().height();
         float scale = Math.min((float) width / sourceWidth, (float) height / sourceHeight);
         int viewWidth = Math.clamp(Math.round(sourceWidth * scale), 1, width);
         int viewHeight = Math.clamp(Math.round(sourceHeight * scale), 1, height);
-        VulkanGraphics.viewport(stack, commands, (width - viewWidth) / 2, (height - viewHeight) / 2, viewWidth, viewHeight);
+
+        FrameGraphBuilder graph = new FrameGraphBuilder();
+        ResourceHandle<VkRenderingInfo> mainTarget = graph.importExternal("main", target);
+        FramePass clear = graph.addPass("clear");
+        ResourceHandle<VkRenderingInfo> clearedTarget = clear.readsAndWrites(mainTarget);
+        clear.executes(() -> {
+            // The comparison backend clears on load and shares this rendering scope across the graph.
+            vkCmdBeginRendering(commands, clearedTarget.get());
+            VulkanGraphics.viewport(stack, commands, (width - viewWidth) / 2, (height - viewHeight) / 2, viewWidth, viewHeight);
+        });
+        ResourceHandle<VkRenderingInfo> worldTarget = clearedTarget;
+        if (upperSky != null || lowerSky != null || twilight != null || sun.visible || moon.visible || stars != null) {
+            FramePass sky = graph.addPass("sky");
+            worldTarget = sky.readsAndWrites(worldTarget);
+            sky.executes(() -> drawSky(stack, commands));
+        }
+        FramePass main = graph.addPass("main");
+        main.readsAndWrites(worldTarget);
+        main.executes(() -> drawMain(stack, commands, width, height, viewWidth, viewHeight));
+        graph.execute(GraphicsResourceAllocator.UNPOOLED);
+        vkCmdEndRendering(commands);
+    }
+
+    private void drawSky(MemoryStack stack, VkCommandBuffer commands) {
         if (upperSky != null) skyPipeline.draw(stack, commands, upperSky);
         if (twilight != null) skyPipeline.drawTwilight(stack, commands, twilight);
         celestial.draw(stack, commands, sun);
         celestial.draw(stack, commands, moon);
         if (stars != null) skyPipeline.drawStars(stack, commands, quadIndices, stars);
         if (lowerSky != null) skyPipeline.draw(stack, commands, lowerSky);
+    }
+
+    private void drawMain(MemoryStack stack, VkCommandBuffer commands, int width, int height, int viewWidth, int viewHeight) {
         if (clouds.visible && !clouds.afterTerrain) cloudPipeline.draw(stack, commands, quadIndices, clouds);
         drawTerrainAndWeather(stack, commands, viewWidth, viewHeight);
         if (clouds.visible && clouds.afterTerrain) cloudPipeline.draw(stack, commands, quadIndices, clouds);

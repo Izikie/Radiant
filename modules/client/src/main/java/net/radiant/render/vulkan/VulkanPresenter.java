@@ -25,8 +25,6 @@ import static org.lwjgl.vulkan.KHRSwapchain.*;
 import static org.lwjgl.vulkan.VK10.*;
 import static org.lwjgl.vulkan.VK11.vkGetPhysicalDeviceFeatures2;
 import static org.lwjgl.vulkan.VK13.VK_API_VERSION_1_3;
-import static org.lwjgl.vulkan.VK13.vkCmdBeginRendering;
-import static org.lwjgl.vulkan.VK13.vkCmdEndRendering;
 
 /** Owns the surface, graphics queue and swapchain on the presentation thread. */
 public final class VulkanPresenter implements AutoCloseable {
@@ -435,9 +433,7 @@ public final class VulkanPresenter implements AutoCloseable {
         if (depth != null) {
             pass.pDepthAttachment(depth.depthAttachment(stack, commands));
         }
-        vkCmdBeginRendering(commands, pass);
-        scene.draw(stack, commands, imageWidth, imageHeight);
-        vkCmdEndRendering(commands);
+        scene.recordMainTarget(stack, commands, pass);
         transition.oldLayout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL).newLayout(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
                 .srcAccessMask(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT).dstAccessMask(VK_ACCESS_TRANSFER_READ_BIT);
         vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
