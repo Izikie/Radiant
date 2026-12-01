@@ -451,6 +451,17 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         submitPositionTex(mesh, false);
     }
 
+    public static void submitPaintingSegment(WorldRenderer mesh) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || preview.itemBatch == null || mesh.getVertexCount() == 0) return;
+        preview.ensureAtlas(Minecraft.get());
+        int[] vertices = mesh.getVertexState().getRawBuffer();
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_TEX_NORMAL);
+        }
+        preview.terrain.items.submitPaintingSegment(preview.itemBatch, vertices);
+    }
+
     public static void submitEntityFire(WorldRenderer mesh) {
         submitPositionTex(mesh, true);
     }

@@ -28,7 +28,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
-    private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, LIVING_OPAQUE, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
+    private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
@@ -122,7 +122,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 return;
             }
             Material material = !glGetBoolean(GL_DEPTH_WRITEMASK) ? Material.LIVING_TRANSLUCENT
-                    : glIsEnabled(GL_BLEND) ? Material.MODEL_BLEND : Material.LIVING_OPAQUE;
+                    : glIsEnabled(GL_BLEND) ? Material.MODEL_BLEND : Material.OPAQUE_MODEL;
             submitModel(batch, quads, material);
         }
 
@@ -247,6 +247,17 @@ final class ItemFeatureRenderer implements AutoCloseable {
         void submitArrow(Batch batch, int[] vertices) {
             Material material = glIsEnabled(GL_BLEND) ? Material.SPECIAL : Material.TEXTURED_OPAQUE;
             submit(batch, expandPositionTex(vertices), material, boundTexture(), false, true);
+        }
+
+        void submitPaintingSegment(Batch batch, int[] vertices) {
+            // POSITION_TEX_NORMAL has no color field. Insert opaque white before UV and normal.
+            int[] quads = new int[vertices.length / 6 * WORDS_PER_VERTEX];
+            for (int src = 0, dst = 0; src < vertices.length; src += 6, dst += WORDS_PER_VERTEX) {
+                System.arraycopy(vertices, src, quads, dst, 3);
+                quads[dst + 3] = -1;
+                System.arraycopy(vertices, src + 3, quads, dst + 4, 3);
+            }
+            submit(batch, quads, Material.OPAQUE_MODEL, boundTexture(), false);
         }
 
         void submitBeaconBeam(Batch batch, int[] vertices, boolean glow) {
@@ -421,7 +432,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             var pose = new VulkanFogState();
             pose.capture();
             int cullMode = VK_CULL_MODE_NONE;
-            if ((material == Material.LIVING_OPAQUE || material == Material.LIVING_ADDITIVE_EQUAL
+            if ((material == Material.OPAQUE_MODEL || material == Material.LIVING_ADDITIVE_EQUAL
                     || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
                     || material == Material.BLOCK_ENTITY_DAMAGE || material == Material.SIGN_GLYPH
                     || material == Material.SIGN_DECORATION || material == Material.END_PORTAL_BASE
@@ -462,7 +473,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long[] signGlyphPipelines = new long[3];
     private final long[] signDecorationPipelines = new long[3];
     private final long livingAdditivePipeline, livingAdditiveNoDepthWritePipeline, armorGlintPipeline;
-    private final long[] livingOpaquePipelines = new long[3];
+    private final long[] opaqueModelPipelines = new long[3];
     private final long[] blockEntityDamagePipelines = new long[3];
     private final long[] livingAdditiveEqualPipelines = new long[3];
     private final long[] livingOpaqueEqualPipelines = new long[3];
@@ -712,7 +723,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 signDecorationPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, false,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, untexturedFragment);
-                livingOpaquePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                opaqueModelPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
                 var modelRasterization = VkPipelineRasterizationStateCreateInfo.calloc(stack).sType$Default()
@@ -912,7 +923,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case SHADOW -> shadowPipeline;
                 case FIRE -> firePipeline;
                 case MODEL_BLEND -> modelBlendPipeline;
-                case LIVING_OPAQUE -> livingOpaquePipelines[model.cullMode];
+                case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
                 case ARMOR_GLINT -> armorGlintPipeline;
                 case DRAGON_RAYS -> dragonRaysPipeline;
@@ -1000,7 +1011,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, livingAdditiveNoDepthWritePipeline, null);
         vkDestroyPipeline(device, livingAdditivePipeline, null);
         vkDestroyPipeline(device, livingTranslucentPipeline, null);
-        for (long pipeline : livingOpaquePipelines) vkDestroyPipeline(device, pipeline, null);
+        for (long pipeline : opaqueModelPipelines) vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipeline(device, modelBlendPipeline, null);
         vkDestroyPipeline(device, footprintPipeline, null);
         vkDestroyPipeline(device, shadowPipeline, null);
