@@ -18,11 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Pause individual renderer passes and work on the core rendering engine
-  and pipeline. Trace frame-state extraction, draw submission and pass scheduling in
-  `26.3.jar`, compare that flow with Radiant's Vulkan path, and implement the first
-  missing piece in execution order. Keep dual rendering and verify the change in all
-  four terrain configurations.
+- **Next step.** Pause individual renderer passes and build the core rendering pipeline
+  with Minecraft 26.3's Blaze3D and RenderPearl. Gradle's `:client:blaze3dJar` fetches
+  and verifies Mojang's 26.3 client download and puts its engine packages on the client
+  classpath. Trace frame-state extraction, draw submission and pass scheduling in
+  `26.3.jar` and start wiring those APIs into Radiant's Vulkan path. Adapt the modern
+  Minecraft types and runtime libraries as each integration step needs them. Keep dual
+  rendering and verify each change in all four terrain configurations.
 - **Last verified renderer commit.** At `5290fee8`, the fishing bobber and line matched
   same-frame Radiant OpenGL across all four configurations. The fixture passed 72/72
   populated frames and the production rebuild passed 106/106.
