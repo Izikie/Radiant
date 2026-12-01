@@ -1,6 +1,7 @@
 package net.radiant.render.vulkan;
 
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.texture.TextureCompass;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -10,6 +11,7 @@ import org.lwjgl.vulkan.*;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -30,7 +32,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
-        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE }
+        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, FRAMED_SPRITE }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -67,6 +69,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         private VulkanTextureBindings.Image glintTexture;
         private int glintId = -1;
         private final Map<Integer, VulkanTextureBindings.Image> textureImages = new HashMap<>();
+        private final Map<int[], VulkanTextureBindings.Image> compassFrames = new IdentityHashMap<>();
 
         boolean isEmpty() {
             return drops.isEmpty() && litParticles.isEmpty() && firstPersonItems.isEmpty() && screenEffects.isEmpty();
@@ -83,6 +86,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             glintId = -1;
             glintTexture = null;
             textureImages.clear();
+            compassFrames.clear();
         }
 
         void invalidateTexture(int id) {
@@ -398,6 +402,50 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return textureImages.computeIfAbsent(id, ignored -> VulkanTextureBindings.Image.capture());
         }
 
+        void submitFramedCompass(Batch batch, int[] quads, TextureCompass compass) {
+            int width = compass.getIconWidth();
+            int height = compass.getIconHeight();
+            int x = compass.getOriginX();
+            int y = compass.getOriginY();
+            float atlasWidth = glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH);
+            float atlasHeight = glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT);
+            // Each framed compass temporarily changes the shared sprite before drawing.
+            // Keep the selected pixels with its draw and use the block atlas for any other model layers.
+            var image = compassFrames.computeIfAbsent(compass.getCurrentFramePixels(),
+                    pixels -> VulkanTextureBindings.Image.nearestArgb(width, height, pixels));
+            int quadWords = 4 * WORDS_PER_VERTEX;
+            int start = 0;
+            while (start < quads.length) {
+                boolean compassQuad = usesCompassSprite(quads, start, compass, atlasWidth, atlasHeight);
+                int end = start + quadWords;
+                while (end < quads.length && usesCompassSprite(quads, end, compass, atlasWidth, atlasHeight) == compassQuad) {
+                    end += quadWords;
+                }
+                int[] vertices = start == 0 && end == quads.length ? quads : Arrays.copyOfRange(quads, start, end);
+                if (compassQuad) {
+                    for (int uv = 4; uv < vertices.length; uv += WORDS_PER_VERTEX) {
+                        float u = (Float.intBitsToFloat(vertices[uv]) * atlasWidth - x) / width;
+                        float v = (Float.intBitsToFloat(vertices[uv + 1]) * atlasHeight - y) / height;
+                        vertices[uv] = Float.floatToRawIntBits(u);
+                        vertices[uv + 1] = Float.floatToRawIntBits(v);
+                    }
+                    submit(batch, vertices, Material.FRAMED_SPRITE, image, false);
+                } else {
+                    submit(batch, vertices, false, true);
+                }
+                start = end;
+            }
+        }
+
+        private static boolean usesCompassSprite(int[] quads, int start, TextureCompass sprite, float atlasWidth, float atlasHeight) {
+            for (int uv = start + 4; uv < start + 4 * WORDS_PER_VERTEX; uv += WORDS_PER_VERTEX) {
+                float x = Float.intBitsToFloat(quads[uv]) * atlasWidth - sprite.getOriginX();
+                float y = Float.intBitsToFloat(quads[uv + 1]) * atlasHeight - sprite.getOriginY();
+                if (x < 0 || x > sprite.getIconWidth() || y < 0 || y > sprite.getIconHeight()) return false;
+            }
+            return true;
+        }
+
         void submit(Batch batch, int[] quads, boolean glint, boolean transformed) {
             if (glint) {
                 int id = glGetInteger(GL_TEXTURE_BINDING_2D);
@@ -449,7 +497,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     || material == Material.SIGN_DECORATION || material == Material.END_PORTAL_BASE
                     || material == Material.END_PORTAL_ADDITIVE || material == Material.BLOCK_MODEL
                     || material == Material.BLOCK_MODEL_FLASH || material == Material.BLOCK_MODEL_FLASH_OFFSET
-                    || material == Material.HELD_ITEM
+                    || material == Material.HELD_ITEM || material == Material.FRAMED_SPRITE
                     || material == Material.HELD_ITEM_NO_DEPTH_WRITE || material == Material.HELD_GLINT
                     || material == Material.MAP_OPAQUE || material == Material.MAP_PIXELS)) {
                 cullMode = currentCullMode();
@@ -475,6 +523,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long[] endPortalBasePipelines = new long[3];
     private final long[] endPortalAdditivePipelines = new long[3];
     private final long[] heldItemPipelines = new long[3];
+    private final long[] framedSpritePipelines = new long[3];
     private final long[] heldItemNoDepthWritePipelines = new long[3];
     private final long[] heldGlintPipelines = new long[3];
     private final long[] mapOpaquePipelines = new long[3];
@@ -710,6 +759,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 heldItemPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, atlasFragment);
+                framedSpritePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
+                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true,
+                        cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
                 heldItemNoDepthWritePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, false,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, atlasFragment);
@@ -934,6 +986,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case ATLAS -> pipeline;
                 case GLINT -> glintPipeline;
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
+                case FRAMED_SPRITE -> framedSpritePipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];
                 case HELD_GLINT -> heldGlintPipelines[model.cullMode];
                 case MAP_OPAQUE -> mapOpaquePipelines[model.cullMode];
@@ -1021,6 +1074,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, waterScreenEffectPipeline, null);
         vkDestroyPipeline(device, fireScreenEffectPipeline, null);
         for (long pipeline : heldItemPipelines) vkDestroyPipeline(device, pipeline, null);
+        for (long pipeline : framedSpritePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : heldItemNoDepthWritePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : heldGlintPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : mapOpaquePipelines) vkDestroyPipeline(device, pipeline, null);

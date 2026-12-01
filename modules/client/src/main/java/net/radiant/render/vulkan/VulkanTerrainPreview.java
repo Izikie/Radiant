@@ -9,7 +9,10 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureCompass;
 import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.RenderLayer;
@@ -61,7 +64,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     private ModelCapture modelCapture;
     private boolean blockModel;
-    private boolean framedItem;
+    private ItemStack framedItem;
     private boolean signText;
     private float clearRed, clearGreen, clearBlue;
     private TerrainComparison comparison;
@@ -308,14 +311,14 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    public static void withFramedItem(Runnable render) {
+    public static void withFramedItem(ItemStack item, Runnable render) {
         VulkanTerrainPreview preview = active;
-        if (preview == null || preview.itemBatch == null) {
+        if (preview == null || preview.itemBatch == null || item == null) {
             render.run();
             return;
         }
-        boolean previous = preview.framedItem;
-        preview.framedItem = true;
+        ItemStack previous = preview.framedItem;
+        preview.framedItem = item;
         try {
             render.run();
         } finally {
@@ -324,7 +327,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static boolean capturingTransformedItems() {
-        return active != null && (active.framedItem || active.itemBatch == active.terrain.items.firstPersonItems);
+        return active != null && (active.framedItem != null || active.itemBatch == active.terrain.items.firstPersonItems);
     }
 
     public static void withSpecialItem(Runnable render) {
@@ -593,7 +596,13 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(vertices, DefaultVertexFormats.ITEM);
         }
-        preview.terrain.items.submit(preview.itemBatch, vertices, glint, capturingTransformedItems());
+        if (!glint && preview.framedItem != null && preview.framedItem.getItem() == Items.COMPASS
+                && Minecraft.get().getTextureMapBlocks().getAtlasSprite(TextureCompass.locationSprite) instanceof TextureCompass compass
+                && compass.getFrameCount() > 0) {
+            preview.terrain.items.submitFramedCompass(preview.itemBatch, vertices, compass);
+        } else {
+            preview.terrain.items.submit(preview.itemBatch, vertices, glint, capturingTransformedItems());
+        }
     }
 
     public static void withBlockModel(Runnable render) {

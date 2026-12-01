@@ -14,6 +14,10 @@ public class TextureCompass extends TextureAtlasSprite {
         locationSprite = iconName;
     }
 
+    public int[] getCurrentFramePixels() {
+        return this.getFrameTextureData(this.frameCounter)[0];
+    }
+
     @Override
     public void updateAnimation() {
         Minecraft minecraft = Minecraft.get();

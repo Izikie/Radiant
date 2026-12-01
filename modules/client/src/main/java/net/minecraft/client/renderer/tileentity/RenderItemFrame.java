@@ -70,7 +70,7 @@ public class RenderItemFrame extends Render<EntityItemFrame> {
                 blockrendererdispatcher.getBlockModelRenderer().renderModelBrightnessColor(ibakedmodel, 1.0F, 1.0F, 1.0F, 1.0F));
         GlStateManager.popMatrix();
         GlStateManager.translate(0.0F, 0.0F, 0.4375F);
-        VulkanTerrainPreview.withFramedItem(() -> this.renderItem(entity));
+        VulkanTerrainPreview.withFramedItem(entity.getDisplayedItem(), () -> this.renderItem(entity));
         GlStateManager.popMatrix();
         this.renderName(entity, x + (entity.facingDirection.getFrontOffsetX() * 0.3F), y - 0.25D, z + (entity.facingDirection.getFrontOffsetZ() * 0.3F));
     }

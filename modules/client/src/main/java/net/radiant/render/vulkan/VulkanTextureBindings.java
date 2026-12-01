@@ -14,6 +14,15 @@ import static org.lwjgl.vulkan.VK10.*;
 
 final class VulkanTextureBindings implements AutoCloseable {
     record Image(int width, int height, ByteBuffer pixels, int filter, int wrapU, int wrapV) {
+        static Image nearestArgb(int width, int height, int[] argb) {
+            ByteBuffer pixels = BufferUtils.createByteBuffer(Math.multiplyExact(Math.multiplyExact(width, height), 4));
+            for (int color : argb) {
+                pixels.put((byte) (color >>> 16)).put((byte) (color >>> 8)).put((byte) color).put((byte) (color >>> 24));
+            }
+            return new Image(width, height, pixels.flip(), VK_FILTER_NEAREST,
+                    VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE);
+        }
+
         static Image capture() {
             int width = glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH);
             int height = glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT);
