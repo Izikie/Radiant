@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port falling-block entity geometry from `RenderFallingBlock`.
+- **Next step.** Port primed TNT geometry and the fuse flash from `RenderTNTPrimed`.
   Compare the entity on the same frame across display lists and VBOs with
   render regions on and off.
-- **Last verified renderer commit.** At `1c0eb3b2`, first-person opaque-block,
-  water and fire overlays matched same-frame Radiant OpenGL across all four
-  configurations. The production check passed 113/113 populated frames.
+- **Last verified renderer commit.** At `1ddbdace`, falling-block geometry
+  matched same-frame Radiant OpenGL across all four configurations. The
+  production check passed 112/112 populated frames.
 - **Remaining gap.** Remaining block-entity and entity draws, remaining frame
   composition, and an intermittent one-level dragon eye difference need parity.
 
