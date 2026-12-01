@@ -18,13 +18,18 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port item frames from `RenderItemFrame`, including displayed items
-  and maps. Compare the same frame across display lists and VBOs with render regions on and off.
+- **Next step.** Pause individual renderer passes and work on the core rendering engine
+  and pipeline. Trace frame-state extraction, draw submission and pass scheduling in
+  `26.3.jar`, compare that flow with Radiant's Vulkan path, and implement the first
+  missing piece in execution order. Keep dual rendering and verify the change in all
+  four terrain configurations.
 - **Last verified renderer commit.** At `5290fee8`, the fishing bobber and line matched
   same-frame Radiant OpenGL across all four configurations. The fixture passed 72/72
   populated frames and the production rebuild passed 106/106.
-- **Remaining gap.** Item frames, other entity and block-entity draws, remaining frame
-  composition, and an intermittent one-level dragon eye difference need parity.
+- **Remaining gap.** The item-frame fixture passed 192/192 populated frames at `e0e18725`
+  across all four terrain configurations. Its production check and parity write-up are
+  pending. Other entity and block-entity draws, remaining frame composition, and an
+  intermittent one-level dragon eye difference need parity.
 
 ## Where to look
 
