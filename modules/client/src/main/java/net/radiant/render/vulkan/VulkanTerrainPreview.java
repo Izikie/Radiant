@@ -601,7 +601,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && compass.getFrameCount() > 0) {
             preview.terrain.items.submitFramedCompass(preview.itemBatch, vertices, compass);
         } else {
-            preview.terrain.items.submit(preview.itemBatch, vertices, glint, capturingTransformedItems());
+            preview.terrain.items.submit(preview.itemBatch, vertices, glint, preview.framedItem != null);
         }
     }
 

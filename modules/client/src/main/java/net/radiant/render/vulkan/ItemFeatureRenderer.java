@@ -451,14 +451,15 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return true;
         }
 
-        void submit(Batch batch, int[] quads, boolean glint, boolean transformed) {
+        void submit(Batch batch, int[] quads, boolean glint, boolean framed) {
+            boolean transformed = framed || batch == firstPersonItems;
             if (glint) {
                 int id = glGetInteger(GL_TEXTURE_BINDING_2D);
                 if (id != glintId) {
                     glintTexture = VulkanTextureBindings.Image.capture();
                     glintId = id;
                 }
-                transformTextureUv(quads, transformed);
+                transformTextureUv(quads, transformed, framed);
             }
             Material material;
             if (transformed) {
@@ -831,10 +832,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     private static void transformTextureUv(int[] vertices) {
-        transformTextureUv(vertices, false);
+        transformTextureUv(vertices, false, false);
     }
 
-    private static void transformTextureUv(int[] vertices, boolean heldGlint) {
+    private static void transformTextureUv(int[] vertices, boolean transformedGlint, boolean framed) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer values = stack.mallocFloat(16);
             glGetFloatv(GL_TEXTURE_MATRIX, values);
@@ -842,12 +843,18 @@ final class ItemFeatureRenderer implements AutoCloseable {
             Vector4f uv = new Vector4f();
             for (int i = 4; i < vertices.length; i += WORDS_PER_VERTEX) {
                 uv.set(Float.intBitsToFloat(vertices[i]), Float.intBitsToFloat(vertices[i + 1]), 0, 1);
-                if (heldGlint) {
-                    // Legacy glint starts with the texture translation, then fuses the X and Y products in order.
+                if (transformedGlint) {
                     float s = uv.x;
                     float t = uv.y;
-                    uv.x = Math.fma(t, textureMatrix.m10(), Math.fma(s, textureMatrix.m00(), textureMatrix.m30()));
-                    uv.y = Math.fma(t, textureMatrix.m11(), Math.fma(s, textureMatrix.m01(), textureMatrix.m31()));
+                    int slot = (i / WORDS_PER_VERTEX) & 3;
+                    // OpenGL accumulates Y first at slots 1 and 2 of framed glint quads.
+                    if (framed && (slot == 1 || slot == 2)) {
+                        uv.x = Math.fma(s, textureMatrix.m00(), Math.fma(t, textureMatrix.m10(), textureMatrix.m30()));
+                        uv.y = Math.fma(s, textureMatrix.m01(), Math.fma(t, textureMatrix.m11(), textureMatrix.m31()));
+                    } else {
+                        uv.x = Math.fma(t, textureMatrix.m10(), Math.fma(s, textureMatrix.m00(), textureMatrix.m30()));
+                        uv.y = Math.fma(t, textureMatrix.m11(), Math.fma(s, textureMatrix.m01(), textureMatrix.m31()));
+                    }
                 } else {
                     textureMatrix.transform(uv);
                 }
