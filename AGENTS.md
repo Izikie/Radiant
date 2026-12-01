@@ -18,14 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the fishing bobber and line from `RenderFish`. Compare both
-  on the same frame across display lists and VBOs with render regions on and off.
-- **Last verified renderer commit.** At `3bba75cf`, paintings matched same-frame
-  Radiant OpenGL across all four configurations. The fixture passed 64/64 populated
-  frames and the production rebuild passed 108/108.
-- **Remaining gap.** The fishing bobber and line, other entity and block-entity draws,
-  remaining frame composition, and an intermittent one-level dragon eye difference
-  need parity.
+- **Next step.** Port item frames from `RenderItemFrame`, including displayed items
+  and maps. Compare the same frame across display lists and VBOs with render regions on and off.
+- **Last verified renderer commit.** At `5290fee8`, the fishing bobber and line matched
+  same-frame Radiant OpenGL across all four configurations. The fixture passed 72/72
+  populated frames and the production rebuild passed 106/106.
+- **Remaining gap.** Item frames, other entity and block-entity draws, remaining frame
+  composition, and an intermittent one-level dragon eye difference need parity.
 
 ## Where to look
 
