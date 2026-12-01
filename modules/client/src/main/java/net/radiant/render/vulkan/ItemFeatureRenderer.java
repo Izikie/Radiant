@@ -847,6 +847,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
             Vector3f light0 = new Vector3f(values.get(0), values.get(1), values.get(2));
             glGetLightfv(GL_LIGHT1, GL_POSITION, values);
             Vector3f light1 = new Vector3f(values.get(0), values.get(1), values.get(2));
+            // Fixed-function lighting uses unit directions even if the lights were set under a scaled modelview.
+            if (Math.abs(light0.lengthSquared() - 1.0F) > 1.0E-6F) light0.normalize();
+            if (Math.abs(light1.lengthSquared() - 1.0F) > 1.0E-6F) light1.normalize();
             Vector3f currentNormal = new Vector3f();
             if (useCurrentNormal) {
                 glGetFloatv(GL_CURRENT_NORMAL, values);
