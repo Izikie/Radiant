@@ -49,3 +49,11 @@ All 75 saved overlay PNG pairs matched in RGB. Logs are in `renderer-port/local/
 `python renderer-port/tools/check.py` rebuilt the production client at `1c0eb3b2` and passed 113/113 populated frames
 across the four configurations, with zero differing pixels, zero maximum channel error and zero Vulkan validation
 errors. Logs are in `renderer-port/local/parity/runs/run-vuo_4kg8/`.
+
+## Primed TNT checkpoint
+
+At `2953da29`, I measured 58/58 exact same-frame RGB comparisons of the primed TNT pass across
+display lists and VBOs with render regions on and off. Both fuse flashes and all four base
+models contributed visible pixels in 57 samples. The production rebuild passed 113/113 populated
+frames with zero differing pixels and zero Vulkan validation errors. The fixture and run details
+are in [the primed TNT history](primed-tnt.md).
