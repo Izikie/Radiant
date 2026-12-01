@@ -10,6 +10,7 @@ import net.minecraft.entity.projectile.EntityFishHook;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class RenderFish extends Render<EntityFishHook> {
@@ -44,6 +45,7 @@ public class RenderFish extends Render<EntityFishHook> {
         worldrenderer.pos(0.5D, -0.5D, 0.0D).tex(0.125D, 0.1875D).normal(0.0F, 1.0F, 0.0F).endVertex();
         worldrenderer.pos(0.5D, 0.5D, 0.0D).tex(0.125D, 0.125D).normal(0.0F, 1.0F, 0.0F).endVertex();
         worldrenderer.pos(-0.5D, 0.5D, 0.0D).tex(0.0625D, 0.125D).normal(0.0F, 1.0F, 0.0F).endVertex();
+        VulkanTerrainPreview.submitOpaqueEntityGeometry(worldrenderer);
         tessellator.draw();
         GlStateManager.disableRescaleNormal();
         GlStateManager.popMatrix();
@@ -81,7 +83,7 @@ public class RenderFish extends Render<EntityFishHook> {
             double d12 = ((float) (d2 - d7));
             GlStateManager.disableTexture2D();
             GlStateManager.disableLighting();
-            worldrenderer.begin(3, DefaultVertexFormats.POSITION_COLOR);
+            worldrenderer.begin(GL11.GL_LINE_STRIP, DefaultVertexFormats.POSITION_COLOR);
             int k = 16;
 
             for (int l = 0; l <= 16; ++l) {
@@ -89,6 +91,7 @@ public class RenderFish extends Render<EntityFishHook> {
                 worldrenderer.pos(x + d9 * f10, y + d11 * (f10 * f10 + f10) * 0.5D + 0.25D, z + d12 * f10).color(0, 0, 0, 255).endVertex();
             }
 
+            VulkanTerrainPreview.submitFishingLine(worldrenderer);
             tessellator.draw();
             GlStateManager.enableLighting();
             GlStateManager.enableTexture2D();

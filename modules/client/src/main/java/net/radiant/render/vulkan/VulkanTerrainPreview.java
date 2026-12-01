@@ -451,7 +451,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         submitPositionTex(mesh, false);
     }
 
-    public static void submitPaintingSegment(WorldRenderer mesh) {
+    public static void submitOpaqueEntityGeometry(WorldRenderer mesh) {
         VulkanTerrainPreview preview = active;
         if (preview == null || preview.itemBatch == null || mesh.getVertexCount() == 0) return;
         preview.ensureAtlas(Minecraft.get());
@@ -459,7 +459,18 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_TEX_NORMAL);
         }
-        preview.terrain.items.submitPaintingSegment(preview.itemBatch, vertices);
+        preview.terrain.items.submitOpaqueEntityGeometry(preview.itemBatch, vertices);
+    }
+
+    public static void submitFishingLine(WorldRenderer mesh) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || preview.itemBatch == null || mesh.getVertexCount() < 2) return;
+        preview.ensureAtlas(Minecraft.get());
+        int[] vertices = mesh.getVertexState().getRawBuffer();
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_COLOR, mesh.getDrawMode());
+        }
+        preview.terrain.items.submitFishingLine(preview.itemBatch, vertices);
     }
 
     public static void submitEntityFire(WorldRenderer mesh) {
