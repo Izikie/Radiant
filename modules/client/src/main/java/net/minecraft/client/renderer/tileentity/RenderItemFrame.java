@@ -28,6 +28,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.storage.MapData;
 import net.optifine.Config;
 import net.optifine.shaders.Shaders;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class RenderItemFrame extends Render<EntityItemFrame> {
@@ -65,10 +66,11 @@ public class RenderItemFrame extends Render<EntityItemFrame> {
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(-0.5F, -0.5F, -0.5F);
-        blockrendererdispatcher.getBlockModelRenderer().renderModelBrightnessColor(ibakedmodel, 1.0F, 1.0F, 1.0F, 1.0F);
+        VulkanTerrainPreview.withBlockModel(() ->
+                blockrendererdispatcher.getBlockModelRenderer().renderModelBrightnessColor(ibakedmodel, 1.0F, 1.0F, 1.0F, 1.0F));
         GlStateManager.popMatrix();
         GlStateManager.translate(0.0F, 0.0F, 0.4375F);
-        this.renderItem(entity);
+        VulkanTerrainPreview.withFramedItem(() -> this.renderItem(entity));
         GlStateManager.popMatrix();
         this.renderName(entity, x + (entity.facingDirection.getFrontOffsetX() * 0.3F), y - 0.25D, z + (entity.facingDirection.getFrontOffsetZ() * 0.3F));
     }

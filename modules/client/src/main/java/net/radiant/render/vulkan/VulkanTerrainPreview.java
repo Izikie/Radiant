@@ -61,6 +61,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     private ModelCapture modelCapture;
     private boolean blockModel;
+    private boolean framedItem;
     private boolean signText;
     private float clearRed, clearGreen, clearBlue;
     private TerrainComparison comparison;
@@ -307,8 +308,23 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    public static boolean capturingFirstPersonItems() {
-        return active != null && active.itemBatch == active.terrain.items.firstPersonItems;
+    public static void withFramedItem(Runnable render) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || preview.itemBatch == null) {
+            render.run();
+            return;
+        }
+        boolean previous = preview.framedItem;
+        preview.framedItem = true;
+        try {
+            render.run();
+        } finally {
+            preview.framedItem = previous;
+        }
+    }
+
+    public static boolean capturingTransformedItems() {
+        return active != null && (active.framedItem || active.itemBatch == active.terrain.items.firstPersonItems);
     }
 
     public static void withSpecialItem(Runnable render) {
@@ -547,15 +563,15 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.terrain.items.submitShadow(preview.itemBatch, vertices);
     }
 
-    public static void submitFirstPersonMap(WorldRenderer mesh) {
+    public static void submitMap(WorldRenderer mesh) {
         VulkanTerrainPreview preview = active;
-        if (!capturingFirstPersonItems()) return;
+        if (!capturingTransformedItems()) return;
         preview.ensureAtlas(Minecraft.get());
         int[] vertices = mesh.getVertexState().getRawBuffer();
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_TEX);
         }
-        preview.terrain.items.submitFirstPersonMap(preview.itemBatch, vertices);
+        preview.terrain.items.submitMap(preview.itemBatch, vertices);
     }
 
     public static void submitScreenEffect(WorldRenderer mesh, ScreenEffect effect) {
@@ -577,7 +593,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(vertices, DefaultVertexFormats.ITEM);
         }
-        preview.terrain.items.submit(preview.itemBatch, vertices, glint);
+        preview.terrain.items.submit(preview.itemBatch, vertices, glint, capturingTransformedItems());
     }
 
     public static void withBlockModel(Runnable render) {

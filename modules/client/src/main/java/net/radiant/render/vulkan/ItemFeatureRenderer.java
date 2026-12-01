@@ -344,7 +344,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submit(batch, quads, additive ? Material.END_PORTAL_ADDITIVE : Material.END_PORTAL_BASE, boundTexture(), false);
         }
 
-        void submitFirstPersonMap(Batch batch, int[] vertices) {
+        void submitMap(Batch batch, int[] vertices) {
             Material material = glIsEnabled(GL_BLEND) ? Material.MAP_PIXELS : Material.MAP_OPAQUE;
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 FloatBuffer color = stack.mallocFloat(4);
@@ -398,17 +398,17 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return textureImages.computeIfAbsent(id, ignored -> VulkanTextureBindings.Image.capture());
         }
 
-        void submit(Batch batch, int[] quads, boolean glint) {
+        void submit(Batch batch, int[] quads, boolean glint, boolean transformed) {
             if (glint) {
                 int id = glGetInteger(GL_TEXTURE_BINDING_2D);
                 if (id != glintId) {
                     glintTexture = VulkanTextureBindings.Image.capture();
                     glintId = id;
                 }
-                transformTextureUv(quads, batch == firstPersonItems);
+                transformTextureUv(quads, transformed);
             }
             Material material;
-            if (batch == firstPersonItems) {
+            if (transformed) {
                 if (glint) {
                     material = Material.HELD_GLINT;
                 } else {

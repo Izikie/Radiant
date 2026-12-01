@@ -177,7 +177,7 @@ public class ItemRenderer {
         worldrenderer.pos(135.0D, 135.0D, 0.0D).tex(1.0D, 1.0D).endVertex();
         worldrenderer.pos(135.0D, -7.0D, 0.0D).tex(1.0D, 0.0D).endVertex();
         worldrenderer.pos(-7.0D, -7.0D, 0.0D).tex(0.0D, 0.0D).endVertex();
-        VulkanTerrainPreview.submitFirstPersonMap(worldrenderer);
+        VulkanTerrainPreview.submitMap(worldrenderer);
         tessellator.draw();
         MapData mapdata = Items.FILLED_MAP.getMapData(this.itemToRender, this.mc.world);
 

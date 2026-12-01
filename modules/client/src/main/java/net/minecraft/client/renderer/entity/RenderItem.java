@@ -335,7 +335,7 @@ public class RenderItem implements IResourceManagerReloadListener {
             GlStateManager.cullFace(GL11.GL_FRONT);
         }
 
-        this.renderItem(stack, model, VulkanTerrainPreview.capturingFirstPersonItems());
+        this.renderItem(stack, model, VulkanTerrainPreview.capturingTransformedItems());
         GlStateManager.cullFace(GL11.GL_BACK);
         GlStateManager.popMatrix();
         GlStateManager.disableRescaleNormal();
