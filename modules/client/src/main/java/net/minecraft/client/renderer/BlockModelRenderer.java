@@ -400,7 +400,7 @@ public class BlockModelRenderer {
 
             Vec3i vec3i = bakedquad.getFace().getDirectionVec();
             worldrenderer.putNormal(vec3i.getX(), vec3i.getY(), vec3i.getZ());
-            VulkanTerrainPreview.submitMinecartContents(worldrenderer);
+            VulkanTerrainPreview.submitBlockModel(worldrenderer);
             tessellator.draw();
         }
     }

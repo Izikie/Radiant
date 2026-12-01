@@ -105,7 +105,7 @@ public class RenderMinecart<T extends EntityMinecart> extends Render<T> {
 
     protected void func_180560_a(T minecart, float partialTicks, IBlockState state) {
         GlStateManager.pushMatrix();
-        VulkanTerrainPreview.withMinecartContents(() ->
+        VulkanTerrainPreview.withBlockModel(() ->
                 Minecraft.get().getBlockRendererDispatcher().renderBlockBrightness(state, minecart.getBrightness(partialTicks)));
         GlStateManager.popMatrix();
     }

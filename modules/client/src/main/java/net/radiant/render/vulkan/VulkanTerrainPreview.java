@@ -60,7 +60,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_LAYER, BLOCK_ENTITY_DAMAGE }
 
     private ModelCapture modelCapture;
-    private boolean minecartContents;
+    private boolean blockModel;
     private boolean signText;
     private float clearRed, clearGreen, clearBlue;
     private TerrainComparison comparison;
@@ -558,24 +558,24 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.terrain.items.submit(preview.itemBatch, vertices, glint);
     }
 
-    public static void withMinecartContents(Runnable render) {
+    public static void withBlockModel(Runnable render) {
         VulkanTerrainPreview preview = active;
         if (preview == null || preview.itemBatch == null) {
             render.run();
             return;
         }
-        boolean previous = preview.minecartContents;
-        preview.minecartContents = true;
+        boolean previous = preview.blockModel;
+        preview.blockModel = true;
         try {
             render.run();
         } finally {
-            preview.minecartContents = previous;
+            preview.blockModel = previous;
         }
     }
 
-    public static void submitMinecartContents(WorldRenderer mesh) {
+    public static void submitBlockModel(WorldRenderer mesh) {
         VulkanTerrainPreview preview = active;
-        if (preview == null || !preview.minecartContents) return;
+        if (preview == null || !preview.blockModel) return;
         preview.ensureAtlas(Minecraft.get());
         int[] vertices = mesh.getVertexState().getRawBuffer();
         preview.terrain.items.submitBlockModel(preview.itemBatch, vertices.clone());
