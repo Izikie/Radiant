@@ -1,5 +1,6 @@
 # Terrain parity measurements
 
+- <a id="blaze3d-frame-graph"></a>[Blaze3D frame graph](history/blaze3d-frame-graph.md) · `0918b45a` (106 exact populated frames across all four configurations)
 - <a id="initial-port"></a>[Initial port](history/initial-port.md) · `9c37f53c`
 - <a id="initial-surface-comparisons"></a>[Initial surface comparisons](history/initial-surface-comparisons.md)
 - <a id="terrain-fog-and-chunk-rebuilds"></a>[Terrain fog and chunk rebuilds](history/terrain-fog-and-chunk-rebuilds.md)
