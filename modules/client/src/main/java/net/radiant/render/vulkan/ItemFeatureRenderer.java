@@ -32,7 +32,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
-        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, FRAMED_SPRITE }
+        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -413,6 +413,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
             // Keep the selected pixels with its draw and use the block atlas for any other model layers.
             var image = compassFrames.computeIfAbsent(compass.getCurrentFramePixels(),
                     pixels -> VulkanTextureBindings.Image.nearestArgb(width, height, pixels));
+            Material material = switch (currentCullMode()) {
+                case VK_CULL_MODE_NONE -> Material.SPECIAL_UNCULLED;
+                case VK_CULL_MODE_FRONT_BIT -> Material.SPECIAL_CULL_FRONT;
+                default -> Material.SPECIAL;
+            };
             int quadWords = 4 * WORDS_PER_VERTEX;
             int start = 0;
             while (start < quads.length) {
@@ -429,7 +434,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         vertices[uv] = Float.floatToRawIntBits(u);
                         vertices[uv + 1] = Float.floatToRawIntBits(v);
                     }
-                    submit(batch, vertices, Material.FRAMED_SPRITE, image, false);
+                    submit(batch, vertices, material, image, false);
                 } else {
                     submit(batch, vertices, false, true);
                 }
@@ -497,7 +502,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     || material == Material.SIGN_DECORATION || material == Material.END_PORTAL_BASE
                     || material == Material.END_PORTAL_ADDITIVE || material == Material.BLOCK_MODEL
                     || material == Material.BLOCK_MODEL_FLASH || material == Material.BLOCK_MODEL_FLASH_OFFSET
-                    || material == Material.HELD_ITEM || material == Material.FRAMED_SPRITE
+                    || material == Material.HELD_ITEM
                     || material == Material.HELD_ITEM_NO_DEPTH_WRITE || material == Material.HELD_GLINT
                     || material == Material.MAP_OPAQUE || material == Material.MAP_PIXELS)) {
                 cullMode = currentCullMode();
@@ -523,7 +528,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long[] endPortalBasePipelines = new long[3];
     private final long[] endPortalAdditivePipelines = new long[3];
     private final long[] heldItemPipelines = new long[3];
-    private final long[] framedSpritePipelines = new long[3];
+    private final long specialCullFrontPipeline;
     private final long[] heldItemNoDepthWritePipelines = new long[3];
     private final long[] heldGlintPipelines = new long[3];
     private final long[] mapOpaquePipelines = new long[3];
@@ -712,6 +717,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
             specialUnculledPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true,
                     VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
+            try (MemoryStack pipelineStack = MemoryStack.stackPush()) {
+                specialCullFrontPipeline = VulkanGraphics.pipeline(pipelineStack, device, layout, colorFormat, depthFormat,
+                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true,
+                        VK_CULL_MODE_FRONT_BIT, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
+            }
             texturedOpaquePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true, inputs, vertex, separateTextureFragment);
             modelBlendPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
@@ -759,9 +769,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 heldItemPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, atlasFragment);
-                framedSpritePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true,
-                        cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
                 heldItemNoDepthWritePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, false,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, atlasFragment);
@@ -986,7 +993,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case ATLAS -> pipeline;
                 case GLINT -> glintPipeline;
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
-                case FRAMED_SPRITE -> framedSpritePipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];
                 case HELD_GLINT -> heldGlintPipelines[model.cullMode];
                 case MAP_OPAQUE -> mapOpaquePipelines[model.cullMode];
@@ -996,6 +1002,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case FIRE_SCREEN_EFFECT -> fireScreenEffectPipeline;
                 case SPECIAL -> specialPipeline;
                 case SPECIAL_UNCULLED -> specialUnculledPipeline;
+                case SPECIAL_CULL_FRONT -> specialCullFrontPipeline;
                 case SHADOW -> shadowPipeline;
                 case FIRE -> firePipeline;
                 case MODEL_BLEND -> modelBlendPipeline;
@@ -1074,7 +1081,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, waterScreenEffectPipeline, null);
         vkDestroyPipeline(device, fireScreenEffectPipeline, null);
         for (long pipeline : heldItemPipelines) vkDestroyPipeline(device, pipeline, null);
-        for (long pipeline : framedSpritePipelines) vkDestroyPipeline(device, pipeline, null);
+        vkDestroyPipeline(device, specialCullFrontPipeline, null);
         for (long pipeline : heldItemNoDepthWritePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : heldGlintPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : mapOpaquePipelines) vkDestroyPipeline(device, pipeline, null);
