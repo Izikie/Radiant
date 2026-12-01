@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port primed TNT geometry and the fuse flash from `RenderTNTPrimed`.
-  Compare the entity on the same frame across display lists and VBOs with
-  render regions on and off.
-- **Last verified renderer commit.** At `1ddbdace`, falling-block geometry
-  matched same-frame Radiant OpenGL across all four configurations. The
-  production check passed 112/112 populated frames.
-- **Remaining gap.** Remaining block-entity and entity draws, remaining frame
-  composition, and an intermittent one-level dragon eye difference need parity.
+- **Next step.** Port painting geometry from `RenderPainting`. Compare paintings
+  on the same frame across display lists and VBOs with render regions on and off.
+- **Last verified renderer commit.** At `2953da29`, primed TNT geometry and fuse
+  flashes matched same-frame Radiant OpenGL across all four configurations. The
+  fixture passed 58/58 populated frames and the production check passed 113/113.
+- **Remaining gap.** Paintings and other remaining entity and block-entity draws,
+  remaining frame composition, and an intermittent one-level dragon eye difference
+  need parity.
 
 ## Where to look
 
