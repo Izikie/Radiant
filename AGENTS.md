@@ -18,18 +18,18 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the sun and moon to a shared RenderPearl celestial pipeline inside
-  the sky pass. Trace `SkyRenderer.renderSun` and `SkyRenderer.renderMoon` in `26.3.jar`
-  for the pipeline and inputs. Keep the main window on OpenGL and verify all four terrain
-  configurations with a same-frame fixture that shows both bodies.
-- **Last verified renderer commit.** At `221234f5`, RenderPearl drew the sunrise and
-  sunset gradient inside its sky pass. Production `check.py` passed 109/109 populated
-  frames after restoring the production build, and the dusk and dawn fixture passed
-  112/112 populated frames across the same four OpenGL terrain configurations.
+- **Next step.** Port the stars to a RenderPearl pipeline inside the sky pass. Trace
+  `SkyRenderer.renderStars` in `26.3.jar` for the pipeline and inputs. Keep the main
+  window on OpenGL and verify all four terrain configurations with a same-frame
+  night fixture that shows the stars.
+- **Last verified renderer commit.** At `2a6b11cc`, RenderPearl drew the sun and moon
+  through a shared pipeline inside its sky pass. Production `check.py` passed 118/118
+  populated frames after restoring the production build, and the celestial fixture
+  passed 272/272 populated frames across the same four OpenGL terrain configurations.
   Both runs reported zero differing pixels and zero Vulkan validation errors.
-- **Remaining gap.** Sun, moon and stars still use Radiant's native Vulkan pipelines
-  inside the sky pass. Main still records Radiant's Vulkan draw commands. Sky background
-  and twilight shader compilation uses Radiant's shaderc path.
+- **Remaining gap.** Stars still use Radiant's native Vulkan pipeline inside the sky
+  pass. Main still records Radiant's Vulkan draw commands. Sky background, twilight
+  and celestial shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
   pending. Other entity and block-entity draws, remaining frame composition, and an
