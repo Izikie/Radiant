@@ -1,14 +1,11 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkCommandBuffer;
-import org.lwjgl.vulkan.VkDevice;
-import org.lwjgl.vulkan.VkPhysicalDevice;
-import org.lwjgl.vulkan.VkQueue;
-import org.lwjgl.vulkan.VkRenderingInfo;
 
 interface VulkanScene extends AutoCloseable {
-    void initialize(VkPhysicalDevice physicalDevice, VkDevice device, VkQueue queue, VkCommandBuffer commands);
+    void initialize(VulkanDevice device, VkCommandBuffer commands);
 
     int depthFormat();
 
@@ -25,7 +22,7 @@ interface VulkanScene extends AutoCloseable {
     default void recordOffscreen(MemoryStack stack, VkCommandBuffer commands, int width, int height) {
     }
 
-    void recordMainTarget(MemoryStack stack, VkCommandBuffer commands, VkRenderingInfo target, Runnable clearTarget);
+    void recordMainTarget(MemoryStack stack, VkCommandBuffer commands, VulkanRenderTarget color, VulkanRenderTarget depth, Runnable clearTarget);
 
     @Override
     void close();

@@ -4,6 +4,10 @@ import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.framegraph.FramePass;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.resource.ResourceHandle;
+import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
+import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
+import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
+import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import org.joml.Matrix4fc;
 import org.joml.Vector4fc;
 import org.lwjgl.system.MemoryStack;
@@ -14,6 +18,7 @@ import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkFormatProperties;
 import org.lwjgl.vulkan.VkPhysicalDevice;
 import org.lwjgl.vulkan.VkQueue;
+import org.lwjgl.vulkan.VkRenderingAttachmentInfo;
 import org.lwjgl.vulkan.VkRenderingInfo;
 
 import java.nio.ByteBuffer;
@@ -26,6 +31,7 @@ import static org.lwjgl.vulkan.KHRDynamicRendering.vkCmdEndRenderingKHR;
 
 final class VulkanTerrainScene implements VulkanScene {
     private final VulkanAtlasUpdates atlasUpdates = new VulkanAtlasUpdates();
+    private VulkanDevice renderDevice;
     private VkPhysicalDevice physicalDevice;
     private VkDevice device;
     private VkQueue queue;
@@ -69,10 +75,11 @@ final class VulkanTerrainScene implements VulkanScene {
     private int translucentQuads;
 
     @Override
-    public void initialize(VkPhysicalDevice physicalDevice, VkDevice device, VkQueue queue, VkCommandBuffer commands) {
-        this.physicalDevice = physicalDevice;
-        this.device = device;
-        this.queue = queue;
+    public void initialize(VulkanDevice renderDevice, VkCommandBuffer commands) {
+        this.renderDevice = renderDevice;
+        this.device = renderDevice.vkDevice();
+        this.physicalDevice = device.getPhysicalDevice();
+        this.queue = renderDevice.graphicsQueue().vkQueue();
         this.commands = commands;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkFormatProperties properties = VkFormatProperties.malloc(stack);
@@ -132,7 +139,7 @@ final class VulkanTerrainScene implements VulkanScene {
             pipeline.close();
         }
         if (skyPipeline != null) skyPipeline.close();
-        skyPipeline = new VulkanSkyBackground(device);
+        skyPipeline = new VulkanSkyBackground(renderDevice);
         skyPipeline.initialize(physicalDevice, colorFormat, depthFormat());
         if (celestial != null) celestial.close();
         celestial = new VulkanCelestialPipeline(device);
@@ -219,49 +226,58 @@ final class VulkanTerrainScene implements VulkanScene {
     }
 
     @Override
-    public void recordMainTarget(MemoryStack stack, VkCommandBuffer commands, VkRenderingInfo target, Runnable clearTarget) {
-        int width = target.renderArea().extent().width();
-        int height = target.renderArea().extent().height();
+    public void recordMainTarget(MemoryStack stack, VkCommandBuffer commands, VulkanRenderTarget color, VulkanRenderTarget depth, Runnable clearTarget) {
+        int width = color.view().getWidth(0);
+        int height = color.view().getHeight(0);
         float scale = Math.min((float) width / sourceWidth, (float) height / sourceHeight);
         int viewWidth = Math.clamp(Math.round(sourceWidth * scale), 1, width);
         int viewHeight = Math.clamp(Math.round(sourceHeight * scale), 1, height);
+        var view = new RenderArea((width - viewWidth) / 2, (height - viewHeight) / 2, viewWidth, viewHeight);
+
+        VkRenderingAttachmentInfo.Buffer colorAttachments = VkRenderingAttachmentInfo.calloc(1, stack);
+        color.attachment(colorAttachments.get(0));
+        VkRenderingInfo target = VkRenderingInfo.calloc(stack).sType$Default().layerCount(1).pColorAttachments(colorAttachments)
+                .pDepthAttachment(depth.attachment(stack));
+        target.renderArea().extent().set(width, height);
 
         FrameGraphBuilder graph = new FrameGraphBuilder();
         ResourceHandle<VkRenderingInfo> mainTarget = graph.importExternal("main", target);
         FramePass clear = graph.addPass("clear");
         ResourceHandle<VkRenderingInfo> worldTarget = clear.readsAndWrites(mainTarget);
         clear.executes(clearTarget);
-        // Sky and main still share the legacy draw scope while their pipelines are Vulkan-native.
-        Runnable beginDraws = () -> {
-            vkCmdBeginRenderingKHR(commands, target);
-            VulkanGraphics.viewport(stack, commands, (width - viewWidth) / 2, (height - viewHeight) / 2, viewWidth, viewHeight);
-        };
-        boolean hasSky = upperSky != null || lowerSky != null || twilight != null || sun.visible || moon.visible || stars != null;
-        if (hasSky) {
+        if (upperSky != null || lowerSky != null || twilight != null || sun.visible || moon.visible || stars != null) {
             FramePass sky = graph.addPass("sky");
             worldTarget = sky.readsAndWrites(worldTarget);
-            sky.executes(() -> {
-                beginDraws.run();
-                drawSky(stack, commands);
-            });
+            sky.executes(() -> drawSky(stack, color, depth, view));
         }
         FramePass main = graph.addPass("main");
         main.readsAndWrites(worldTarget);
         main.executes(() -> {
-            if (!hasSky) beginDraws.run();
+            vkCmdBeginRenderingKHR(commands, target);
+            VulkanGraphics.viewport(stack, commands, view.x(), view.y(), viewWidth, viewHeight);
             drawMain(stack, commands, width, height, viewWidth, viewHeight);
+            vkCmdEndRenderingKHR(commands);
         });
         graph.execute(GraphicsResourceAllocator.UNPOOLED);
-        vkCmdEndRenderingKHR(commands);
     }
 
-    private void drawSky(MemoryStack stack, VkCommandBuffer commands) {
-        if (upperSky != null) skyPipeline.draw(stack, commands, upperSky);
-        if (twilight != null) skyPipeline.drawTwilight(stack, commands, twilight);
-        celestial.draw(stack, commands, sun);
-        celestial.draw(stack, commands, moon);
-        if (stars != null) skyPipeline.drawStars(stack, commands, quadIndices, stars);
-        if (lowerSky != null) skyPipeline.draw(stack, commands, lowerSky);
+    private void drawSky(MemoryStack stack, VulkanRenderTarget color, VulkanRenderTarget depth, RenderArea view) {
+        var encoder = renderDevice.createCommandEncoder();
+        var sky = RenderPassDescriptor.builder(() -> "Sky")
+                .withColorAttachment(color.view()).withDepthAttachment(depth.view()).withRenderArea(view).build();
+        var pass = (VulkanRenderPass) encoder.createRenderPass(sky);
+        try {
+            VkCommandBuffer commands = pass.commandBuffer();
+            VulkanGraphics.viewport(stack, commands, view.x(), view.y(), view.width(), view.height());
+            if (upperSky != null) skyPipeline.draw(pass, upperSky);
+            if (twilight != null) skyPipeline.drawTwilight(stack, commands, twilight);
+            celestial.draw(stack, commands, sun);
+            celestial.draw(stack, commands, moon);
+            if (stars != null) skyPipeline.drawStars(stack, commands, quadIndices, stars);
+            if (lowerSky != null) skyPipeline.draw(pass, lowerSky);
+        } finally {
+            encoder.submitRenderPass();
+        }
     }
 
     private void drawMain(MemoryStack stack, VkCommandBuffer commands, int width, int height, int viewWidth, int viewHeight) {

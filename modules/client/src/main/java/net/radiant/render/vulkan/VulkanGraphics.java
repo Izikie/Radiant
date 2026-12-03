@@ -3,7 +3,9 @@ package net.radiant.render.vulkan;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 
+import java.nio.ByteBuffer;
 import java.nio.LongBuffer;
+import java.util.function.Function;
 
 import static org.lwjgl.opengl.GL11.GL_VENDOR;
 import static org.lwjgl.opengl.GL11.glGetString;
@@ -130,6 +132,15 @@ final class VulkanGraphics {
     }
 
     private static long shader(MemoryStack stack, VkDevice device, String source, int kind, String name) {
+        return withSpirv(source, kind, name, spirv -> {
+            VkShaderModuleCreateInfo info = VkShaderModuleCreateInfo.calloc(stack).sType$Default().pCode(spirv);
+            LongBuffer handle = stack.mallocLong(1);
+            VulkanPresenter.check(vkCreateShaderModule(device, info, null, handle), "create module for " + name);
+            return handle.get(0);
+        });
+    }
+
+    static <T> T withSpirv(String source, int kind, String name, Function<ByteBuffer, T> use) {
         long compiler = shaderc_compiler_initialize();
         if (compiler == 0) {
             throw new IllegalStateException("Could not initialize shaderc");
@@ -143,11 +154,7 @@ final class VulkanGraphics {
                 if (shaderc_result_get_compilation_status(result) != shaderc_compilation_status_success) {
                     throw new IllegalStateException(shaderc_result_get_error_message(result));
                 }
-                VkShaderModuleCreateInfo info = VkShaderModuleCreateInfo.calloc(stack).sType$Default()
-                        .pCode(shaderc_result_get_bytes(result));
-                LongBuffer handle = stack.mallocLong(1);
-                VulkanPresenter.check(vkCreateShaderModule(device, info, null, handle), "create module for " + name);
-                return handle.get(0);
+                return use.apply(shaderc_result_get_bytes(result));
             } finally {
                 shaderc_result_release(result);
             }

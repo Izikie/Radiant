@@ -190,7 +190,10 @@ val renderPearlPlatformClasses = listOf(
     "${renderPearlVulkan}VulkanGpuTextureView",
     "${renderPearlVulkan}VulkanInstance",
     "${renderPearlVulkan}VulkanPhysicalDevice",
+    "${renderPearlVulkan}VulkanRenderPass",
+    "${renderPearlVulkan}VulkanRenderPipeline",
     "${renderPearlVulkan}VulkanTransientMemory",
+    "com/mojang/renderpearl/backend/util/TransientBlockAllocator",
     "com/mojang/renderpearl/frontend/FrontendGpuDevice",
 )
 
@@ -202,7 +205,11 @@ fun adaptRenderPearlClass(className: String, bytes: ByteArray): ByteArray {
     val writer = ClassWriter(reader, 0)
     reader.accept(object : ClassVisitor(ASM9, writer) {
         override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor {
-            return object : MethodVisitor(ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) {
+            // During the pass migration, native sky features share RenderPearl's active rendering scope.
+            val visibility = if (className == "${renderPearlVulkan}VulkanRenderPass" && name == "commandBuffer") {
+                (access and ACC_PRIVATE.inv()) or ACC_PUBLIC
+            } else access
+            return object : MethodVisitor(ASM9, super.visitMethod(visibility, name, descriptor, signature, exceptions)) {
                 override fun visitMethodInsn(opcode: Int, owner: String, method: String, type: String, isInterface: Boolean) {
                     fun hostCall(methodName: String, descriptor: String = type) =
                         super.visitMethodInsn(INVOKESTATIC, platform, methodName, descriptor, false)
@@ -213,8 +220,18 @@ fun adaptRenderPearlClass(className: String, bytes: ByteArray): ByteArray {
                         "com/mojang/blaze3d/platform/NativeLibrariesBootstrap.isVulkanLoaderAvailable" -> hostCall("isVulkanAvailable")
                         "${renderPearlVulkan}VulkanFeatureSets.optionalFeatureSets" -> hostCall("optionalFeatureSets")
                         "${renderPearlVulkan}VulkanDebug.chainCreateInfo" -> hostCall("chainCreateInfo", "(L$owner;" + type.substring(1))
-                        "${renderPearlVulkan}VulkanConst.toVk" -> hostCall(if (className.endsWith("View")) "viewFormat" else "imageFormat")
+                        "${renderPearlVulkan}VulkanConst.toVk" -> when (className) {
+                            "${renderPearlVulkan}VulkanGpuTexture" -> hostCall("imageFormat")
+                            "${renderPearlVulkan}VulkanGpuTextureView" -> hostCall("viewFormat")
+                            else -> super.visitMethodInsn(opcode, owner, method, type, isInterface)
+                        }
                         "org/lwjgl/vulkan/VkImageCreateInfo.flags" -> hostCall("imageFlags", "(L$owner;" + type.substring(1))
+                        "org/lwjgl/vulkan/VkPipelineRenderingCreateInfoKHR.pColorAttachmentFormats" ->
+                            hostCall("pipelineColorFormats", "(L$owner;" + type.substring(1))
+                        "org/lwjgl/vulkan/VkPipelineRenderingCreateInfoKHR.depthAttachmentFormat" ->
+                            hostCall("pipelineDepthFormat", "(L$owner;" + type.substring(1))
+                        "org/lwjgl/vulkan/VkPipelineViewportStateCreateInfo.viewportCount" ->
+                            hostCall("pipelineViewportCount", "(L$owner;" + type.substring(1))
                         "net/minecraft/util/Util.isAppleSiliconMac" -> hostCall("isAppleSiliconMac")
                         "net/minecraft/util/Util.getPlatform" -> super.visitMethodInsn(INVOKESTATIC, "org/lwjgl/system/Platform", "get", "()Lorg/lwjgl/system/Platform;", false)
                         "net/minecraft/SharedConstants.getCurrentVersion" -> hostCall("applicationVersion", "()I")

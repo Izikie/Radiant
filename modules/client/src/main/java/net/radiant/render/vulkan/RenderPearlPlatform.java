@@ -5,6 +5,7 @@ import com.mojang.renderpearl.api.device.BackendCreationException;
 import com.mojang.renderpearl.api.device.GpuDebugOptions;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.backend.api.GpuDeviceBackend;
+import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
 import com.mojang.renderpearl.backend.vulkan.*;
 import com.mojang.renderpearl.backend.vulkan.init.FeatureSet;
 import com.mojang.renderpearl.backend.vulkan.init.VulkanFeature;
@@ -15,6 +16,7 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 
 import java.lang.invoke.MethodHandles;
+import java.nio.IntBuffer;
 import java.util.Set;
 
 import static org.lwjgl.glfw.GLFWVulkan.glfwGetRequiredInstanceExtensions;
@@ -28,6 +30,7 @@ import static org.lwjgl.vulkan.VK10.*;
 public final class RenderPearlPlatform {
     private static final ScopedValue<Boolean> VALIDATION = ScopedValue.newInstance();
     private static final ScopedValue<AttachmentFormats> ATTACHMENT_FORMATS = ScopedValue.newInstance();
+    private static final ScopedValue<PipelineAttachments> PIPELINE_ATTACHMENTS = ScopedValue.newInstance();
 
     private RenderPearlPlatform() {
     }
@@ -137,5 +140,34 @@ public final class RenderPearlPlatform {
     }
 
     private record AttachmentFormats(int image, int view) {
+    }
+
+    static BackendRenderPipeline compilePipeline(VulkanDevice device, BackendRenderPipeline.CreateInfo pipeline,
+                                                 int colorFormat, int depthFormat) {
+        var attachments = new PipelineAttachments(colorFormat, depthFormat, device.vkDevice().getCapabilities().VK_EXT_depth_clip_control);
+        return ScopedValue.where(PIPELINE_ATTACHMENTS, attachments).call(() -> device.compilePipeline(pipeline).finishCompile());
+    }
+
+    public static VkPipelineRenderingCreateInfoKHR pipelineColorFormats(VkPipelineRenderingCreateInfoKHR info, IntBuffer formats) {
+        if (PIPELINE_ATTACHMENTS.isBound()) {
+            formats.put(0, PIPELINE_ATTACHMENTS.get().color());
+        }
+        return info.pColorAttachmentFormats(formats);
+    }
+
+    public static VkPipelineRenderingCreateInfoKHR pipelineDepthFormat(VkPipelineRenderingCreateInfoKHR info, int format) {
+        return info.depthAttachmentFormat(PIPELINE_ATTACHMENTS.isBound() && format != VK_FORMAT_UNDEFINED
+                ? PIPELINE_ATTACHMENTS.get().depth() : format);
+    }
+
+    public static VkPipelineViewportStateCreateInfo pipelineViewportCount(VkPipelineViewportStateCreateInfo info, int count) {
+        if (PIPELINE_ATTACHMENTS.isBound() && PIPELINE_ATTACHMENTS.get().negativeOneToOne()) {
+            info.pNext(VkPipelineViewportDepthClipControlCreateInfoEXT.calloc(MemoryStack.stackGet()).sType$Default()
+                    .negativeOneToOne(true).address());
+        }
+        return info.viewportCount(count);
+    }
+
+    private record PipelineAttachments(int color, int depth, boolean negativeOneToOne) {
     }
 }

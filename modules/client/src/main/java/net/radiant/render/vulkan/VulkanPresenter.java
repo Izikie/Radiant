@@ -90,7 +90,7 @@ public final class VulkanPresenter implements AutoCloseable {
                 throw new IllegalStateException("RenderPearl's graphics queue cannot present to the GLFW surface");
             }
             createFrameResources(stack, queueFamily);
-            scene.initialize(physicalDevice, device, queue, commands);
+            scene.initialize(backend, commands);
         }
     }
 
@@ -298,15 +298,10 @@ public final class VulkanPresenter implements AutoCloseable {
         VkCommandBuffer world = encoder.allocateAndBeginTransientCommandBuffer();
         scene.recordUploads(stack, world);
         scene.recordOffscreen(stack, world, imageWidth, imageHeight);
-        VkRenderingAttachmentInfo.Buffer colorAttachments = VkRenderingAttachmentInfo.calloc(1, stack);
-        colorTarget.attachment(colorAttachments.get(0));
-        VkRenderingInfo pass = VkRenderingInfo.calloc(stack).sType$Default().layerCount(1).pColorAttachments(colorAttachments)
-                .pDepthAttachment(depth.attachment(stack));
-        pass.renderArea().extent().set(imageWidth, imageHeight);
         // A transfer clear addresses the image format, while the draw scope addresses its UNORM view.
         Vector4f color = srgbSurface ? new Vector4f(linearize(red), linearize(green), linearize(blue), 1)
                 : new Vector4f(red, green, blue, 1);
-        scene.recordMainTarget(stack, world, pass, () -> renderPearl.createCommandEncoder()
+        scene.recordMainTarget(stack, world, colorTarget, depth, () -> renderPearl.createCommandEncoder()
                 .clearColorAndDepthTextures(colorTarget.texture(), color, depth.texture(), 1.0));
         check(vkEndCommandBuffer(world), "end comparison draw commands");
         encoder.execute(world);
