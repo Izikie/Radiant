@@ -1,5 +1,17 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.pipeline.*;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
+import com.mojang.renderpearl.backend.api.BackendRenderPipeline.CreateInfo;
+import com.mojang.renderpearl.backend.api.RenderPassBackend;
+import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
+import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
+import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.TextureCompass;
 import org.joml.Matrix4f;
@@ -22,6 +34,8 @@ import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL12.GL_RESCALE_NORMAL;
 import static org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE;
 import static org.lwjgl.opengl.GL13.glActiveTexture;
+import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_fragment_shader;
+import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_vertex_shader;
 import static org.lwjgl.vulkan.EXTLineRasterization.VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT;
 import static org.lwjgl.vulkan.VK10.*;
 
@@ -30,6 +44,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int WORDS_PER_VERTEX = 7;
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
+    private static final int UNIFORM_BYTES = Math.ceilDiv(CONSTANTS, 16) * 16;
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT }
@@ -46,6 +61,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
         private final List<Submit> models = new ArrayList<>();
         private int bytes;
         private int colorOffset;
+        private final boolean solidFeatures;
+
+        private Batch(boolean solidFeatures) {
+            this.solidFeatures = solidFeatures;
+        }
 
         int vertexCount() {
             return bytes / (WORDS_PER_VERTEX * Integer.BYTES);
@@ -62,10 +82,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     static final class Submissions {
-        final Batch drops = new Batch();
-        final Batch litParticles = new Batch();
-        final Batch firstPersonItems = new Batch();
-        final Batch screenEffects = new Batch();
+        final Batch drops = new Batch(true);
+        final Batch litParticles = new Batch(false);
+        final Batch firstPersonItems = new Batch(false);
+        final Batch screenEffects = new Batch(false);
         private VulkanTextureBindings.Image glintTexture;
         private int glintId = -1;
         private final Map<Integer, VulkanTextureBindings.Image> textureImages = new HashMap<>();
@@ -518,7 +538,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
         return glGetInteger(GL_CULL_FACE_MODE) == GL_FRONT ? VK_CULL_MODE_FRONT_BIT : VK_CULL_MODE_BACK_BIT;
     }
 
+    private final VulkanDevice renderDevice;
     private final VkDevice device;
+    private final BackendRenderPipeline solidItemPipeline, solidGlintPipeline;
     private final long layout, pipeline, glintPipeline, specialPipeline, specialUnculledPipeline, shadowPipeline, firePipeline, texturedOpaquePipeline, footprintPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline, dragonRaysPipeline, dragonBeamPipeline;
     private final long fishingLinePipeline;
@@ -547,11 +569,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long[] livingColorEqualPipelines = new long[3];
     private final VulkanTextureBindings textures;
     private final Map<VulkanTextureBindings.Image, VulkanTextureBindings> modelTextures = new IdentityHashMap<>();
-    private VulkanBuffer vertices;
-    private int capacity;
+    private VulkanGpuBuffer vertices;
+    private GpuBufferSlice.MappedView mappedVertices;
+    private VulkanTexture glintTexture;
+    private VulkanTextureBindings.Image glintImage;
 
-    ItemFeatureRenderer(VkDevice device, int colorFormat, int depthFormat, long frameLayout) {
-        this.device = device;
+    ItemFeatureRenderer(VulkanDevice renderDevice, int colorFormat, int depthFormat, long frameLayout) {
+        this.renderDevice = renderDevice;
+        device = renderDevice.vkDevice();
         textures = new VulkanTextureBindings(device, 1);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             textures.initialize(stack);
@@ -575,7 +600,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             var inputs = VkPipelineVertexInputStateCreateInfo.calloc(stack).sType$Default()
                     .pVertexBindingDescriptions(stream).pVertexAttributeDescriptions(attrs);
             String header = VulkanFogState.shaderHeader(device, "vec2 lightUv; int mipmapped;\n");
-            String vertex = header + """
+            String itemVertex = """
                     layout(location=0) in vec3 position;
                     layout(location=1) in vec4 vertexColor;
                     layout(location=2) in vec2 texCoord;
@@ -599,6 +624,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         gl_Position = clip;
                     }
                     """;
+            String vertex = header + itemVertex;
             String fragment = VulkanFogState.FRAGMENT_FOG + VulkanTerrainPipeline.FRAME_UNIFORMS
                     + VulkanTerrainPipeline.ATLAS_MIP_LOD + """
                     layout(set=0,binding=2) uniform sampler2D lightmap;
@@ -620,7 +646,22 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         color.rgb = applyFog(color.rgb, eyeZ);
                     }
                     """;
-            String atlasFragment = header + "layout(set=0,binding=0) uniform sampler2D itemTexture;\n" + fragment;
+            String itemFragment = "layout(set=0,binding=0) uniform sampler2D itemTexture;\n" + fragment;
+            String atlasFragment = header + itemFragment;
+            String solidHeader = header.replace("layout(push_constant)", "layout(std140, set=0, binding=3)");
+            try (var solidVertex = VulkanGraphics.spirvModule(solidHeader + itemVertex,
+                         ShaderType.VERTEX, shaderc_glsl_vertex_shader, "item.vert");
+                 var solidFragment = VulkanGraphics.spirvModule(solidHeader + itemFragment,
+                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "item.frag")) {
+                var shaders = List.of(new CreateInfo.Shader("Item vertex", "main", solidVertex),
+                        new CreateInfo.Shader("Item fragment", "main", solidFragment));
+                solidItemPipeline = compileSolidPipeline("Solid item", shaders, CompareOp.LESS_THAN_OR_EQUAL, true,
+                        new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO),
+                        colorFormat, depthFormat);
+                solidGlintPipeline = compileSolidPipeline("Solid item glint", shaders, CompareOp.EQUAL, false,
+                        new BlendFunction(BlendFactor.SRC_COLOR, BlendFactor.ONE, BlendFactor.SRC_ALPHA, BlendFactor.ONE),
+                        colorFormat, depthFormat);
+            }
             String movingBlockVertex = header + VulkanParticleVertices.SHADER.replace("flat out vec4 tint", "out vec4 tint");
             String movingBlockFragment = header + VulkanFogState.FRAGMENT_FOG + VulkanTerrainPipeline.FRAME_UNIFORMS
                     + VulkanTerrainPipeline.ATLAS_MIP_LOD + """
@@ -831,6 +872,26 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
+    private BackendRenderPipeline compileSolidPipeline(String name, List<CreateInfo.Shader> shaders, CompareOp depthTest,
+                                                       boolean depthWrite, BlendFunction blend, int colorFormat, int depthFormat) {
+        var state = new CreateInfo(name, shaders,
+                List.of(new CreateInfo.VertexBuffer(0, WORDS_PER_VERTEX * Integer.BYTES, 0),
+                        new CreateInfo.VertexBuffer(1, MODEL_COLOR_BYTES, 1)),
+                List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RGB32_FLOAT),
+                        new CreateInfo.AttribBinding(0, 1, 12, GpuFormat.RGBA8_UNORM),
+                        new CreateInfo.AttribBinding(0, 2, 16, GpuFormat.RG32_FLOAT),
+                        new CreateInfo.AttribBinding(0, 3, 24, GpuFormat.R32_FLOAT),
+                        new CreateInfo.AttribBinding(1, 4, 0, GpuFormat.RGBA32_FLOAT),
+                        new CreateInfo.AttribBinding(1, 5, 16, GpuFormat.RGBA32_FLOAT)),
+                List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER),
+                        new BindGroupLayout.UniformDescription("TerrainUniform", UniformType.UNIFORM_BUFFER),
+                        new BindGroupLayout.UniformDescription("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER),
+                        new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER)),
+                0, new DepthStencilState(depthTest, depthWrite), PolygonMode.FILL, false,
+                List.of(new ColorTargetState(blend)), PrimitiveTopology.QUADS);
+        return RenderPearlPlatform.compilePipeline(renderDevice, state, colorFormat, depthFormat);
+    }
+
     private static void transformTextureUv(int[] vertices) {
         transformTextureUv(vertices, false, false);
     }
@@ -939,7 +1000,16 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     void prepare(VkPhysicalDevice gpu, VkQueue queue, VkCommandBuffer commands, Submissions submissions) {
         if (submissions.isEmpty() && modelTextures.isEmpty()) return;
-        if (submissions.glintTexture != null) textures.prepare(gpu, queue, commands, 0, submissions.glintTexture);
+        var image = submissions.glintTexture;
+        if (image != null && glintImage != image) {
+            var replacement = VulkanTexture.createSampled(renderDevice, "Item glint", image.width(), image.height(),
+                    new ByteBuffer[]{image.pixels().duplicate()}, image.filter() == VK_FILTER_LINEAR ? FilterMode.LINEAR : FilterMode.NEAREST,
+                    addressMode(image.wrapU()), addressMode(image.wrapV()));
+            textures.setTexture(0, replacement);
+            if (glintTexture != null) glintTexture.close();
+            glintTexture = replacement;
+            glintImage = image;
+        }
         // Keep textures referenced by an already submitted draw until that frame finishes.
         var images = Collections.newSetFromMap(new IdentityHashMap<VulkanTextureBindings.Image, Boolean>());
         images.addAll(submissions.textureImages.values());
@@ -961,14 +1031,18 @@ final class ItemFeatureRenderer implements AutoCloseable {
         // Store one tint and overlay pair per draw after the shared geometry stream.
         int bytes = geometryBytes + models * MODEL_COLOR_BYTES;
         if (bytes == 0) return;
-        if (capacity < bytes) {
-            var replacement = VulkanBuffer.mapped(gpu, device, bytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-            if (vertices != null) vertices.close();
+        if (vertices == null || vertices.size() < bytes) {
+            var replacement = renderDevice.createBuffer(() -> "Item feature vertices",
+                    GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE, bytes);
+            if (vertices != null) {
+                mappedVertices.close();
+                vertices.close();
+            }
             vertices = replacement;
-            capacity = bytes;
+            mappedVertices = vertices.map(false, true);
         }
-        var target = vertices.data().asIntBuffer();
-        ByteBuffer colors = vertices.data();
+        ByteBuffer colors = mappedVertices.data();
+        var target = colors.asIntBuffer();
         int colorOffset = geometryBytes;
         for (Batch batch : batches) {
             batch.colorOffset = colorOffset;
@@ -989,13 +1063,32 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
-    void draw(MemoryStack stack, VkCommandBuffer commands, VulkanTerrainPipeline terrain, long indices, Batch batch, int firstVertex) {
-        terrain.bindFrame(stack, commands, layout);
-        vkCmdBindIndexBuffer(commands, indices, 0, VK_INDEX_TYPE_UINT32);
-        vkCmdBindVertexBuffers(commands, 0, stack.longs(vertices.handle(), vertices.handle()), stack.longs(0, batch.colorOffset));
+    private static AddressMode addressMode(int wrap) {
+        return wrap == VK_SAMPLER_ADDRESS_MODE_REPEAT ? AddressMode.REPEAT : AddressMode.CLAMP_TO_EDGE;
+    }
+
+    void draw(MemoryStack stack, VulkanRenderPass pass, VulkanTerrainPipeline terrain, VulkanGpuBuffer indices,
+              VulkanTexture atlas, VulkanTexture lightmap, Batch batch, int firstVertex) {
+        VkCommandBuffer commands = pass.commandBuffer();
         ByteBuffer parameters = stack.malloc(CONSTANTS - VulkanFogState.BYTES);
+        boolean nativeBindings = false;
         int instance = 0;
         for (Submit model : batch.models) {
+            if (batch.solidFeatures && (model.material == Material.ATLAS || model.material == Material.GLINT)) {
+                drawSolidItem(pass, terrain, indices, atlas, lightmap, batch, model, firstVertex, instance++);
+                firstVertex += model.quads.length / WORDS_PER_VERTEX;
+                nativeBindings = false;
+                continue;
+            }
+            if (!nativeBindings) {
+                try (MemoryStack bindingStack = MemoryStack.stackPush()) {
+                    terrain.bindFrame(bindingStack, commands, layout);
+                    vkCmdBindIndexBuffer(commands, indices.vkBuffer(), 0, VK_INDEX_TYPE_UINT32);
+                    vkCmdBindVertexBuffers(commands, 0, bindingStack.longs(vertices.vkBuffer(), vertices.vkBuffer()),
+                            bindingStack.longs(0, batch.colorOffset));
+                }
+                nativeBindings = true;
+            }
             long modelPipeline = switch (model.material) {
                 case ATLAS -> pipeline;
                 case GLINT -> glintPipeline;
@@ -1049,8 +1142,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, modelPipeline);
                 vkCmdPushConstants(commands, layout, STAGES, 0, model.pose.constants(modelStack));
             }
-            parameters.putFloat(0, model.blockLight).putFloat(Float.BYTES, model.skyLight);
-            parameters.putInt(2 * Float.BYTES, model.mipmapped ? 1 : 0);
+            writeItemParameters(parameters, 0, model);
             vkCmdPushConstants(commands, layout, STAGES, VulkanFogState.BYTES, parameters);
             if (model.material == Material.DRAGON_RAYS || model.material == Material.DRAGON_BEAM || model.material == Material.FISHING_LINE) {
                 int vertexCount = model.quads.length / WORDS_PER_VERTEX;
@@ -1068,9 +1160,47 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
+    private void drawSolidItem(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
+                               VulkanTexture atlas, VulkanTexture lightmap, Batch batch, Submit model,
+                               int firstVertex, int instance) {
+        boolean glint = model.material == Material.GLINT;
+        pass.setPipeline(glint ? solidGlintPipeline : solidItemPipeline);
+        pass.setUniform(0, (glint ? glintTexture : atlas).renderPearlBinding());
+        pass.setUniform(1, terrain.frameUniforms());
+        pass.setUniform(2, lightmap.renderPearlBinding());
+        pass.setIndexBuffer(indices, IndexType.INT);
+        pass.setVertexBuffer(0, vertices.slice());
+        pass.setVertexBuffer(1, vertices.slice(batch.colorOffset, (long) batch.models.size() * MODEL_COLOR_BYTES));
+
+        int alignment = renderDevice.getDeviceInfo().limits().minUniformOffsetAlignment();
+        try (var uniform = renderDevice.createCommandEncoder().transientMemory()
+                .allocateGpuMapped(UNIFORM_BYTES, alignment, GpuBuffer.USAGE_UNIFORM);
+             MemoryStack stack = MemoryStack.stackPush()) {
+            ByteBuffer data = uniform.data();
+            data.put(0, model.pose.constants(stack), 0, VulkanFogState.BYTES);
+            writeItemParameters(data, VulkanFogState.BYTES, model);
+            pass.setUniform(3, uniform.slice());
+            int quads = model.quads.length / (4 * WORDS_PER_VERTEX);
+            for (int first = 0; first < quads; first += VulkanQuadIndices.CAPACITY) {
+                int count = Math.min(quads - first, VulkanQuadIndices.CAPACITY);
+                pass.drawIndexed(count * 6, 1, 0, firstVertex + first * 4, instance);
+            }
+        }
+    }
+
+    private static void writeItemParameters(ByteBuffer data, int offset, Submit model) {
+        data.putFloat(offset, model.blockLight).putFloat(offset + Float.BYTES, model.skyLight);
+        data.putInt(offset + 2 * Float.BYTES, model.mipmapped ? 1 : 0);
+    }
+
     @Override
     public void close() {
-        if (vertices != null) vertices.close();
+        if (vertices != null) {
+            mappedVertices.close();
+            vertices.close();
+        }
+        solidItemPipeline.close();
+        solidGlintPipeline.close();
         vkDestroyPipeline(device, texturedOpaquePipeline, null);
         vkDestroyPipeline(device, firePipeline, null);
         vkDestroyPipeline(device, armorGlintPipeline, null);
@@ -1114,6 +1244,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipelineLayout(device, layout, null);
         textures.close();
+        if (glintTexture != null) glintTexture.close();
         modelTextures.values().forEach(VulkanTextureBindings::close);
     }
 }

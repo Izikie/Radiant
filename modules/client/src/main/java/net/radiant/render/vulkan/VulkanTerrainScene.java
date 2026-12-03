@@ -293,10 +293,10 @@ final class VulkanTerrainScene implements VulkanScene {
             vkCmdClearAttachments(commands, clear, area);
             int firstPersonVertex = items.drops.vertexCount() + items.litParticles.vertexCount();
             if (!items.firstPersonItems.isEmpty()) {
-                itemRenderer.draw(stack, commands, pipeline, indices, items.firstPersonItems, firstPersonVertex);
+                itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.firstPersonItems, firstPersonVertex);
             }
             if (!items.screenEffects.isEmpty()) {
-                itemRenderer.draw(stack, commands, pipeline, indices, items.screenEffects,
+                itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.screenEffects,
                         firstPersonVertex + items.firstPersonItems.vertexCount());
             }
         }
@@ -308,11 +308,13 @@ final class VulkanTerrainScene implements VulkanScene {
         if (terrain && !frame.opaque.isEmpty()) {
             drawCalls = pipeline.drawOpaque(pass, quadIndices, frame.opaque, atlas, lightmap);
         }
-        if (!items.drops.isEmpty() && atlas != null) itemRenderer.draw(stack, commands, pipeline, indices, items.drops, 0);
+        if (!items.drops.isEmpty() && atlas != null) {
+            itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.drops, 0);
+        }
         if (outline.bounds != null) outlinePipeline.draw(stack, commands, outline, viewWidth, viewHeight);
         if (damage.vertices != null && atlas != null) damagePipeline.draw(stack, commands, indices, damage);
         if (!items.litParticles.isEmpty() && atlas != null) {
-            itemRenderer.draw(stack, commands, pipeline, indices, items.litParticles, items.drops.vertexCount());
+            itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.litParticles, items.drops.vertexCount());
         }
         if (!particles.isEmpty()) particlePipeline.draw(stack, commands, pipeline, indices, particles);
         if (!weather.batches.isEmpty()) weatherPipeline.draw(stack, commands, indices, weather);

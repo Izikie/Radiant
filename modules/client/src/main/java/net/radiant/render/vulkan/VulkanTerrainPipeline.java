@@ -226,6 +226,10 @@ final class VulkanTerrainPipeline implements AutoCloseable {
         return descriptorLayout;
     }
 
+    GpuBufferSlice frameUniforms() {
+        return frameUniforms.slice();
+    }
+
     void bindFrame(MemoryStack stack, VkCommandBuffer commands, long pipelineLayout) {
         vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, stack.longs(descriptorSet), null);
     }
@@ -244,7 +248,7 @@ final class VulkanTerrainPipeline implements AutoCloseable {
                           List<VulkanTerrainScene.Draw> draws, VulkanTexture atlas, VulkanTexture lightmap) {
         pass.setPipeline(pipeline);
         pass.setUniform(0, atlas.renderPearlBinding());
-        pass.setUniform(1, frameUniforms.slice());
+        pass.setUniform(1, frameUniforms());
         pass.setUniform(2, lightmap.renderPearlBinding());
         pass.setIndexBuffer(indices, IndexType.INT);
 

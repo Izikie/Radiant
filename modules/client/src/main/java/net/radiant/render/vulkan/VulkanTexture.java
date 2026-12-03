@@ -35,6 +35,11 @@ final class VulkanTexture implements AutoCloseable {
 
     static VulkanTexture createTerrainTexture(VulkanDevice device, String name, int width, int height,
                                               ByteBuffer[] levels, FilterMode filter) {
+        return createSampled(device, name, width, height, levels, filter, AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE);
+    }
+
+    static VulkanTexture createSampled(VulkanDevice device, String name, int width, int height, ByteBuffer[] levels,
+                                       FilterMode filter, AddressMode wrapU, AddressMode wrapV) {
         VulkanTexture texture = new VulkanTexture(device.vkDevice());
         try {
             texture.mipLevels = levels.length;
@@ -43,7 +48,7 @@ final class VulkanTexture implements AutoCloseable {
                     width, height, 1, levels.length);
             texture.renderPearlView = (VulkanGpuTextureView) device.createTextureView(texture.renderPearlImage, 0, levels.length);
             texture.renderPearlSampler = (VulkanGpuSampler) device.createSampler(
-                    AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, filter, filter, 1, OptionalDouble.of(levels.length - 1));
+                    wrapU, wrapV, filter, filter, 1, OptionalDouble.of(levels.length - 1));
             texture.image = texture.renderPearlImage.vkImage();
             texture.view = texture.renderPearlView.vkImageView();
             texture.sampler = texture.renderPearlSampler.vkSampler();
