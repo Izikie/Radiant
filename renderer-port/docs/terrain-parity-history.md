@@ -1,5 +1,6 @@
 # Terrain parity measurements
 
+- <a id="renderpearl-opaque-terrain"></a>[RenderPearl opaque terrain](history/renderpearl-opaque-terrain.md) · `9c5ad9ca` (119 exact populated frames across all four configurations)
 - <a id="renderpearl-main-world-pass"></a>[RenderPearl main world pass](history/renderpearl-main-world-pass.md) · `2e78531c` (116 exact populated frames across all four configurations)
 - <a id="renderpearl-main-target-clear"></a>[RenderPearl main target clear](history/renderpearl-main-target-clear.md) · `69491d5e` (117 exact populated frames across all four configurations)
 - <a id="renderpearl-offscreen-target"></a>[RenderPearl offscreen Vulkan target](history/renderpearl-offscreen-target.md) · `f5d45bb5` (96 exact offscreen color and depth samples each, 122 exact production comparison frames)
