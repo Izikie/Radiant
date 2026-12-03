@@ -8,3 +8,26 @@ Omitting the Vulkan upper plane produced 3,764,548 differing pixels (`run-dbjb3o
 
 With VBOs and render regions on, the transition fixture installed the 64-pixel stone-brick texture, hid the preview at the menu with zero retained sections, and reopened the same save in a distinct client world. All 40 populated samples matched, with zero differing pixels and zero Vulkan validation errors (`run-92qukdhr`). Twilight gradients, celestial bodies and clouds remain outside this comparison.
 
+## RenderPearl sky pass
+
+Minecraft 26.3's `LevelRenderer` schedules `SkyRenderer` after the main target clear.
+`SkyRenderer` opens a RenderPearl pass that loads the color and depth attachments. Its
+`SKY` pipeline draws the upper disc, then the celestial features, then the dark disc.
+The sky shaders read the position buffer, projection, dynamic transforms and sky fog.
+
+At `2ba62e70`, Radiant opens the sky pass through RenderPearl and uses one RenderPearl
+Vulkan pipeline for both background planes. It binds a small vertex buffer with the
+original tile triangles and a uniform buffer with the captured OpenGL transform, eye-Z,
+color and fog. This preserves the legacy triangle diagonals and fog interpolation.
+The pipeline uses Radiant's attachment formats, clip volume and non-writing depth test.
+Radiant compiles the sky GLSL through its existing shaderc path and passes the resulting
+SPIR-V to RenderPearl's Vulkan pipeline builder.
+
+Twilight, sun, moon and stars issue their existing Vulkan commands on the active sky
+pass command buffer between the two background draws. Terrain loads the attachments
+in the following main pass. OpenGL continues to present the main window.
+
+Production `check.py` at `2ba62e70` passed 132/132 populated frames in `run-i13n8aer`
+across display lists and VBOs with render regions on and off. It reported zero differing
+pixels, zero maximum RGB channel error and zero Vulkan validation errors.
+
