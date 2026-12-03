@@ -18,14 +18,17 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Continue the core pipeline integration with RenderPearl's Vulkan device
-  and command encoder. Trace `VulkanBackend.createDevice` and `VulkanCommandEncoder` in
-  `26.3.jar`, then bring up an offscreen target with the needed runtime libraries and modern
-  Minecraft types. Keep dual rendering and verify each change in all four terrain configurations.
-- **Last verified renderer commit.** At `0918b45a`, Blaze3D scheduled the comparison
-  window's clear, sky and main passes. Production `check.py` passed 106/106 populated
-  frames across all four OpenGL terrain configurations with zero Vulkan validation errors.
-- **Remaining gap.** RenderPearl device, command and pipeline integration is pending.
+- **Next step.** Integrate RenderPearl's device and command encoder into the Vulkan
+  comparison window, starting with the main target clear. Trace `VulkanGpuSurface` in
+  `26.3.jar` for acquire, blit and present synchronization. Keep the main window on
+  OpenGL and verify all four terrain configurations.
+- **Last verified renderer commit.** At `f5d45bb5`, the separate RenderPearl probe
+  passed 96/96 offscreen color and depth samples each. Production `check.py` passed
+  122/122 populated frames across all four OpenGL terrain configurations. Both runs
+  reported zero Vulkan validation errors.
+- **Remaining gap.** The comparison window still uses Radiant's Vulkan device,
+  submission and pipelines. RenderPearl target and encoder verification covers the
+  separate probe. In-game device, command and pipeline integration is pending.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
   pending. Other entity and block-entity draws, remaining frame composition, and an
