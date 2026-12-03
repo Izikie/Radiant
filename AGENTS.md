@@ -18,17 +18,17 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Integrate RenderPearl's device and command encoder into the Vulkan
-  comparison window, starting with the main target clear. Trace `VulkanGpuSurface` in
-  `26.3.jar` for acquire, blit and present synchronization. Keep the main window on
-  OpenGL and verify all four terrain configurations.
-- **Last verified renderer commit.** At `f5d45bb5`, the separate RenderPearl probe
-  passed 96/96 offscreen color and depth samples each. Production `check.py` passed
-  122/122 populated frames across all four OpenGL terrain configurations. Both runs
-  reported zero Vulkan validation errors.
-- **Remaining gap.** The comparison window still uses Radiant's Vulkan device,
-  submission and pipelines. RenderPearl target and encoder verification covers the
-  separate probe. In-game device, command and pipeline integration is pending.
+- **Next step.** Port the comparison window's sky background draw to a RenderPearl
+  render pass and pipeline. Trace `SkyRenderer` in `26.3.jar` for pass, pipeline and
+  shader inputs. Load the cleared main target, keep the main window on OpenGL and
+  verify all four terrain configurations.
+- **Last verified renderer commit.** At `69491d5e`, RenderPearl created the comparison
+  device, cleared the main target and submitted the world and presentation commands.
+  Production `check.py` passed 117/117 populated frames across all four OpenGL terrain
+  configurations with zero differing pixels and zero Vulkan validation errors.
+- **Remaining gap.** Sky and main still record Radiant's Vulkan draw commands and
+  use Radiant's pipelines. GLFW surface presentation retains the vertical blit and
+  capture. RenderPearl render-pass and pipeline integration is pending.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
   pending. Other entity and block-entity draws, remaining frame composition, and an
