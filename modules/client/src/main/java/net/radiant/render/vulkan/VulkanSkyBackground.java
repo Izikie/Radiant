@@ -129,21 +129,22 @@ final class VulkanSkyBackground implements AutoCloseable {
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int[] CELL_CORNERS = {0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1};
     private static final int UNIFORM_BYTES = 128;
+    private static final int TRANSFORM_BYTES = 16 * Float.BYTES;
     private final VulkanDevice renderDevice;
     private final VkDevice device;
     private BackendRenderPipeline pipeline;
+    private BackendRenderPipeline twilightPipeline;
     private GpuBuffer corners;
-    private long layout, twilightPipeline, starPipeline;
+    private long layout, starPipeline;
     private VulkanBuffer starVertices;
     private byte[] uploadedStars;
-    private VulkanBuffer twilightVertices;
 
     VulkanSkyBackground(VulkanDevice renderDevice) {
         this.renderDevice = renderDevice;
         this.device = renderDevice.vkDevice();
     }
 
-    void initialize(VkPhysicalDevice gpu, int format, int depthFormat) {
+    void initialize(int format, int depthFormat) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkPushConstantRange.Buffer range = VkPushConstantRange.calloc(1, stack);
             range.get(0).stageFlags(STAGES).size(128);
@@ -168,36 +169,13 @@ final class VulkanSkyBackground implements AutoCloseable {
                         PolygonMode.FILL, true, List.of(ColorTargetState.DEFAULT), PrimitiveTopology.TRIANGLES);
                 pipeline = RenderPearlPlatform.compilePipeline(renderDevice, state, format, depthFormat);
             }
-            twilightVertices = VulkanBuffer.mapped(gpu, device, FAN_VERTICES * POSITION_COLOR_STRIDE, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+            twilightPipeline = compileTwilightPipeline(header, format, depthFormat);
             var binding = VkVertexInputBindingDescription.calloc(1, stack);
-            binding.get(0).stride(POSITION_COLOR_STRIDE);
-            var attributes = VkVertexInputAttributeDescription.calloc(2, stack);
+            binding.get(0).stride(3 * Float.BYTES);
+            var attributes = VkVertexInputAttributeDescription.calloc(1, stack);
             attributes.get(0).location(0).format(VK_FORMAT_R32G32B32_SFLOAT);
-            attributes.get(1).location(1).format(VK_FORMAT_R8G8B8A8_UNORM).offset(12);
             var inputs = VkPipelineVertexInputStateCreateInfo.calloc(stack).sType$Default()
                     .pVertexBindingDescriptions(binding).pVertexAttributeDescriptions(attributes);
-            twilightPipeline = VulkanGraphics.pipeline(stack, device, layout, format, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN, VulkanGraphics.Blend.TRANSLUCENT, false, inputs, header + """
-                    layout(push_constant) uniform Sky { mat4 transform; } sky;
-                    layout(location=0) in vec3 position;
-                    layout(location=1) in vec4 vertexColor;
-                    layout(location=0) out vec4 color;
-                    void main() {
-                        vec4 clip = sky.transform * vec4(position, 1);
-                        #if !OPENGL_CLIP_DEPTH
-                        clip.z = (clip.z + clip.w) * 0.5;
-                        #endif
-                        gl_Position = clip;
-                        color = vertexColor;
-                    }
-                    """, header + """
-                    layout(location=0) in vec4 color;
-                    layout(location=0) out vec4 result;
-                    void main() { result = color; }
-                    """);
-            binding.get(0).stride(3 * Float.BYTES);
-            attributes.limit(1);
-            inputs.pVertexAttributeDescriptions(attributes);
             starPipeline = VulkanGraphics.pipeline(stack, device, layout, format, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ADDITIVE, false, inputs, header + """
                     layout(push_constant) uniform Stars { mat4 transform; } stars;
@@ -214,6 +192,41 @@ final class VulkanSkyBackground implements AutoCloseable {
                     layout(location=0) out vec4 color;
                     void main() { color = vec4(stars.brightness); }
                     """);
+        }
+    }
+
+    private BackendRenderPipeline compileTwilightPipeline(String header, int format, int depthFormat) {
+        try (var vertex = skyShader(header + """
+                layout(std140, set=0, binding=0) uniform DynamicTransforms { mat4 transform; } transforms;
+                layout(location=0) in vec3 position;
+                layout(location=1) in vec4 vertexColor;
+                layout(location=0) out vec4 color;
+                void main() {
+                    vec4 clip = transforms.transform * vec4(position, 1);
+                    #if !OPENGL_CLIP_DEPTH
+                    clip.z = (clip.z + clip.w) * 0.5;
+                    #endif
+                    gl_Position = clip;
+                    color = vertexColor;
+                }
+                """, ShaderType.VERTEX, shaderc_glsl_vertex_shader);
+             var fragment = skyShader(header + """
+                layout(location=0) in vec4 color;
+                layout(location=0) out vec4 result;
+                void main() { result = color; }
+                """, ShaderType.FRAGMENT, shaderc_glsl_fragment_shader)) {
+            var blend = new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA,
+                    BlendFactor.ONE, BlendFactor.ZERO);
+            var state = new CreateInfo("Sunrise sunset",
+                    List.of(new CreateInfo.Shader("Twilight vertex", "main", vertex),
+                            new CreateInfo.Shader("Twilight fragment", "main", fragment)),
+                    List.of(new CreateInfo.VertexBuffer(0, POSITION_COLOR_STRIDE, 0)),
+                    List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RGB32_FLOAT),
+                            new CreateInfo.AttribBinding(0, 1, 3 * Float.BYTES, GpuFormat.RGBA8_UNORM)),
+                    List.of(new BindGroupLayout.UniformDescription("DynamicTransforms", UniformType.UNIFORM_BUFFER)),
+                    0, new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false),
+                    PolygonMode.FILL, true, List.of(new ColorTargetState(blend)), PrimitiveTopology.TRIANGLE_FAN);
+            return RenderPearlPlatform.compilePipeline(renderDevice, state, format, depthFormat);
         }
     }
 
@@ -241,14 +254,18 @@ final class VulkanSkyBackground implements AutoCloseable {
         pass.draw(CELL_CORNERS.length / 2, sky.cells * sky.cells, 0, 0);
     }
 
-    void drawTwilight(MemoryStack stack, VkCommandBuffer commands, Twilight twilight) {
-        twilightVertices.data().put(twilight.vertices);
-        ByteBuffer constants = stack.malloc(64);
-        twilight.transform.get(0, constants);
-        vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, twilightPipeline);
-        vkCmdPushConstants(commands, layout, STAGES, 0, constants);
-        vkCmdBindVertexBuffers(commands, 0, stack.longs(twilightVertices.handle()), stack.longs(0));
-        vkCmdDraw(commands, FAN_VERTICES, 1, 0, 0);
+    void drawTwilight(RenderPassBackend pass, Twilight twilight) {
+        int alignment = renderDevice.getDeviceInfo().limits().minUniformOffsetAlignment();
+        var memory = renderDevice.createCommandEncoder().transientMemory();
+        pass.setPipeline(twilightPipeline);
+        try (var uniform = memory.allocateGpuMapped(TRANSFORM_BYTES, alignment, GpuBuffer.USAGE_UNIFORM);
+             var vertices = memory.allocateGpuMapped(twilight.vertices.length, Float.BYTES, GpuBuffer.USAGE_VERTEX)) {
+            twilight.transform.get(0, uniform.data());
+            vertices.data().put(twilight.vertices);
+            pass.setUniform(0, uniform.slice());
+            pass.setVertexBuffer(0, vertices.slice());
+        }
+        pass.draw(FAN_VERTICES, 1, 0, 0);
     }
 
     void prepareStars(VkPhysicalDevice gpu, Stars stars) {
@@ -276,8 +293,7 @@ final class VulkanSkyBackground implements AutoCloseable {
     public void close() {
         if (starVertices != null) starVertices.close();
         if (starPipeline != 0) vkDestroyPipeline(device, starPipeline, null);
-        if (twilightVertices != null) twilightVertices.close();
-        if (twilightPipeline != 0) vkDestroyPipeline(device, twilightPipeline, null);
+        if (twilightPipeline != null) twilightPipeline.close();
         if (pipeline != null) pipeline.close();
         if (corners != null) corners.close();
         if (layout != 0) vkDestroyPipelineLayout(device, layout, null);

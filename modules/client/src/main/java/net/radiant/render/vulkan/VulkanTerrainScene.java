@@ -140,7 +140,7 @@ final class VulkanTerrainScene implements VulkanScene {
         }
         if (skyPipeline != null) skyPipeline.close();
         skyPipeline = new VulkanSkyBackground(renderDevice);
-        skyPipeline.initialize(physicalDevice, colorFormat, depthFormat());
+        skyPipeline.initialize(colorFormat, depthFormat());
         if (celestial != null) celestial.close();
         celestial = new VulkanCelestialPipeline(device);
         celestial.initialize(physicalDevice, colorFormat, depthFormat());
@@ -270,7 +270,7 @@ final class VulkanTerrainScene implements VulkanScene {
             VkCommandBuffer commands = pass.commandBuffer();
             VulkanGraphics.viewport(stack, commands, view.x(), view.y(), view.width(), view.height());
             if (upperSky != null) skyPipeline.draw(pass, upperSky);
-            if (twilight != null) skyPipeline.drawTwilight(stack, commands, twilight);
+            if (twilight != null) skyPipeline.drawTwilight(pass, twilight);
             celestial.draw(stack, commands, sun);
             celestial.draw(stack, commands, moon);
             if (stars != null) skyPipeline.drawStars(stack, commands, quadIndices, stars);
