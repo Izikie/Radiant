@@ -18,18 +18,18 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the stars to a RenderPearl pipeline inside the sky pass. Trace
-  `SkyRenderer.renderStars` in `26.3.jar` for the pipeline and inputs. Keep the main
-  window on OpenGL and verify all four terrain configurations with a same-frame
-  night fixture that shows the stars.
-- **Last verified renderer commit.** At `2a6b11cc`, RenderPearl drew the sun and moon
-  through a shared pipeline inside its sky pass. Production `check.py` passed 118/118
-  populated frames after restoring the production build, and the celestial fixture
-  passed 272/272 populated frames across the same four OpenGL terrain configurations.
-  Both runs reported zero differing pixels and zero Vulkan validation errors.
-- **Remaining gap.** Stars still use Radiant's native Vulkan pipeline inside the sky
-  pass. Main still records Radiant's Vulkan draw commands. Sky background, twilight
-  and celestial shader compilation uses Radiant's shaderc path.
+- **Next step.** Open the main world render pass through RenderPearl. Trace the
+  classic-transparency branch of `LevelRenderer.addMainPass` in `26.3.jar` for the
+  attachment loads and draw scope. Keep the existing main draw order and the
+  main window on OpenGL. Run same-frame parity across all four terrain configurations.
+- **Last verified renderer commit.** At `0e59c93c`, RenderPearl drew the stars inside
+  its sky pass. Production `check.py` passed 107/107 populated frames after restoring
+  the production build, and the night fixture passed 221/221 populated frames across
+  the same four OpenGL terrain configurations. Both runs reported zero differing
+  pixels and zero Vulkan validation errors.
+- **Remaining gap.** Main still opens its rendering scope and records draw commands
+  through Radiant's native Vulkan path. Sky shader compilation uses Radiant's
+  shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
   pending. Other entity and block-entity draws, remaining frame composition, and an
