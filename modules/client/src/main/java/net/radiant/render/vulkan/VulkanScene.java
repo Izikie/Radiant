@@ -22,7 +22,7 @@ interface VulkanScene extends AutoCloseable {
     default void recordOffscreen(MemoryStack stack, VkCommandBuffer commands, int width, int height) {
     }
 
-    void recordMainTarget(MemoryStack stack, VkCommandBuffer commands, VulkanRenderTarget color, VulkanRenderTarget depth, Runnable clearTarget);
+    void recordMainTarget(MemoryStack stack, VulkanRenderTarget color, VulkanRenderTarget depth, Runnable clearTarget);
 
     @Override
     void close();

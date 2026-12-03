@@ -205,7 +205,7 @@ fun adaptRenderPearlClass(className: String, bytes: ByteArray): ByteArray {
     val writer = ClassWriter(reader, 0)
     reader.accept(object : ClassVisitor(ASM9, writer) {
         override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor {
-            // During the pass migration, native sky features share RenderPearl's active rendering scope.
+            // During the pass migration, native draws share RenderPearl's active rendering scope.
             val visibility = if (className == "${renderPearlVulkan}VulkanRenderPass" && name == "commandBuffer") {
                 (access and ACC_PRIVATE.inv()) or ACC_PUBLIC
             } else access

@@ -295,16 +295,16 @@ public final class VulkanPresenter implements AutoCloseable {
     }
 
     private void recordMainTarget(MemoryStack stack, float red, float green, float blue) {
-        VkCommandBuffer world = encoder.allocateAndBeginTransientCommandBuffer();
-        scene.recordUploads(stack, world);
-        scene.recordOffscreen(stack, world, imageWidth, imageHeight);
+        VkCommandBuffer uploads = encoder.allocateAndBeginTransientCommandBuffer();
+        scene.recordUploads(stack, uploads);
+        scene.recordOffscreen(stack, uploads, imageWidth, imageHeight);
+        check(vkEndCommandBuffer(uploads), "end comparison preparation commands");
+        encoder.execute(uploads);
         // A transfer clear addresses the image format, while the draw scope addresses its UNORM view.
         Vector4f color = srgbSurface ? new Vector4f(linearize(red), linearize(green), linearize(blue), 1)
                 : new Vector4f(red, green, blue, 1);
-        scene.recordMainTarget(stack, world, colorTarget, depth, () -> renderPearl.createCommandEncoder()
+        scene.recordMainTarget(stack, colorTarget, depth, () -> renderPearl.createCommandEncoder()
                 .clearColorAndDepthTextures(colorTarget.texture(), color, depth.texture(), 1.0));
-        check(vkEndCommandBuffer(world), "end comparison draw commands");
-        encoder.execute(world);
     }
 
     private static float linearize(float channel) {

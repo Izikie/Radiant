@@ -18,16 +18,12 @@ import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkFormatProperties;
 import org.lwjgl.vulkan.VkPhysicalDevice;
 import org.lwjgl.vulkan.VkQueue;
-import org.lwjgl.vulkan.VkRenderingAttachmentInfo;
-import org.lwjgl.vulkan.VkRenderingInfo;
 
 import java.nio.ByteBuffer;
 import java.util.List;
 
 import static org.lwjgl.system.MemoryUtil.memFree;
 import static org.lwjgl.vulkan.VK10.*;
-import static org.lwjgl.vulkan.KHRDynamicRendering.vkCmdBeginRenderingKHR;
-import static org.lwjgl.vulkan.KHRDynamicRendering.vkCmdEndRenderingKHR;
 
 final class VulkanTerrainScene implements VulkanScene {
     private final VulkanAtlasUpdates atlasUpdates = new VulkanAtlasUpdates();
@@ -223,7 +219,7 @@ final class VulkanTerrainScene implements VulkanScene {
     }
 
     @Override
-    public void recordMainTarget(MemoryStack stack, VkCommandBuffer commands, VulkanRenderTarget color, VulkanRenderTarget depth, Runnable clearTarget) {
+    public void recordMainTarget(MemoryStack stack, VulkanRenderTarget color, VulkanRenderTarget depth, Runnable clearTarget) {
         int width = color.view().getWidth(0);
         int height = color.view().getHeight(0);
         float scale = Math.min((float) width / sourceWidth, (float) height / sourceHeight);
@@ -231,16 +227,13 @@ final class VulkanTerrainScene implements VulkanScene {
         int viewHeight = Math.clamp(Math.round(sourceHeight * scale), 1, height);
         var view = new RenderArea((width - viewWidth) / 2, (height - viewHeight) / 2, viewWidth, viewHeight);
 
-        VkRenderingAttachmentInfo.Buffer colorAttachments = VkRenderingAttachmentInfo.calloc(1, stack);
-        color.attachment(colorAttachments.get(0));
-        VkRenderingInfo target = VkRenderingInfo.calloc(stack).sType$Default().layerCount(1).pColorAttachments(colorAttachments)
-                .pDepthAttachment(depth.attachment(stack));
-        target.renderArea().extent().set(width, height);
+        var target = RenderPassDescriptor.builder(() -> "Main")
+                .withColorAttachment(color.view()).withDepthAttachment(depth.view()).build();
 
         FrameGraphBuilder graph = new FrameGraphBuilder();
-        ResourceHandle<VkRenderingInfo> mainTarget = graph.importExternal("main", target);
+        ResourceHandle<RenderPassDescriptor> mainTarget = graph.importExternal("main", target);
         FramePass clear = graph.addPass("clear");
-        ResourceHandle<VkRenderingInfo> worldTarget = clear.readsAndWrites(mainTarget);
+        ResourceHandle<RenderPassDescriptor> worldTarget = clear.readsAndWrites(mainTarget);
         clear.executes(clearTarget);
         if (upperSky != null || lowerSky != null || twilight != null || sun.visible || moon.visible || stars != null) {
             FramePass sky = graph.addPass("sky");
@@ -248,12 +241,17 @@ final class VulkanTerrainScene implements VulkanScene {
             sky.executes(() -> drawSky(stack, color, depth, view));
         }
         FramePass main = graph.addPass("main");
-        main.readsAndWrites(worldTarget);
+        ResourceHandle<RenderPassDescriptor> mainOutput = main.readsAndWrites(worldTarget);
         main.executes(() -> {
-            vkCmdBeginRenderingKHR(commands, target);
-            VulkanGraphics.viewport(stack, commands, view.x(), view.y(), viewWidth, viewHeight);
-            drawMain(stack, commands, width, height, viewWidth, viewHeight);
-            vkCmdEndRenderingKHR(commands);
+            var encoder = renderDevice.createCommandEncoder();
+            var pass = (VulkanRenderPass) encoder.createRenderPass(mainOutput.get());
+            try {
+                VkCommandBuffer commands = pass.commandBuffer();
+                VulkanGraphics.viewport(stack, commands, view.x(), view.y(), viewWidth, viewHeight);
+                drawMain(stack, commands, width, height, viewWidth, viewHeight);
+            } finally {
+                encoder.submitRenderPass();
+            }
         });
         graph.execute(GraphicsResourceAllocator.UNPOOLED);
     }
