@@ -160,7 +160,7 @@ final class VulkanTerrainScene implements VulkanScene {
         pipeline = new VulkanTerrainPipeline(renderDevice);
         pipeline.initialize(colorFormat, depthFormat());
         if (itemRenderer != null) itemRenderer.close();
-        itemRenderer = new ItemFeatureRenderer(device, colorFormat, depthFormat(), pipeline.descriptorLayout());
+        itemRenderer = new ItemFeatureRenderer(renderDevice, colorFormat, depthFormat(), pipeline.descriptorLayout());
         if (particlePipeline != null) particlePipeline.close();
         particlePipeline = new VulkanParticlePipeline(device);
         particlePipeline.initialize(colorFormat, depthFormat(), pipeline.descriptorLayout());
