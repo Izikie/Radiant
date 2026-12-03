@@ -142,8 +142,8 @@ final class VulkanTerrainScene implements VulkanScene {
         skyPipeline = new VulkanSkyBackground(renderDevice);
         skyPipeline.initialize(colorFormat, depthFormat());
         if (celestial != null) celestial.close();
-        celestial = new VulkanCelestialPipeline(device);
-        celestial.initialize(physicalDevice, colorFormat, depthFormat());
+        celestial = new VulkanCelestialPipeline(renderDevice);
+        celestial.initialize(colorFormat, depthFormat());
         if (cloudPipeline != null) cloudPipeline.close();
         cloudPipeline = new VulkanCloudPipeline(device);
         cloudPipeline.initialize(colorFormat, depthFormat());
@@ -198,8 +198,6 @@ final class VulkanTerrainScene implements VulkanScene {
         if (!weather.batches.isEmpty()) weatherPipeline.prepare(physicalDevice, queue, commands, weather);
         if (clouds.visible) cloudPipeline.prepare(physicalDevice, queue, commands, clouds);
         if (stars != null) skyPipeline.prepareStars(physicalDevice, stars);
-        celestial.prepare(physicalDevice, queue, commands, sun);
-        celestial.prepare(physicalDevice, queue, commands, moon);
         Atlas snapshot = pendingAtlas;
         pendingAtlas = null;
         if (snapshot != null) {
@@ -263,6 +261,8 @@ final class VulkanTerrainScene implements VulkanScene {
 
     private void drawSky(MemoryStack stack, VulkanRenderTarget color, VulkanRenderTarget depth, RenderArea view) {
         var encoder = renderDevice.createCommandEncoder();
+        celestial.prepare(encoder, sun);
+        celestial.prepare(encoder, moon);
         var sky = RenderPassDescriptor.builder(() -> "Sky")
                 .withColorAttachment(color.view()).withDepthAttachment(depth.view()).withRenderArea(view).build();
         var pass = (VulkanRenderPass) encoder.createRenderPass(sky);
@@ -271,8 +271,8 @@ final class VulkanTerrainScene implements VulkanScene {
             VulkanGraphics.viewport(stack, commands, view.x(), view.y(), view.width(), view.height());
             if (upperSky != null) skyPipeline.draw(pass, upperSky);
             if (twilight != null) skyPipeline.drawTwilight(pass, twilight);
-            celestial.draw(stack, commands, sun);
-            celestial.draw(stack, commands, moon);
+            celestial.draw(pass, sun);
+            celestial.draw(pass, moon);
             if (stars != null) skyPipeline.drawStars(stack, commands, quadIndices, stars);
             if (lowerSky != null) skyPipeline.draw(pass, lowerSky);
         } finally {

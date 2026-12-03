@@ -230,7 +230,7 @@ final class VulkanSkyBackground implements AutoCloseable {
         }
     }
 
-    private static SPIRVModule skyShader(String source, ShaderType type, int kind) {
+    static SPIRVModule skyShader(String source, ShaderType type, int kind) {
         return VulkanGraphics.withSpirv(source, kind, "Sky " + type.getName(),
                 bytes -> new SPIRVModule(memAlloc(bytes.remaining()).put(bytes).flip(), type));
     }
