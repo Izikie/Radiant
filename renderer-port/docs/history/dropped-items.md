@@ -43,3 +43,33 @@ After restoring production classes with `python renderer-port/tools/check.py`, r
 ### Next-session checks
 
 Port `RenderXPOrb` for experience orbs and their pickups through `EntityPickupFX`. Compare the billboard, animated color, lightmap and terrain occlusion before moving on to arrow pickups and the remaining layer 3 effects.
+
+## RenderPearl solid baked items
+
+Minecraft 26.3 executes solid item features immediately after opaque terrain in
+the main pass. Radiant submits the captured baked dropped-item quads there using
+RenderPearl pipelines, buffers, bindings and indexed draws. The draws retain
+Radiant's texture, tint, lighting, fog, back-face culling, alpha test, blend,
+depth writes and submission order. Minecraft 26.3 applies foil through its item
+material pipeline. Radiant preserves the two 1.8.9 foil draws with their
+captured UV transforms, equal-depth tests and source-color additive blending.
+
+At `4b914592`, the dropped-item fixture passed 195/195 populated same-frame
+comparisons in `run-2a9fagda`, with zero differing RGB pixels and zero Vulkan
+validation errors. Display lists passed 49/49 with regions off and 49/49 with
+regions on. VBOs passed 48/48 with regions off and 49/49 with regions on.
+The fixture showed flat and 3D stacks at bright and dim light levels, an
+occluded stack, overlapping models and an enchanted sword. The first set of
+drops changed 4,520 to 4,542 OpenGL pixels in the fixture area. The overlap
+phase with the glass pickup changed another 2,027 to 2,742 pixels. Removing
+the drops and pickup restored the baseline in that area in all four modes.
+
+The first production run at this commit, `run-cqpjuawe`, matched 120/121
+populated frames. In display-list sample 32, the right edge of the block
+gallery showed blocks behind glass in Vulkan that were absent in OpenGL.
+That sample differed at 13,023 pixels with a maximum RGB channel error of 246.
+Both adjacent samples matched, and all modes reported zero validation errors.
+
+The production `check.py` rerun at `4b914592` passed all 107 populated frames
+across the four configurations in `run-u7h0_cax`, with zero differing pixels,
+zero maximum RGB channel error and zero Vulkan validation errors.
