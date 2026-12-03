@@ -1,5 +1,6 @@
 # Terrain parity measurements
 
+- <a id="renderpearl-main-target-clear"></a>[RenderPearl main target clear](history/renderpearl-main-target-clear.md) · `69491d5e` (117 exact populated frames across all four configurations)
 - <a id="renderpearl-offscreen-target"></a>[RenderPearl offscreen Vulkan target](history/renderpearl-offscreen-target.md) · `f5d45bb5` (96 exact offscreen color and depth samples each, 122 exact production comparison frames)
 - <a id="blaze3d-frame-graph"></a>[Blaze3D frame graph](history/blaze3d-frame-graph.md) · `0918b45a` (106 exact populated frames across all four configurations)
 - <a id="initial-port"></a>[Initial port](history/initial-port.md) · `9c37f53c`
