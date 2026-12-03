@@ -18,17 +18,17 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the solid dropped-item draws in the RenderPearl main
-  pass. Trace `FeatureRenderDispatcher.PreparedFrame.executeSolid` and the
-  item feature pipelines in `26.3.jar`. Preserve Radiant's item materials,
-  draw order, and OpenGL main window. Verify with production `check.py` and
-  the dropped-item fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `065ae20f`, RenderPearl submitted
-  solid, cutout, and translucent terrain in the main pass. Production
-  `check.py` passed 107/107 populated frames across all four OpenGL terrain
-  configurations, with zero differing pixels and zero Vulkan validation
-  errors (`run-_varasah`).
-- **Remaining gap.** Main-pass features still record native Vulkan draws.
+- **Next step.** Port solid built-in dropped-item models in the RenderPearl
+  main pass. Trace `SpecialModelRenderer` and the solid model feature
+  pipelines in `26.3.jar`. Verify with production `check.py` and the
+  `special-items-visible` fixture across all four terrain configurations.
+- **Last verified renderer commit.** At `4b914592`, RenderPearl submitted
+  solid baked drops and their foil draws in the main pass. Production
+  `check.py` passed 107/107 populated frames (`run-u7h0_cax`) and the
+  dropped-item fixture passed 195/195 (`run-2a9fagda`) across all four
+  configurations with zero differing pixels and zero Vulkan validation errors.
+- **Remaining gap.** Built-in drops, item pickups, shadows, fire and other
+  main-pass features still record native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
