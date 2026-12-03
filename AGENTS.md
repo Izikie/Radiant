@@ -18,17 +18,17 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the comparison window's sky background draw to a RenderPearl
-  render pass and pipeline. Trace `SkyRenderer` in `26.3.jar` for pass, pipeline and
-  shader inputs. Load the cleared main target, keep the main window on OpenGL and
-  verify all four terrain configurations.
-- **Last verified renderer commit.** At `69491d5e`, RenderPearl created the comparison
-  device, cleared the main target and submitted the world and presentation commands.
-  Production `check.py` passed 117/117 populated frames across all four OpenGL terrain
+- **Next step.** Port the sunrise and sunset gradient to a RenderPearl pipeline inside
+  the sky pass. Trace `SkyRenderer.renderSunriseAndSunset` in `26.3.jar` for the pipeline
+  and inputs. Keep the main window on OpenGL and verify all four terrain configurations
+  with a same-frame fixture that shows the gradient.
+- **Last verified renderer commit.** At `2ba62e70`, RenderPearl loaded the cleared main
+  target into its sky pass and drew both sky background planes through its Vulkan pipeline.
+  Production `check.py` passed 132/132 populated frames across all four OpenGL terrain
   configurations with zero differing pixels and zero Vulkan validation errors.
-- **Remaining gap.** Sky and main still record Radiant's Vulkan draw commands and
-  use Radiant's pipelines. GLFW surface presentation retains the vertical blit and
-  capture. RenderPearl render-pass and pipeline integration is pending.
+- **Remaining gap.** Twilight, sun, moon and stars still use Radiant's native Vulkan
+  pipelines inside the sky pass. Main still records Radiant's Vulkan draw commands.
+  Shader compilation for the background planes uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
   pending. Other entity and block-entity draws, remaining frame composition, and an
