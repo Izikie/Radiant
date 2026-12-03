@@ -26,6 +26,10 @@ val minecraftClientDependency = configurations.dependencyScope("minecraftClientD
 val minecraftClient = configurations.resolvable("minecraftClient") {
     extendsFrom(minecraftClientDependency.get())
 }
+val renderPearlProbe = sourceSets.create("renderPearlProbe")
+configurations.named(renderPearlProbe.implementationConfigurationName) {
+    extendsFrom(minecraftClientDependency.get())
+}
 val blaze3dJar = tasks.register<Jar>("blaze3dJar") {
     archiveFileName.set("blaze3d-26.3.jar")
     destinationDirectory.set(layout.buildDirectory.dir("dependencies"))
@@ -47,6 +51,34 @@ dependencies {
     // Pinned download from the 26.3 launcher version metadata.
     add(minecraftClientDependency.name, "com.mojang:minecraft-client:$minecraftClientSha1")
     implementation(files(blaze3dJar))
+
+    // Run the probe with the full modern client in a separate JVM. Its Minecraft
+    // classes and LWJGL natives must resolve independently of Radiant's runtime.
+    add(renderPearlProbe.implementationConfigurationName, "org.joml:joml:1.10.9")
+    add(renderPearlProbe.runtimeOnlyConfigurationName, "org.apache.logging.log4j:log4j-slf4j2-impl:2.26.0")
+    listOf(
+        "com.google.code.gson:gson:2.14.0",
+        "com.google.guava:guava:33.6.0-jre",
+        "com.mojang:authlib:10.0.77",
+        "com.mojang:brigadier:1.3.11",
+        "com.mojang:datafixerupper:10.0.21",
+        "com.mojang:jtracy:1.14.38",
+        "com.mojang:logging:1.7.12",
+        "commons-io:commons-io:2.20.0",
+        "io.netty:netty-codec-base:4.2.16.Final",
+        "it.unimi.dsi:fastutil:8.5.18",
+        "org.apache.commons:commons-lang3:3.20.0",
+    ).forEach { add(renderPearlProbe.runtimeOnlyConfigurationName, it) }
+
+    val probeNatives = rootProject.extra["lwjglNatives"] as String
+    val probeLwjgl = "3.4.3"
+    listOf("lwjgl", "lwjgl-sdl", "lwjgl-opengl", "lwjgl-openal", "lwjgl-stb", "lwjgl-shaderc", "lwjgl-spvc", "lwjgl-vma", "lwjgl-freetype")
+        .forEach { module ->
+            val version = if (module == "lwjgl-freetype") "$probeLwjgl-mojang-2.15.0" else probeLwjgl
+            add(renderPearlProbe.implementationConfigurationName, "org.lwjgl:$module:$version")
+            add(renderPearlProbe.runtimeOnlyConfigurationName, "org.lwjgl:$module:$version:$probeNatives")
+        }
+    add(renderPearlProbe.implementationConfigurationName, "org.lwjgl:lwjgl-vulkan:$probeLwjgl")
 
     val nettyVer = libs.versions.netty.get()
     val lwjglVer = libs.versions.lwjgl.get()
@@ -93,6 +125,21 @@ dependencies {
 
     // --- Logger ---
     impl(libs.slf4j.api)
+}
+
+tasks.register<JavaExec>("runRenderPearlProbe") {
+    group = "verification"
+    description = "Verify an offscreen color and depth target using the Minecraft 26.3 Vulkan backend."
+    dependsOn(blaze3dJar)
+    classpath = renderPearlProbe.runtimeClasspath
+    mainClass.set("net.radiant.render.probe.RenderPearlOffscreenProbe")
+    workingDir = layout.buildDirectory.dir("renderPearlProbe").get().asFile
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    if (System.getProperty("os.name").startsWith("Mac OS X")) {
+        jvmArgs("-XstartOnFirstThread")
+    }
+    doFirst { workingDir.mkdirs() }
 }
 
 fun DependencyHandler.impl(notation: String, transitive: Boolean = false) {
