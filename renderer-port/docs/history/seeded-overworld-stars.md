@@ -8,3 +8,31 @@ A separate run switched from display lists to VBOs and back during the night. Ea
 
 Local logs under `renderer-port/local/parity/runs/` are `run-m3t8y756` (star fixture), `run-m57aq6h1` (omission control), `run-z6j2xghq` (ordinary route) and `run-onidtdzx` (live switch). Repeat the star fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/stars.init.gradle --seconds 6`.
 
+## RenderPearl stars pipeline
+
+In 26.3, `SkyRenderer.renderStars` binds a persistent position buffer and
+sequential quad indices, then draws through the `STARS` pipeline on the sky
+pass. The dynamic transform and color carry the celestial rotation and
+star brightness, and the pipeline uses source-alpha additive RGB blending.
+
+At `0e59c93c`, RenderPearl draws Radiant's 780 captured quads between the moon
+and the lower horizon. Its index buffer uses the same quad diagonal as the
+OpenGL reference. The dynamic uniform supplies the captured projection-model-view
+matrix and rain-adjusted brightness. The vertex buffer is replaced when OpenGL
+rebuilds the star geometry.
+
+Production `check.py` passed 108/108 populated frames in `run-o45y_cjh` with zero
+differing pixels, zero maximum RGB channel error and zero Vulkan validation errors.
+The fixture at `renderer-port/local/parity/fixtures/stars-renderpearl.init.gradle`
+passed 221/221 populated frames in `run-ea634lhg` with zero differing pixels
+and zero Vulkan validation errors across display lists and VBOs with render
+regions on and off. OpenGL readbacks confirmed 183 to 315 retained star pixels
+per frame in 166 samples across dusk, midnight and dawn. Full rain and disabled
+stars produced no star draw in the sampled frames. Both live switches in each
+configuration rebuilt all 3,120 vertices, with 57 exact frames showing stars
+after the switches.
+
+After removing the fixture overrides, production `check.py` passed 107/107
+populated frames in `run-iv5d2d5v` with zero differing pixels, zero maximum
+RGB channel error and zero Vulkan validation errors.
+
