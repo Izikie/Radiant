@@ -197,7 +197,6 @@ final class VulkanTerrainScene implements VulkanScene {
         if (border.vertices != null) borderPipeline.prepare(physicalDevice, queue, commands, border);
         if (!weather.batches.isEmpty()) weatherPipeline.prepare(physicalDevice, queue, commands, weather);
         if (clouds.visible) cloudPipeline.prepare(physicalDevice, queue, commands, clouds);
-        if (stars != null) skyPipeline.prepareStars(physicalDevice, stars);
         Atlas snapshot = pendingAtlas;
         pendingAtlas = null;
         if (snapshot != null) {
@@ -263,6 +262,7 @@ final class VulkanTerrainScene implements VulkanScene {
         var encoder = renderDevice.createCommandEncoder();
         celestial.prepare(encoder, sun);
         celestial.prepare(encoder, moon);
+        if (stars != null) skyPipeline.prepareStars(stars);
         var sky = RenderPassDescriptor.builder(() -> "Sky")
                 .withColorAttachment(color.view()).withDepthAttachment(depth.view()).withRenderArea(view).build();
         var pass = (VulkanRenderPass) encoder.createRenderPass(sky);
@@ -273,7 +273,7 @@ final class VulkanTerrainScene implements VulkanScene {
             if (twilight != null) skyPipeline.drawTwilight(pass, twilight);
             celestial.draw(pass, sun);
             celestial.draw(pass, moon);
-            if (stars != null) skyPipeline.drawStars(stack, commands, quadIndices, stars);
+            if (stars != null) skyPipeline.drawStars(pass, stars);
             if (lowerSky != null) skyPipeline.draw(pass, lowerSky);
         } finally {
             encoder.submitRenderPass();

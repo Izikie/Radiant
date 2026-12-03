@@ -12,18 +12,16 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.*;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
-import java.nio.LongBuffer;
 import java.util.List;
 
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.system.MemoryUtil.memAlloc;
+import static org.lwjgl.system.MemoryUtil.memFree;
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_fragment_shader;
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_vertex_shader;
-import static org.lwjgl.vulkan.VK10.*;
 
 final class VulkanSkyBackground implements AutoCloseable {
     record State(Matrix4f transform, Vector4f eyeZ, Vector3f color, int cells,
@@ -126,34 +124,29 @@ final class VulkanSkyBackground implements AutoCloseable {
                 color = vec4(mix(sky.fogColor.rgb, sky.color.rgb, clamp(f, 0.0, 1.0)), 1);
             }
             """;
-    private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int[] CELL_CORNERS = {0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1};
     private static final int UNIFORM_BYTES = 128;
     private static final int TRANSFORM_BYTES = 16 * Float.BYTES;
+    private static final int STAR_UNIFORM_BYTES = TRANSFORM_BYTES + 4 * Float.BYTES;
+    private static final int POSITION_STRIDE = 3 * Float.BYTES;
     private final VulkanDevice renderDevice;
-    private final VkDevice device;
     private BackendRenderPipeline pipeline;
     private BackendRenderPipeline twilightPipeline;
+    private BackendRenderPipeline starPipeline;
     private GpuBuffer corners;
-    private long layout, starPipeline;
-    private VulkanBuffer starVertices;
+    private GpuBuffer starVertices;
+    private GpuBuffer starIndices;
+    private int starIndexCount;
     private byte[] uploadedStars;
 
     VulkanSkyBackground(VulkanDevice renderDevice) {
         this.renderDevice = renderDevice;
-        this.device = renderDevice.vkDevice();
     }
 
     void initialize(int format, int depthFormat) {
+        String header = "#version 450\n#define OPENGL_CLIP_DEPTH "
+                + (renderDevice.vkDevice().getCapabilities().VK_EXT_depth_clip_control ? "1\n" : "0\n");
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            VkPushConstantRange.Buffer range = VkPushConstantRange.calloc(1, stack);
-            range.get(0).stageFlags(STAGES).size(128);
-            LongBuffer handle = stack.mallocLong(1);
-            VulkanPresenter.check(vkCreatePipelineLayout(device, VkPipelineLayoutCreateInfo.calloc(stack)
-                    .sType$Default().pPushConstantRanges(range), null, handle), "create sky pipeline layout");
-            layout = handle.get(0);
-            String header = "#version 450\n#define OPENGL_CLIP_DEPTH "
-                    + (device.getCapabilities().VK_EXT_depth_clip_control ? "1\n" : "0\n");
             ByteBuffer cornerData = stack.malloc(CELL_CORNERS.length * Integer.BYTES);
             cornerData.asIntBuffer().put(CELL_CORNERS);
             corners = renderDevice.createBuffer(() -> "Sky cell corners", GpuBuffer.USAGE_VERTEX, cornerData);
@@ -169,29 +162,41 @@ final class VulkanSkyBackground implements AutoCloseable {
                         PolygonMode.FILL, true, List.of(ColorTargetState.DEFAULT), PrimitiveTopology.TRIANGLES);
                 pipeline = RenderPearlPlatform.compilePipeline(renderDevice, state, format, depthFormat);
             }
-            twilightPipeline = compileTwilightPipeline(header, format, depthFormat);
-            var binding = VkVertexInputBindingDescription.calloc(1, stack);
-            binding.get(0).stride(3 * Float.BYTES);
-            var attributes = VkVertexInputAttributeDescription.calloc(1, stack);
-            attributes.get(0).location(0).format(VK_FORMAT_R32G32B32_SFLOAT);
-            var inputs = VkPipelineVertexInputStateCreateInfo.calloc(stack).sType$Default()
-                    .pVertexBindingDescriptions(binding).pVertexAttributeDescriptions(attributes);
-            starPipeline = VulkanGraphics.pipeline(stack, device, layout, format, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ADDITIVE, false, inputs, header + """
-                    layout(push_constant) uniform Stars { mat4 transform; } stars;
-                    layout(location=0) in vec3 position;
-                    void main() {
-                        vec4 clip = stars.transform * vec4(position, 1);
-                        #if !OPENGL_CLIP_DEPTH
-                        clip.z = (clip.z + clip.w) * 0.5;
-                        #endif
-                        gl_Position = clip;
-                    }
-                    """, header + """
-                    layout(push_constant) uniform Stars { layout(offset=64) float brightness; } stars;
-                    layout(location=0) out vec4 color;
-                    void main() { color = vec4(stars.brightness); }
-                    """);
+        }
+        twilightPipeline = compileTwilightPipeline(header, format, depthFormat);
+        starPipeline = compileStarsPipeline(header, format, depthFormat);
+    }
+
+    private BackendRenderPipeline compileStarsPipeline(String header, int format, int depthFormat) {
+        String uniforms = """
+                layout(std140, set=0, binding=0) uniform DynamicTransforms {
+                    mat4 transform;
+                    float brightness;
+                } stars;
+                """;
+        try (var vertex = skyShader(header + uniforms + """
+                layout(location=0) in vec3 position;
+                void main() {
+                    vec4 clip = stars.transform * vec4(position, 1);
+                    #if !OPENGL_CLIP_DEPTH
+                    clip.z = (clip.z + clip.w) * 0.5;
+                    #endif
+                    gl_Position = clip;
+                }
+                """, ShaderType.VERTEX, shaderc_glsl_vertex_shader);
+             var fragment = skyShader(header + uniforms + """
+                layout(location=0) out vec4 color;
+                void main() { color = vec4(stars.brightness); }
+                """, ShaderType.FRAGMENT, shaderc_glsl_fragment_shader)) {
+            var state = new CreateInfo("Stars",
+                    List.of(new CreateInfo.Shader("Stars vertex", "main", vertex),
+                            new CreateInfo.Shader("Stars fragment", "main", fragment)),
+                    List.of(new CreateInfo.VertexBuffer(0, POSITION_STRIDE, 0)),
+                    List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RGB32_FLOAT)),
+                    List.of(new BindGroupLayout.UniformDescription("DynamicTransforms", UniformType.UNIFORM_BUFFER)),
+                    0, new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false),
+                    PolygonMode.FILL, true, List.of(new ColorTargetState(BlendFunction.OVERLAY)), PrimitiveTopology.QUADS);
+            return RenderPearlPlatform.compilePipeline(renderDevice, state, format, depthFormat);
         }
     }
 
@@ -268,34 +273,51 @@ final class VulkanSkyBackground implements AutoCloseable {
         pass.draw(FAN_VERTICES, 1, 0, 0);
     }
 
-    void prepareStars(VkPhysicalDevice gpu, Stars stars) {
+    void prepareStars(Stars stars) {
         if (uploadedStars == stars.positions) return;
-        VulkanBuffer replacement = VulkanBuffer.mapped(gpu, device, stars.positions.length, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-        replacement.data().put(stars.positions);
-        if (starVertices != null) starVertices.close();
-        starVertices = replacement;
+
+        int quads = stars.positions.length / (4 * POSITION_STRIDE);
+        int indexCount = quads * 6;
+        if (starIndices == null || starIndices.size() < (long) indexCount * Integer.BYTES) {
+            GpuBuffer replacement = VulkanQuadIndices.create(renderDevice, quads);
+            if (starIndices != null) starIndices.close();
+            starIndices = replacement;
+        }
+        ByteBuffer data = memAlloc(stars.positions.length);
+        try {
+            GpuBuffer replacement = renderDevice.createBuffer(() -> "Star positions", GpuBuffer.USAGE_VERTEX,
+                    data.put(stars.positions).flip());
+            if (starVertices != null) starVertices.close();
+            starVertices = replacement;
+        } finally {
+            memFree(data);
+        }
+        starIndexCount = indexCount;
         uploadedStars = stars.positions;
     }
 
-    void drawStars(MemoryStack stack, VkCommandBuffer commands, VulkanBuffer indices, Stars stars) {
-        ByteBuffer constants = stack.malloc(68);
-        stars.transform.get(0, constants);
-        constants.putFloat(64, stars.brightness);
-        vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, starPipeline);
-        vkCmdPushConstants(commands, layout, STAGES, 0, constants);
-        vkCmdBindVertexBuffers(commands, 0, stack.longs(starVertices.handle()), stack.longs(0));
-        vkCmdBindIndexBuffer(commands, indices.handle(), 0, VK_INDEX_TYPE_UINT32);
-        int quads = stars.positions.length / (4 * 3 * Float.BYTES);
-        vkCmdDrawIndexed(commands, quads * 6, 1, 0, 0, 0);
+    void drawStars(RenderPassBackend pass, Stars stars) {
+        int alignment = renderDevice.getDeviceInfo().limits().minUniformOffsetAlignment();
+        pass.setPipeline(starPipeline);
+        try (var uniform = renderDevice.createCommandEncoder().transientMemory()
+                .allocateGpuMapped(STAR_UNIFORM_BYTES, alignment, GpuBuffer.USAGE_UNIFORM)) {
+            ByteBuffer data = uniform.data();
+            stars.transform.get(0, data);
+            data.putFloat(TRANSFORM_BYTES, stars.brightness);
+            pass.setUniform(0, uniform.slice());
+        }
+        pass.setVertexBuffer(0, starVertices.slice());
+        pass.setIndexBuffer(starIndices, IndexType.INT);
+        pass.drawIndexed(starIndexCount, 1, 0, 0, 0);
     }
 
     @Override
     public void close() {
         if (starVertices != null) starVertices.close();
-        if (starPipeline != 0) vkDestroyPipeline(device, starPipeline, null);
+        if (starIndices != null) starIndices.close();
+        if (starPipeline != null) starPipeline.close();
         if (twilightPipeline != null) twilightPipeline.close();
         if (pipeline != null) pipeline.close();
         if (corners != null) corners.close();
-        if (layout != 0) vkDestroyPipelineLayout(device, layout, null);
     }
 }
