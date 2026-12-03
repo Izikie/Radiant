@@ -2,6 +2,17 @@ import java.io.OutputStream
 import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.HexFormat
+import java.util.zip.ZipFile
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes.*
+
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath("org.ow2.asm:asm:9.10.1") }
+}
 
 plugins {
     id("java-library")
@@ -37,12 +48,23 @@ val blaze3dJar = tasks.register<Jar>("blaze3dJar") {
     val clientJar = minecraftClient.map { it.singleFile }
     from(clientJar.map { zipTree(it) }) {
         include("com/mojang/blaze3d/**", "com/mojang/renderpearl/**", "com/mojang/math/**")
+        exclude(renderPearlPlatformClasses.map { "$it.class" })
     }
+    val adaptedClasses = layout.buildDirectory.dir("generated/renderPearlPlatform")
+    from(adaptedClasses)
     doFirst {
         val digest = MessageDigest.getInstance("SHA-1")
         DigestInputStream(clientJar.get().inputStream(), digest).use { it.transferTo(OutputStream.nullOutputStream()) }
         check(HexFormat.of().formatHex(digest.digest()) == minecraftClientSha1) {
             "The Minecraft 26.3 client download failed SHA-1 verification."
+        }
+        ZipFile(clientJar.get()).use { zip ->
+            for (name in renderPearlPlatformClasses) {
+                val output = adaptedClasses.get().file("$name.class").asFile
+                output.parentFile.mkdirs()
+                val bytes = zip.getInputStream(zip.getEntry("$name.class")).use { it.readAllBytes() }
+                output.writeBytes(adaptRenderPearlClass(name, bytes))
+            }
         }
     }
 }
@@ -105,6 +127,8 @@ dependencies {
     }
     impl("org.lwjgl:lwjgl-vulkan:$lwjglVer")
     impl(libs.joml)
+    impl("com.mojang:logging:1.7.12", transitive = true)
+    impl("com.mojang:jtracy:1.14.38")
 
     // --- Collections & Utilities ---
     impl(libs.guava, transitive = true)
@@ -152,4 +176,57 @@ fun DependencyHandler.impl(notation: Provider<*>, transitive: Boolean = false) {
     api(notation) {
         isTransitive = transitive
     }
+}
+
+val renderPearlVulkan = "com/mojang/renderpearl/backend/vulkan/"
+val renderPearlPlatformClasses = listOf(
+    "${renderPearlVulkan}VulkanBackend",
+    "${renderPearlVulkan}VulkanDevice",
+    "${renderPearlVulkan}VulkanGpuTexture",
+    "${renderPearlVulkan}VulkanGpuTextureView",
+    "${renderPearlVulkan}VulkanInstance",
+    "${renderPearlVulkan}VulkanTransientMemory",
+    "com/mojang/renderpearl/frontend/FrontendGpuDevice",
+)
+
+// The in-game slice uses GLFW and Radiant's process state. The standalone probe uses
+// the untouched client JAR. Keep the Vulkan implementation and only redirect its host calls.
+fun adaptRenderPearlClass(className: String, bytes: ByteArray): ByteArray {
+    val platform = "net/radiant/render/vulkan/RenderPearlPlatform"
+    val reader = ClassReader(bytes)
+    val writer = ClassWriter(reader, 0)
+    reader.accept(object : ClassVisitor(ASM9, writer) {
+        override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor {
+            return object : MethodVisitor(ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) {
+                override fun visitMethodInsn(opcode: Int, owner: String, method: String, type: String, isInterface: Boolean) {
+                    fun hostCall(methodName: String, descriptor: String = type) =
+                        super.visitMethodInsn(INVOKESTATIC, platform, methodName, descriptor, false)
+                    when ("$owner.$method") {
+                        "org/lwjgl/sdl/SDLVulkan.SDL_Vulkan_GetInstanceExtensions" -> hostCall("instanceExtensions")
+                        "com/mojang/blaze3d/platform/NativeLibrariesBootstrap.isVulkanLoaderAvailable" -> hostCall("isVulkanAvailable")
+                        "${renderPearlVulkan}VulkanFeatureSets.optionalFeatureSets" -> hostCall("optionalFeatureSets")
+                        "${renderPearlVulkan}VulkanDebug.chainCreateInfo" -> hostCall("chainCreateInfo", "(L$owner;" + type.substring(1))
+                        "${renderPearlVulkan}VulkanConst.toVk" -> hostCall(if (className.endsWith("View")) "viewFormat" else "imageFormat")
+                        "org/lwjgl/vulkan/VkImageCreateInfo.flags" -> hostCall("imageFlags", "(L$owner;" + type.substring(1))
+                        "net/minecraft/util/Util.isAppleSiliconMac" -> hostCall("isAppleSiliconMac")
+                        "net/minecraft/util/Util.getPlatform" -> super.visitMethodInsn(INVOKESTATIC, "org/lwjgl/system/Platform", "get", "()Lorg/lwjgl/system/Platform;", false)
+                        "net/minecraft/SharedConstants.getCurrentVersion" -> hostCall("applicationVersion", "()I")
+                        "net/minecraft/WorldVersion.dataVersion", "net/minecraft/world/level/storage/DataVersion.version" -> Unit
+                        "net/minecraft/util/Mth.log2" -> hostCall("log2")
+                        "net/minecraft/util/Mth.roundToward" -> hostCall("roundToward")
+                        else -> super.visitMethodInsn(opcode, owner, method, type, isInterface)
+                    }
+                }
+
+                override fun visitFieldInsn(opcode: Int, owner: String, name: String, descriptor: String) {
+                    when ("$owner.$name") {
+                        "net/minecraft/util/Util\$OS.OSX" -> super.visitFieldInsn(GETSTATIC, "org/lwjgl/system/Platform", "MACOSX", "Lorg/lwjgl/system/Platform;")
+                        "net/minecraft/SharedConstants.IS_RUNNING_IN_IDE" -> super.visitInsn(ICONST_0)
+                        else -> super.visitFieldInsn(opcode, owner, name, descriptor)
+                    }
+                }
+            }
+        }
+    }, 0)
+    return writer.toByteArray()
 }

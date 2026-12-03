@@ -21,8 +21,8 @@ import java.util.List;
 
 import static org.lwjgl.system.MemoryUtil.memFree;
 import static org.lwjgl.vulkan.VK10.*;
-import static org.lwjgl.vulkan.VK13.vkCmdBeginRendering;
-import static org.lwjgl.vulkan.VK13.vkCmdEndRendering;
+import static org.lwjgl.vulkan.KHRDynamicRendering.vkCmdBeginRenderingKHR;
+import static org.lwjgl.vulkan.KHRDynamicRendering.vkCmdEndRenderingKHR;
 
 final class VulkanTerrainScene implements VulkanScene {
     private final VulkanAtlasUpdates atlasUpdates = new VulkanAtlasUpdates();
@@ -219,7 +219,7 @@ final class VulkanTerrainScene implements VulkanScene {
     }
 
     @Override
-    public void recordMainTarget(MemoryStack stack, VkCommandBuffer commands, VkRenderingInfo target) {
+    public void recordMainTarget(MemoryStack stack, VkCommandBuffer commands, VkRenderingInfo target, Runnable clearTarget) {
         int width = target.renderArea().extent().width();
         int height = target.renderArea().extent().height();
         float scale = Math.min((float) width / sourceWidth, (float) height / sourceHeight);
@@ -229,23 +229,30 @@ final class VulkanTerrainScene implements VulkanScene {
         FrameGraphBuilder graph = new FrameGraphBuilder();
         ResourceHandle<VkRenderingInfo> mainTarget = graph.importExternal("main", target);
         FramePass clear = graph.addPass("clear");
-        ResourceHandle<VkRenderingInfo> clearedTarget = clear.readsAndWrites(mainTarget);
-        clear.executes(() -> {
-            // The comparison backend clears on load and shares this rendering scope across the graph.
-            vkCmdBeginRendering(commands, clearedTarget.get());
+        ResourceHandle<VkRenderingInfo> worldTarget = clear.readsAndWrites(mainTarget);
+        clear.executes(clearTarget);
+        // Sky and main still share the legacy draw scope while their pipelines are Vulkan-native.
+        Runnable beginDraws = () -> {
+            vkCmdBeginRenderingKHR(commands, target);
             VulkanGraphics.viewport(stack, commands, (width - viewWidth) / 2, (height - viewHeight) / 2, viewWidth, viewHeight);
-        });
-        ResourceHandle<VkRenderingInfo> worldTarget = clearedTarget;
-        if (upperSky != null || lowerSky != null || twilight != null || sun.visible || moon.visible || stars != null) {
+        };
+        boolean hasSky = upperSky != null || lowerSky != null || twilight != null || sun.visible || moon.visible || stars != null;
+        if (hasSky) {
             FramePass sky = graph.addPass("sky");
             worldTarget = sky.readsAndWrites(worldTarget);
-            sky.executes(() -> drawSky(stack, commands));
+            sky.executes(() -> {
+                beginDraws.run();
+                drawSky(stack, commands);
+            });
         }
         FramePass main = graph.addPass("main");
         main.readsAndWrites(worldTarget);
-        main.executes(() -> drawMain(stack, commands, width, height, viewWidth, viewHeight));
+        main.executes(() -> {
+            if (!hasSky) beginDraws.run();
+            drawMain(stack, commands, width, height, viewWidth, viewHeight);
+        });
         graph.execute(GraphicsResourceAllocator.UNPOOLED);
-        vkCmdEndRendering(commands);
+        vkCmdEndRenderingKHR(commands);
     }
 
     private void drawSky(MemoryStack stack, VkCommandBuffer commands) {

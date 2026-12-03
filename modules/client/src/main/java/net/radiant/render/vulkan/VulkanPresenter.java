@@ -1,6 +1,12 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.commands.GpuFence;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
 import net.radiant.util.NativeImage;
+import org.joml.Vector4f;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
@@ -8,6 +14,7 @@ import org.lwjgl.vulkan.*;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.nio.LongBuffer;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -17,14 +24,10 @@ import static org.lwjgl.glfw.GLFW.glfwGetFramebufferSize;
 import static org.lwjgl.glfw.GLFW.glfwGetWindowAttrib;
 import static org.lwjgl.glfw.GLFWVulkan.*;
 import static org.lwjgl.vulkan.EXTDebugUtils.*;
-import static org.lwjgl.vulkan.EXTDepthClipControl.VK_EXT_DEPTH_CLIP_CONTROL_EXTENSION_NAME;
-import static org.lwjgl.vulkan.EXTLineRasterization.VK_EXT_LINE_RASTERIZATION_EXTENSION_NAME;
-import static org.lwjgl.vulkan.EXTValidationFeatures.*;
 import static org.lwjgl.vulkan.KHRSurface.*;
 import static org.lwjgl.vulkan.KHRSwapchain.*;
 import static org.lwjgl.vulkan.VK10.*;
-import static org.lwjgl.vulkan.VK11.vkGetPhysicalDeviceFeatures2;
-import static org.lwjgl.vulkan.VK13.VK_API_VERSION_1_3;
+import static org.lwjgl.vulkan.KHRSynchronization2.VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT_KHR;
 
 /** Owns the surface, graphics queue and swapchain on the presentation thread. */
 public final class VulkanPresenter implements AutoCloseable {
@@ -33,18 +36,19 @@ public final class VulkanPresenter implements AutoCloseable {
     private final VulkanScene scene;
     private final boolean frameCaptureEnabled;
     private final AtomicInteger validationErrors = new AtomicInteger();
+    private GpuDevice renderPearl;
+    private VulkanCommandEncoder encoder;
     private VkInstance instance;
     private VkDebugUtilsMessengerCallbackEXT debugCallback;
     private long debugMessenger;
     private long surface;
     private VkPhysicalDevice physicalDevice;
-    private int queueFamily;
     private VkDevice device;
     private VkQueue queue;
     private long commandPool;
     private VkCommandBuffer commands;
     private long imageAvailable;
-    private long frameFence;
+    private GpuFence frameFence;
     private long swapchain;
     private long[] images;
     private VulkanRenderTarget colorTarget;
@@ -54,6 +58,7 @@ public final class VulkanPresenter implements AutoCloseable {
     private int imageWidth;
     private int imageHeight;
     private int pipelineFormat;
+    private boolean srgbSurface;
     private boolean swapchainReadable;
     private VulkanRenderTarget depth;
 
@@ -66,170 +71,46 @@ public final class VulkanPresenter implements AutoCloseable {
     public void initialize(boolean validation) {
         requireOwner();
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            PointerBuffer requiredExtensions = glfwGetRequiredInstanceExtensions();
-            if (requiredExtensions == null) {
-                throw new IllegalStateException("GLFW could not find Vulkan surface extensions");
-            }
-            PointerBuffer extensions = stack.mallocPointer(requiredExtensions.remaining() + (validation ? 2 : 0));
-            extensions.put(requiredExtensions);
-            if (validation) {
-                extensions.put(stack.UTF8(VK_EXT_DEBUG_UTILS_EXTENSION_NAME));
-                extensions.put(stack.UTF8(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME));
-            }
-            extensions.flip();
-            VkApplicationInfo app = VkApplicationInfo.calloc(stack).sType$Default()
-                    .pApplicationName(stack.UTF8("Radiant")).apiVersion(VK_API_VERSION_1_3);
-            VkInstanceCreateInfo info = VkInstanceCreateInfo.calloc(stack).sType$Default()
-                    .pApplicationInfo(app).ppEnabledExtensionNames(extensions);
-            VkDebugUtilsMessengerCreateInfoEXT debug = null;
-            if (validation) {
-                debugCallback = VkDebugUtilsMessengerCallbackEXT.create((severity, type, data, user) -> {
-                    if ((severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) != 0) {
-                        validationErrors.incrementAndGet();
-                    }
-                    System.err.println(VkDebugUtilsMessengerCallbackDataEXT.create(data).pMessageString());
-                    return VK_FALSE;
-                });
-                debug = VkDebugUtilsMessengerCreateInfoEXT.calloc(stack).sType$Default()
-                        .messageSeverity(VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
-                        .messageType(VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
-                                | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT)
-                        .pfnUserCallback(debugCallback);
-                VkValidationFeaturesEXT features = VkValidationFeaturesEXT.calloc(stack).sType$Default()
-                        .pEnabledValidationFeatures(stack.ints(VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT))
-                        .pNext(debug.address());
-                info.ppEnabledLayerNames(stack.pointers(stack.UTF8("VK_LAYER_KHRONOS_validation"))).pNext(features.address());
-            }
-            PointerBuffer instancePointer = stack.mallocPointer(1);
-            check(vkCreateInstance(info, null, instancePointer), "create Vulkan instance");
-            instance = new VkInstance(instancePointer.get(0), info);
+            renderPearl = RenderPearlPlatform.createDevice(validation);
+            var backend = RenderPearlPlatform.backend(renderPearl);
+            instance = backend.instance().vkInstance();
+            encoder = backend.createCommandEncoder();
+            device = backend.vkDevice();
+            physicalDevice = device.getPhysicalDevice();
+            queue = backend.graphicsQueue().vkQueue();
+            if (validation) createDebugMessenger(stack);
 
             LongBuffer handle = stack.mallocLong(1);
-            if (debug != null) {
-                check(vkCreateDebugUtilsMessengerEXT(instance, debug, null, handle), "create Vulkan debug messenger");
-                debugMessenger = handle.get(0);
-            }
             check(glfwCreateWindowSurface(instance, window, null, handle), "create window surface");
             surface = handle.get(0);
-            selectDevice(stack);
-            createDevice(stack);
-            createFrameResources(stack);
+            int queueFamily = backend.graphicsQueue().queueFamilyIndex();
+            IntBuffer supported = stack.mallocInt(1);
+            check(vkGetPhysicalDeviceSurfaceSupportKHR(physicalDevice, queueFamily, surface, supported), "query surface support");
+            if (supported.get(0) == VK_FALSE) {
+                throw new IllegalStateException("RenderPearl's graphics queue cannot present to the GLFW surface");
+            }
+            createFrameResources(stack, queueFamily);
             scene.initialize(physicalDevice, device, queue, commands);
         }
     }
 
-    private void selectDevice(MemoryStack stack) {
-        IntBuffer count = stack.mallocInt(1);
-        check(vkEnumeratePhysicalDevices(instance, count, null), "count physical devices");
-        if (count.get(0) == 0) {
-            throw new IllegalStateException("No Vulkan physical devices found");
-        }
-        PointerBuffer devices = stack.mallocPointer(count.get(0));
-        check(vkEnumeratePhysicalDevices(instance, count, devices), "enumerate physical devices");
-        int bestScore = -1;
-        for (int i = 0; i < count.get(0); i++) {
-            try (MemoryStack local = MemoryStack.stackPush()) {
-                VkPhysicalDevice candidate = new VkPhysicalDevice(devices.get(i), instance);
-                VkPhysicalDeviceProperties properties = VkPhysicalDeviceProperties.malloc(local);
-                vkGetPhysicalDeviceProperties(candidate, properties);
-                if (properties.apiVersion() < VK_API_VERSION_1_3) {
-                    continue;
-                }
-                VkPhysicalDeviceVulkan13Features renderFeatures = VkPhysicalDeviceVulkan13Features.calloc(local).sType$Default();
-                VkPhysicalDeviceFeatures2 features = VkPhysicalDeviceFeatures2.calloc(local).sType$Default()
-                        .pNext(renderFeatures.address());
-                vkGetPhysicalDeviceFeatures2(candidate, features);
-                if (!renderFeatures.dynamicRendering()) {
-                    continue;
-                }
-                int family = findPresentQueue(candidate, local);
-                if (family == -1) {
-                    continue;
-                }
-                int score = properties.deviceType() == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? 2 : 1;
-                if (score > bestScore) {
-                    bestScore = score;
-                    physicalDevice = candidate;
-                    queueFamily = family;
-                }
-            }
-        }
-        if (physicalDevice == null) {
-            throw new IllegalStateException("No Vulkan 1.3 device with dynamic rendering and a graphics/present queue");
-        }
-        VkPhysicalDeviceProperties properties = VkPhysicalDeviceProperties.malloc(stack);
-        vkGetPhysicalDeviceProperties(physicalDevice, properties);
-        System.out.println("Vulkan device: " + properties.deviceNameString());
+    private void createDebugMessenger(MemoryStack stack) {
+        debugCallback = VkDebugUtilsMessengerCallbackEXT.create((severity, type, data, user) -> {
+            validationErrors.incrementAndGet();
+            System.err.println(VkDebugUtilsMessengerCallbackDataEXT.create(data).pMessageString());
+            return VK_FALSE;
+        });
+        var debug = VkDebugUtilsMessengerCreateInfoEXT.calloc(stack).sType$Default()
+                .messageSeverity(VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
+                .messageType(VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
+                        | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT)
+                .pfnUserCallback(debugCallback);
+        LongBuffer handle = stack.mallocLong(1);
+        check(vkCreateDebugUtilsMessengerEXT(instance, debug, null, handle), "create Vulkan debug messenger");
+        debugMessenger = handle.get(0);
     }
 
-    private int findPresentQueue(VkPhysicalDevice candidate, MemoryStack stack) {
-        IntBuffer count = stack.mallocInt(1);
-        check(vkEnumerateDeviceExtensionProperties(candidate, (ByteBuffer) null, count, null), "count device extensions");
-        VkExtensionProperties.Buffer extensions = VkExtensionProperties.malloc(count.get(0), stack);
-        check(vkEnumerateDeviceExtensionProperties(candidate, (ByteBuffer) null, count, extensions), "enumerate device extensions");
-        if (extensions.stream().noneMatch(extension -> VK_KHR_SWAPCHAIN_EXTENSION_NAME.equals(extension.extensionNameString()))) {
-            return -1;
-        }
-        vkGetPhysicalDeviceQueueFamilyProperties(candidate, count, null);
-        VkQueueFamilyProperties.Buffer families = VkQueueFamilyProperties.malloc(count.get(0), stack);
-        vkGetPhysicalDeviceQueueFamilyProperties(candidate, count, families);
-        IntBuffer supported = stack.mallocInt(1);
-        for (int i = 0; i < count.get(0); i++) {
-            if ((families.get(i).queueFlags() & VK_QUEUE_GRAPHICS_BIT) != 0) {
-                check(vkGetPhysicalDeviceSurfaceSupportKHR(candidate, i, surface, supported), "query surface support");
-                if (supported.get(0) != VK_FALSE) {
-                    return i;
-                }
-            }
-        }
-        return -1;
-    }
-
-    private void createDevice(MemoryStack stack) {
-        VkDeviceQueueCreateInfo.Buffer queues = VkDeviceQueueCreateInfo.calloc(1, stack);
-        queues.get(0).sType$Default().queueFamilyIndex(queueFamily).pQueuePriorities(stack.floats(1.0f));
-        PointerBuffer enabledExtensions = stack.mallocPointer(3);
-        enabledExtensions.put(stack.UTF8(VK_KHR_SWAPCHAIN_EXTENSION_NAME));
-        VkDeviceCreateInfo info = VkDeviceCreateInfo.calloc(stack).sType$Default().pQueueCreateInfos(queues);
-        VkPhysicalDeviceVulkan13Features renderFeatures = VkPhysicalDeviceVulkan13Features.calloc(stack).sType$Default()
-                .dynamicRendering(true);
-        // Use OpenGL's native clip volume when the selected Vulkan device exposes it.
-        IntBuffer count = stack.mallocInt(1);
-        check(vkEnumerateDeviceExtensionProperties(physicalDevice, (ByteBuffer) null, count, null), "count device extensions");
-        VkExtensionProperties.Buffer extensions = VkExtensionProperties.malloc(count.get(0), stack);
-        check(vkEnumerateDeviceExtensionProperties(physicalDevice, (ByteBuffer) null, count, extensions), "read device extensions");
-        if (extensions.stream().anyMatch(e -> VK_EXT_DEPTH_CLIP_CONTROL_EXTENSION_NAME.equals(e.extensionNameString()))) {
-            VkPhysicalDeviceDepthClipControlFeaturesEXT clip = VkPhysicalDeviceDepthClipControlFeaturesEXT.calloc(stack).sType$Default();
-            vkGetPhysicalDeviceFeatures2(physicalDevice, VkPhysicalDeviceFeatures2.calloc(stack).sType$Default().pNext(clip));
-            if (clip.depthClipControl()) {
-                enabledExtensions.put(stack.UTF8(VK_EXT_DEPTH_CLIP_CONTROL_EXTENSION_NAME));
-                renderFeatures.pNext(clip.address());
-            }
-        }
-        if (extensions.stream().anyMatch(e -> VK_EXT_LINE_RASTERIZATION_EXTENSION_NAME.equals(e.extensionNameString()))) {
-            var lines = VkPhysicalDeviceLineRasterizationFeaturesEXT.calloc(stack).sType$Default();
-            var features = VkPhysicalDeviceFeatures2.calloc(stack).sType$Default().pNext(lines.address());
-            vkGetPhysicalDeviceFeatures2(physicalDevice, features);
-            var properties = VkPhysicalDeviceProperties.malloc(stack);
-            vkGetPhysicalDeviceProperties(physicalDevice, properties);
-            if (features.features().wideLines() && lines.bresenhamLines() && properties.limits().lineWidthRange(1) >= 2) {
-                enabledExtensions.put(stack.UTF8(VK_EXT_LINE_RASTERIZATION_EXTENSION_NAME));
-                info.pEnabledFeatures(VkPhysicalDeviceFeatures.calloc(stack).wideLines(true));
-                var enableLines = VkPhysicalDeviceLineRasterizationFeaturesEXT.calloc(stack).sType$Default().bresenhamLines(true);
-                enableLines.pNext(renderFeatures.pNext());
-                renderFeatures.pNext(enableLines.address());
-            }
-        }
-        info.ppEnabledExtensionNames(enabledExtensions.flip());
-        info.pNext(renderFeatures.address());
-        PointerBuffer pointer = stack.mallocPointer(1);
-        check(vkCreateDevice(physicalDevice, info, null, pointer), "create Vulkan device");
-        device = new VkDevice(pointer.get(0), physicalDevice, info);
-        vkGetDeviceQueue(device, queueFamily, 0, pointer);
-        queue = new VkQueue(pointer.get(0), device);
-    }
-
-    private void createFrameResources(MemoryStack stack) {
+    private void createFrameResources(MemoryStack stack, int queueFamily) {
         LongBuffer handle = stack.mallocLong(1);
         VkCommandPoolCreateInfo poolInfo = VkCommandPoolCreateInfo.calloc(stack).sType$Default()
                 .queueFamilyIndex(queueFamily).flags(VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
@@ -240,9 +121,6 @@ public final class VulkanPresenter implements AutoCloseable {
         PointerBuffer pointer = stack.mallocPointer(1);
         check(vkAllocateCommandBuffers(device, commandInfo, pointer), "allocate command buffer");
         commands = new VkCommandBuffer(pointer.get(0), device);
-        VkFenceCreateInfo fenceInfo = VkFenceCreateInfo.calloc(stack).sType$Default().flags(VK_FENCE_CREATE_SIGNALED_BIT);
-        check(vkCreateFence(device, fenceInfo, null, handle), "create frame fence");
-        frameFence = handle.get(0);
         imageAvailable = createSemaphore(stack, handle);
     }
 
@@ -332,14 +210,13 @@ public final class VulkanPresenter implements AutoCloseable {
             case VK_FORMAT_R8G8B8A8_SRGB -> VK_FORMAT_R8G8B8A8_UNORM;
             default -> imageFormat;
         };
-        colorTarget = new VulkanRenderTarget(device);
-        colorTarget.initialize(stack, physicalDevice, imageFormat, attachmentFormat, imageWidth, imageHeight,
-                VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
-        if (scene.depthFormat() != VK_FORMAT_UNDEFINED) {
-            depth = new VulkanRenderTarget(device);
-            depth.initialize(stack, physicalDevice, scene.depthFormat(), scene.depthFormat(), imageWidth, imageHeight,
-                    VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_IMAGE_ASPECT_DEPTH_BIT);
-        }
+        srgbSurface = imageFormat != attachmentFormat;
+        int attachments = GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_COPY_DST;
+        colorTarget = RenderPearlPlatform.createTarget(renderPearl, "Comparison color", imageFormat, attachmentFormat,
+                GpuFormat.RGBA8_UNORM, imageWidth, imageHeight, attachments | GpuTexture.USAGE_COPY_SRC);
+        int depthFormat = scene.depthFormat();
+        depth = RenderPearlPlatform.createTarget(renderPearl, "Comparison depth", depthFormat, depthFormat,
+                GpuFormat.D32_FLOAT, imageWidth, imageHeight, attachments);
         if (pipelineFormat != attachmentFormat) {
             scene.configureTarget(attachmentFormat);
             pipelineFormat = attachmentFormat;
@@ -353,7 +230,7 @@ public final class VulkanPresenter implements AutoCloseable {
     boolean present(float red, float green, float blue, FrameCapture capture) {
         requireOwner();
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            check(vkWaitForFences(device, frameFence, true, -1L), "wait for frame fence");
+            awaitFrame();
             scene.releaseCompletedResources();
             IntBuffer width = stack.mallocInt(1);
             IntBuffer height = stack.mallocInt(1);
@@ -377,20 +254,19 @@ public final class VulkanPresenter implements AutoCloseable {
                 check(acquire, "acquire swapchain image");
             }
             int index = imageIndex.get(0);
-            check(vkResetCommandPool(device, commandPool, 0), "reset command pool");
             boolean shouldRead = capture != null && swapchainReadable && capture.width == imageWidth && capture.height == imageHeight;
             try (VulkanBuffer readback = shouldRead ? VulkanBuffer.mapped(physicalDevice, device,
                     Math.multiplyExact(Math.multiplyExact(imageWidth, imageHeight), 4), VK_BUFFER_USAGE_TRANSFER_DST_BIT) : null) {
-                recordFrame(stack, index, red, green, blue, readback);
-                VkSubmitInfo submit = VkSubmitInfo.calloc(stack).sType$Default()
-                        .waitSemaphoreCount(1).pWaitSemaphores(stack.longs(imageAvailable))
-                        .pWaitDstStageMask(stack.ints(VK_PIPELINE_STAGE_TRANSFER_BIT))
-                        .pCommandBuffers(stack.pointers(commands)).pSignalSemaphores(stack.longs(renderFinished[index]));
-                check(vkResetFences(device, frameFence), "reset frame fence");
-                check(vkQueueSubmit(queue, submit, frameFence), "submit frame");
-                if (readback != null) {
-                    check(vkWaitForFences(device, frameFence, true, -1L), "wait for screenshot readback");
-                }
+                recordMainTarget(stack, red, green, blue);
+                VkCommandBuffer blit = encoder.allocateAndBeginTransientCommandBuffer();
+                recordBlit(stack, blit, index, readback);
+                check(vkEndCommandBuffer(blit), "end presentation commands");
+                encoder.waitSemaphore(imageAvailable, 0, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT_KHR);
+                encoder.execute(blit);
+                encoder.signalSemaphore(renderFinished[index], 0, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT_KHR);
+                frameFence = encoder.createFence();
+                encoder.submit();
+                if (readback != null) awaitFrame();
                 VkPresentInfoKHR present = VkPresentInfoKHR.calloc(stack).sType$Default()
                         .pWaitSemaphores(stack.longs(renderFinished[index])).swapchainCount(1)
                         .pSwapchains(stack.longs(swapchain)).pImageIndices(imageIndex);
@@ -409,35 +285,44 @@ public final class VulkanPresenter implements AutoCloseable {
         }
     }
 
-    private void recordFrame(MemoryStack stack, int index, float red, float green, float blue, VulkanBuffer readback) {
-        VkCommandBufferBeginInfo begin = VkCommandBufferBeginInfo.calloc(stack).sType$Default()
-                .flags(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
-        check(vkBeginCommandBuffer(commands, begin), "begin frame commands");
-        scene.recordUploads(stack, commands);
-        scene.recordOffscreen(stack, commands, imageWidth, imageHeight);
-        VkImageMemoryBarrier.Buffer barrier = VkImageMemoryBarrier.calloc(1, stack);
-        VkImageMemoryBarrier transition = barrier.get(0).sType$Default().image(colorTarget.image())
-                .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED).dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
-                .oldLayout(VK_IMAGE_LAYOUT_UNDEFINED).newLayout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
-                .dstAccessMask(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
-        transition.subresourceRange().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).levelCount(1).layerCount(1);
-        vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-                0, null, null, barrier);
-        VkRenderingAttachmentInfo.Buffer colorTargets = VkRenderingAttachmentInfo.calloc(1, stack);
-        VkRenderingAttachmentInfo color = colorTargets.get(0).sType$Default().imageView(colorTarget.view())
-                .imageLayout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
-                .loadOp(VK_ATTACHMENT_LOAD_OP_CLEAR).storeOp(VK_ATTACHMENT_STORE_OP_STORE);
-        color.clearValue().color().float32(0, red).float32(1, green).float32(2, blue).float32(3, 1);
-        VkRenderingInfo pass = VkRenderingInfo.calloc(stack).sType$Default().layerCount(1).pColorAttachments(colorTargets);
-        pass.renderArea().extent().set(imageWidth, imageHeight);
-        if (depth != null) {
-            pass.pDepthAttachment(depth.depthAttachment(stack, commands));
+    private void awaitFrame() {
+        if (frameFence == null) return;
+        if (!frameFence.awaitCompletion(TimeUnit.SECONDS.toNanos(5))) {
+            throw new IllegalStateException("Timed out waiting for the RenderPearl comparison frame");
         }
-        scene.recordMainTarget(stack, commands, pass);
-        transition.oldLayout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL).newLayout(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
-                .srcAccessMask(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT).dstAccessMask(VK_ACCESS_TRANSFER_READ_BIT);
-        vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                0, null, null, barrier);
+        frameFence.close();
+        frameFence = null;
+    }
+
+    private void recordMainTarget(MemoryStack stack, float red, float green, float blue) {
+        VkCommandBuffer world = encoder.allocateAndBeginTransientCommandBuffer();
+        scene.recordUploads(stack, world);
+        scene.recordOffscreen(stack, world, imageWidth, imageHeight);
+        VkRenderingAttachmentInfo.Buffer colorAttachments = VkRenderingAttachmentInfo.calloc(1, stack);
+        colorTarget.attachment(colorAttachments.get(0));
+        VkRenderingInfo pass = VkRenderingInfo.calloc(stack).sType$Default().layerCount(1).pColorAttachments(colorAttachments)
+                .pDepthAttachment(depth.attachment(stack));
+        pass.renderArea().extent().set(imageWidth, imageHeight);
+        // A transfer clear addresses the image format, while the draw scope addresses its UNORM view.
+        Vector4f color = srgbSurface ? new Vector4f(linearize(red), linearize(green), linearize(blue), 1)
+                : new Vector4f(red, green, blue, 1);
+        scene.recordMainTarget(stack, world, pass, () -> renderPearl.createCommandEncoder()
+                .clearColorAndDepthTextures(colorTarget.texture(), color, depth.texture(), 1.0));
+        check(vkEndCommandBuffer(world), "end comparison draw commands");
+        encoder.execute(world);
+    }
+
+    private static float linearize(float channel) {
+        float value = Math.clamp(channel, 0, 1);
+        return value <= 0.04045f ? value / 12.92f : (float) Math.pow((value + 0.055) / 1.055, 2.4);
+    }
+
+    private void recordBlit(MemoryStack stack, VkCommandBuffer commands, int index, VulkanBuffer readback) {
+        VulkanCommandEncoder.memoryBarrier(commands, stack);
+        VkImageMemoryBarrier.Buffer barrier = VkImageMemoryBarrier.calloc(1, stack);
+        VkImageMemoryBarrier transition = barrier.get(0).sType$Default()
+                .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED).dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED);
+        transition.subresourceRange().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).levelCount(1).layerCount(1);
         transition.image(images[index]).oldLayout(VK_IMAGE_LAYOUT_UNDEFINED).newLayout(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
                 .srcAccessMask(0).dstAccessMask(VK_ACCESS_TRANSFER_WRITE_BIT);
         vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, null, null, barrier);
@@ -449,21 +334,20 @@ public final class VulkanPresenter implements AutoCloseable {
         blit.srcOffsets(0).set(0, imageHeight, 0);
         blit.srcOffsets(1).set(imageWidth, 0, 1);
         blit.dstOffsets(1).set(imageWidth, imageHeight, 1);
-        vkCmdBlitImage(commands, colorTarget.image(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+        vkCmdBlitImage(commands, colorTarget.image(), VK_IMAGE_LAYOUT_GENERAL,
                 images[index], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, blit, VK_FILTER_NEAREST);
         transition.oldLayout(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL).srcAccessMask(VK_ACCESS_TRANSFER_WRITE_BIT);
         if (readback != null) {
             transition.newLayout(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL).dstAccessMask(VK_ACCESS_TRANSFER_READ_BIT);
             vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, null, null, barrier);
-            recordScreenshot(stack, images[index], readback.handle());
+            recordScreenshot(stack, commands, images[index], readback.handle());
             transition.oldLayout(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL).srcAccessMask(VK_ACCESS_TRANSFER_READ_BIT);
         }
         transition.newLayout(VK_IMAGE_LAYOUT_PRESENT_SRC_KHR).dstAccessMask(0);
         vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, null, null, barrier);
-        check(vkEndCommandBuffer(commands), "end frame commands");
     }
 
-    private void recordScreenshot(MemoryStack stack, long image, long buffer) {
+    private void recordScreenshot(MemoryStack stack, VkCommandBuffer commands, long image, long buffer) {
         VkBufferImageCopy.Buffer region = VkBufferImageCopy.calloc(1, stack);
         region.get(0).imageSubresource().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).layerCount(1);
         region.get(0).imageExtent().set(imageWidth, imageHeight, 1);
@@ -533,15 +417,17 @@ public final class VulkanPresenter implements AutoCloseable {
             vkDeviceWaitIdle(device);
             scene.close();
             if (imageAvailable != 0) vkDestroySemaphore(device, imageAvailable, null);
-            if (frameFence != 0) vkDestroyFence(device, frameFence, null);
+            if (frameFence != null) frameFence.close();
             if (commandPool != 0) vkDestroyCommandPool(device, commandPool, null);
-            vkDestroyDevice(device, null);
-            device = null;
         }
         if (instance != null) {
             if (surface != 0) vkDestroySurfaceKHR(instance, surface, null);
             if (debugMessenger != 0) vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, null);
-            vkDestroyInstance(instance, null);
+        }
+        if (renderPearl != null) {
+            renderPearl.close();
+            renderPearl = null;
+            device = null;
             instance = null;
         }
         if (debugCallback != null) {

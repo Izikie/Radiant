@@ -5,7 +5,7 @@ javafx-plugin = "0.1.0"
 
 # --- Core Runtimes & Engines ---
 netty = "4.2.3.Final"
-lwjgl = "3.3.6"
+lwjgl = "3.4.3"
 joml = "1.10.8"
 
 # --- Collections & Utilities ---
