@@ -1,5 +1,6 @@
 # Terrain parity measurements
 
+- <a id="renderpearl-translucent-terrain"></a>[RenderPearl translucent terrain](history/renderpearl-translucent-terrain.md) · `065ae20f` (107 exact populated frames across all four configurations)
 - <a id="renderpearl-opaque-terrain"></a>[RenderPearl opaque terrain](history/renderpearl-opaque-terrain.md) · `9c5ad9ca` (119 exact populated frames across all four configurations)
 - <a id="renderpearl-main-world-pass"></a>[RenderPearl main world pass](history/renderpearl-main-world-pass.md) · `2e78531c` (116 exact populated frames across all four configurations)
 - <a id="renderpearl-main-target-clear"></a>[RenderPearl main target clear](history/renderpearl-main-target-clear.md) · `69491d5e` (117 exact populated frames across all four configurations)
