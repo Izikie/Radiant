@@ -41,18 +41,12 @@ val renderPearlProbe = sourceSets.create("renderPearlProbe")
 configurations.named(renderPearlProbe.implementationConfigurationName) {
     extendsFrom(minecraftClientDependency.get())
 }
-val blaze3dJar = tasks.register<Jar>("blaze3dJar") {
-    archiveFileName.set("blaze3d-26.3.jar")
-    destinationDirectory.set(layout.buildDirectory.dir("dependencies"))
+val clientJar = minecraftClient.map { it.singleFile }
+val adaptedClasses = layout.buildDirectory.dir("generated/renderPearlPlatform")
+val adaptRenderPearl = tasks.register("adaptRenderPearl") {
     inputs.files(minecraftClient)
-    val clientJar = minecraftClient.map { it.singleFile }
-    from(clientJar.map { zipTree(it) }) {
-        include("com/mojang/blaze3d/**", "com/mojang/renderpearl/**", "com/mojang/math/**")
-        exclude(renderPearlPlatformClasses.map { "$it.class" })
-    }
-    val adaptedClasses = layout.buildDirectory.dir("generated/renderPearlPlatform")
-    from(adaptedClasses)
-    doFirst {
+    outputs.dir(adaptedClasses)
+    doLast {
         val digest = MessageDigest.getInstance("SHA-1")
         DigestInputStream(clientJar.get().inputStream(), digest).use { it.transferTo(OutputStream.nullOutputStream()) }
         check(HexFormat.of().formatHex(digest.digest()) == minecraftClientSha1) {
@@ -67,6 +61,16 @@ val blaze3dJar = tasks.register<Jar>("blaze3dJar") {
             }
         }
     }
+}
+val blaze3dJar = tasks.register<Jar>("blaze3dJar") {
+    archiveFileName.set("blaze3d-26.3.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("dependencies"))
+    val adaptedPaths = renderPearlPlatformClasses.map { "$it.class" }
+    from(clientJar.map { zipTree(it) }) {
+        include("com/mojang/blaze3d/**", "com/mojang/renderpearl/**", "com/mojang/math/**")
+        exclude(adaptedPaths)
+    }
+    from(adaptRenderPearl) { include(adaptedPaths) }
 }
 
 dependencies {
@@ -185,6 +189,7 @@ val renderPearlPlatformClasses = listOf(
     "${renderPearlVulkan}VulkanGpuTexture",
     "${renderPearlVulkan}VulkanGpuTextureView",
     "${renderPearlVulkan}VulkanInstance",
+    "${renderPearlVulkan}VulkanPhysicalDevice",
     "${renderPearlVulkan}VulkanTransientMemory",
     "com/mojang/renderpearl/frontend/FrontendGpuDevice",
 )
@@ -203,6 +208,8 @@ fun adaptRenderPearlClass(className: String, bytes: ByteArray): ByteArray {
                         super.visitMethodInsn(INVOKESTATIC, platform, methodName, descriptor, false)
                     when ("$owner.$method") {
                         "org/lwjgl/sdl/SDLVulkan.SDL_Vulkan_GetInstanceExtensions" -> hostCall("instanceExtensions")
+                        "org/lwjgl/sdl/SDLVulkan.SDL_Vulkan_GetPresentationSupport" ->
+                            super.visitMethodInsn(INVOKESTATIC, "org/lwjgl/glfw/GLFWVulkan", "glfwGetPhysicalDevicePresentationSupport", type, false)
                         "com/mojang/blaze3d/platform/NativeLibrariesBootstrap.isVulkanLoaderAvailable" -> hostCall("isVulkanAvailable")
                         "${renderPearlVulkan}VulkanFeatureSets.optionalFeatureSets" -> hostCall("optionalFeatureSets")
                         "${renderPearlVulkan}VulkanDebug.chainCreateInfo" -> hostCall("chainCreateInfo", "(L$owner;" + type.substring(1))
