@@ -9,7 +9,7 @@
 - <a id="resource-reload-and-same-world-re-entry"></a>[Resource reload and same-world re-entry](history/resource-reload-and-same-world-re-entry.md) · `96cafec5`
 - <a id="overworld-sky-background"></a>[Overworld sky background](history/overworld-sky-background.md) · `dde18013`, `2ba62e70` (132 exact populated frames with RenderPearl across all four configurations)
 - <a id="sunrise-and-sunset"></a>[Sunrise and sunset](history/sunrise-and-sunset.md) · `b6fa98c4`, `221234f5` (112 exact populated dusk and dawn fixture frames with RenderPearl)
-- <a id="textured-sun-and-moon"></a>[Textured sun and moon](history/textured-sun-and-moon.md) · `c59f5405`
+- <a id="textured-sun-and-moon"></a>[Textured sun and moon](history/textured-sun-and-moon.md) · `c59f5405`, `2a6b11cc` (272 exact populated celestial fixture frames with RenderPearl)
 - <a id="seeded-overworld-stars"></a>[Seeded overworld stars](history/seeded-overworld-stars.md) · `bcb460c6`
 - <a id="fast-overworld-clouds"></a>[Fast overworld clouds](history/fast-overworld-clouds.md) · `70bed0d6`
 - <a id="fancy-overworld-clouds"></a>[Fancy overworld clouds](history/fancy-overworld-clouds.md) · `b9825147`
