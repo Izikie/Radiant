@@ -319,7 +319,7 @@ final class VulkanTerrainScene implements VulkanScene {
         if (border.vertices != null) borderPipeline.draw(stack, commands, indices, border);
         if (!terrain) return;
         if (!frame.translucent.isEmpty()) {
-            drawCalls += pipeline.drawTranslucent(stack, commands, indices, frame.translucent);
+            drawCalls += pipeline.drawTranslucent(pass, quadIndices, frame.translucent, atlas, lightmap);
         }
         for (Draw draw : frame.opaque) {
             quads += draw.mesh.quads();

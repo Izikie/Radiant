@@ -68,10 +68,6 @@ final class VulkanTerrainMeshes implements AutoCloseable {
     }
 
     record Slice(Page page, int offset, int size) {
-        long buffer() {
-            return page.buffer.vkBuffer();
-        }
-
         GpuBufferSlice vertices() {
             return page.buffer.slice(offset, size);
         }
