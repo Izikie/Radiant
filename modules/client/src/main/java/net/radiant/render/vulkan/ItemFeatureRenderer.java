@@ -887,7 +887,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         new BindGroupLayout.UniformDescription("TerrainUniform", UniformType.UNIFORM_BUFFER),
                         new BindGroupLayout.UniformDescription("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER),
                         new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER)),
-                0, new DepthStencilState(depthTest, depthWrite), PolygonMode.FILL, false,
+                0, new DepthStencilState(depthTest, depthWrite), PolygonMode.FILL, true,
                 List.of(new ColorTargetState(blend)), PrimitiveTopology.QUADS);
         return RenderPearlPlatform.compilePipeline(renderDevice, state, colorFormat, depthFormat);
     }
