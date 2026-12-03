@@ -18,16 +18,17 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port opaque terrain draw submission in the RenderPearl main pass.
-  Trace the opaque branch of `ChunkSectionsToRender.renderGroup` in `26.3.jar`.
-  Preserve the ordered section submissions and the OpenGL main window. Run
-  same-frame parity across all four terrain configurations.
-- **Last verified renderer commit.** At `2e78531c`, RenderPearl opened and closed
-  the main world pass. Production `check.py` passed 116/116 populated frames
-  across all four OpenGL terrain configurations, with zero differing pixels
-  and zero Vulkan validation errors (`run-5e54w813`).
-- **Remaining gap.** Radiant still records native Vulkan draw commands inside
-  RenderPearl's main pass. Sky shader compilation uses Radiant's shaderc path.
+- **Next step.** Port translucent terrain draw submission in the RenderPearl
+  main pass. Trace the classic-transparency terrain group and pipeline state in
+  `26.3.jar`. Preserve the legacy blend and depth behavior, sorted section
+  submissions, and the OpenGL main window. Run same-frame parity across all
+  four terrain configurations.
+- **Last verified renderer commit.** At `9c5ad9ca`, RenderPearl submitted solid
+  and cutout terrain in the main pass. Production `check.py` passed 119/119
+  populated frames across all four OpenGL terrain configurations, with zero
+  differing pixels and zero Vulkan validation errors (`run-nyxsolxq`).
+- **Remaining gap.** Translucent terrain and main-pass features still record
+  native Vulkan draws. Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
   pending. Other entity and block-entity draws, remaining frame composition, and an
