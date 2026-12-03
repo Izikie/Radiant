@@ -18,17 +18,18 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the sunrise and sunset gradient to a RenderPearl pipeline inside
-  the sky pass. Trace `SkyRenderer.renderSunriseAndSunset` in `26.3.jar` for the pipeline
-  and inputs. Keep the main window on OpenGL and verify all four terrain configurations
-  with a same-frame fixture that shows the gradient.
-- **Last verified renderer commit.** At `2ba62e70`, RenderPearl loaded the cleared main
-  target into its sky pass and drew both sky background planes through its Vulkan pipeline.
-  Production `check.py` passed 132/132 populated frames across all four OpenGL terrain
-  configurations with zero differing pixels and zero Vulkan validation errors.
-- **Remaining gap.** Twilight, sun, moon and stars still use Radiant's native Vulkan
-  pipelines inside the sky pass. Main still records Radiant's Vulkan draw commands.
-  Shader compilation for the background planes uses Radiant's shaderc path.
+- **Next step.** Port the sun and moon to a shared RenderPearl celestial pipeline inside
+  the sky pass. Trace `SkyRenderer.renderSun` and `SkyRenderer.renderMoon` in `26.3.jar`
+  for the pipeline and inputs. Keep the main window on OpenGL and verify all four terrain
+  configurations with a same-frame fixture that shows both bodies.
+- **Last verified renderer commit.** At `221234f5`, RenderPearl drew the sunrise and
+  sunset gradient inside its sky pass. Production `check.py` passed 109/109 populated
+  frames after restoring the production build, and the dusk and dawn fixture passed
+  112/112 populated frames across the same four OpenGL terrain configurations.
+  Both runs reported zero differing pixels and zero Vulkan validation errors.
+- **Remaining gap.** Sun, moon and stars still use Radiant's native Vulkan pipelines
+  inside the sky pass. Main still records Radiant's Vulkan draw commands. Sky background
+  and twilight shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
   pending. Other entity and block-entity draws, remaining frame composition, and an
