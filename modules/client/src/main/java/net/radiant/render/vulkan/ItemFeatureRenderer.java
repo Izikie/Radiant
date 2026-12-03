@@ -989,9 +989,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
-    void draw(MemoryStack stack, VkCommandBuffer commands, VulkanTerrainPipeline terrain, VulkanBuffer indices, Batch batch, int firstVertex) {
+    void draw(MemoryStack stack, VkCommandBuffer commands, VulkanTerrainPipeline terrain, long indices, Batch batch, int firstVertex) {
         terrain.bindFrame(stack, commands, layout);
-        vkCmdBindIndexBuffer(commands, indices.handle(), 0, VK_INDEX_TYPE_UINT32);
+        vkCmdBindIndexBuffer(commands, indices, 0, VK_INDEX_TYPE_UINT32);
         vkCmdBindVertexBuffers(commands, 0, stack.longs(vertices.handle(), vertices.handle()), stack.longs(0, batch.colorOffset));
         ByteBuffer parameters = stack.malloc(CONSTANTS - VulkanFogState.BYTES);
         int instance = 0;

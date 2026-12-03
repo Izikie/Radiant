@@ -96,7 +96,7 @@ final class VulkanTextureBindings implements AutoCloseable {
     void setTexture(int slot, VulkanTexture texture) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             var info = VkDescriptorImageInfo.calloc(1, stack);
-            info.get(0).sampler(texture.sampler()).imageView(texture.view()).imageLayout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            info.get(0).sampler(texture.sampler()).imageView(texture.view()).imageLayout(texture.sampledLayout());
             var write = VkWriteDescriptorSet.calloc(1, stack);
             write.get(0).sType$Default().dstSet(sets[slot]).descriptorType(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
                     .descriptorCount(1).pImageInfo(info);

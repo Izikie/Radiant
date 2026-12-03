@@ -1,5 +1,7 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.renderpearl.frontend.shaders.SPIRVModule;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 
@@ -9,6 +11,7 @@ import java.util.function.Function;
 
 import static org.lwjgl.opengl.GL11.GL_VENDOR;
 import static org.lwjgl.opengl.GL11.glGetString;
+import static org.lwjgl.system.MemoryUtil.memAlloc;
 import static org.lwjgl.util.shaderc.Shaderc.*;
 import static org.lwjgl.vulkan.VK10.*;
 
@@ -18,6 +21,10 @@ final class VulkanGraphics {
     enum Blend { OPAQUE, TRANSLUCENT, PREMULTIPLIED, ADDITIVE, SRC_ALPHA_ONE, ONE_ONE, BLOCK_DAMAGE, PARTICLE, ITEM_GLINT, SRC_ALPHA_DST_ALPHA }
 
     private VulkanGraphics() {
+    }
+
+    static SPIRVModule spirvModule(String source, ShaderType type, int kind, String name) {
+        return withSpirv(source, kind, name, bytes -> new SPIRVModule(memAlloc(bytes.remaining()).put(bytes).flip(), type));
     }
 
     // AMD OpenGL offsets the reference D24 attachment by four fixed depth steps per unit.

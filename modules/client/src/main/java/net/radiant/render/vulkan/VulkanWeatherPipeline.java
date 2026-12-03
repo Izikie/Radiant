@@ -106,11 +106,11 @@ final class VulkanWeatherPipeline implements AutoCloseable {
         for (Batch batch : weather.batches) target.put(batch.vertices);
     }
 
-    void draw(MemoryStack stack, VkCommandBuffer commands, VulkanBuffer indices, State weather) {
+    void draw(MemoryStack stack, VkCommandBuffer commands, long indices, State weather) {
         vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
         vkCmdPushConstants(commands, layout, STAGES, 0, weather.draw.constants(stack));
         textures.bind(stack, commands, layout, LIGHTMAP, 1);
-        vkCmdBindIndexBuffer(commands, indices.handle(), 0, VK_INDEX_TYPE_UINT32);
+        vkCmdBindIndexBuffer(commands, indices, 0, VK_INDEX_TYPE_UINT32);
         vkCmdBindVertexBuffers(commands, 0, stack.longs(vertices.handle()), stack.longs(0));
         int firstVertex = 0;
         for (Batch batch : weather.batches) {

@@ -1,7 +1,9 @@
 package net.radiant.render.vulkan;
 
-import org.lwjgl.vulkan.VkDevice;
-import org.lwjgl.vulkan.VkPhysicalDevice;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
+import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -9,20 +11,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-import static org.lwjgl.vulkan.VK10.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
-
 final class VulkanTerrainMeshes implements AutoCloseable {
     static final int STRIDE = 28;
     private static final int PAGE_SIZE = 8 * 1024 * 1024;
 
-    private final VkPhysicalDevice physicalDevice;
-    private final VkDevice device;
+    private final VulkanDevice device;
     private final List<Page> pages = new ArrayList<>();
     private final List<Slice> retired = new ArrayList<>();
     private final List<Slice> awaitingFence = new ArrayList<>();
 
-    VulkanTerrainMeshes(VkPhysicalDevice physicalDevice, VkDevice device) {
-        this.physicalDevice = physicalDevice;
+    VulkanTerrainMeshes(VulkanDevice device) {
         this.device = device;
     }
 
@@ -31,15 +29,16 @@ final class VulkanTerrainMeshes implements AutoCloseable {
         for (Page page : pages) {
             int offset = page.allocate(size);
             if (offset >= 0) {
-                page.buffer.write(offset, vertices);
+                page.mapping.data().put(offset, vertices, vertices.position(), size);
                 return new Slice(page, offset, size);
             }
         }
         int capacity = Math.max(PAGE_SIZE, size);
-        Page page = new Page(VulkanBuffer.mapped(physicalDevice, device, capacity, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), capacity);
+        Page page = new Page(device.createBuffer(() -> "Terrain mesh page",
+                GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE, capacity), capacity);
         pages.add(page);
         int offset = page.allocate(size);
-        page.buffer.write(offset, vertices);
+        page.mapping.data().put(offset, vertices, vertices.position(), size);
         return new Slice(page, offset, size);
     }
 
@@ -60,6 +59,7 @@ final class VulkanTerrainMeshes implements AutoCloseable {
     @Override
     public void close() {
         for (Page page : pages) {
+            page.mapping.close();
             page.buffer.close();
         }
         pages.clear();
@@ -69,7 +69,11 @@ final class VulkanTerrainMeshes implements AutoCloseable {
 
     record Slice(Page page, int offset, int size) {
         long buffer() {
-            return page.buffer.handle();
+            return page.buffer.vkBuffer();
+        }
+
+        GpuBufferSlice vertices() {
+            return page.buffer.slice(offset, size);
         }
 
         int quads() {
@@ -78,11 +82,18 @@ final class VulkanTerrainMeshes implements AutoCloseable {
     }
 
     private static final class Page {
-        private final VulkanBuffer buffer;
+        private final VulkanGpuBuffer buffer;
+        private final GpuBufferSlice.MappedView mapping;
         private final TreeMap<Integer, Integer> free = new TreeMap<>();
 
-        private Page(VulkanBuffer buffer, int capacity) {
+        private Page(VulkanGpuBuffer buffer, int capacity) {
             this.buffer = buffer;
+            try {
+                mapping = buffer.map(false, true);
+            } catch (RuntimeException | Error e) {
+                buffer.close();
+                throw e;
+            }
             free.put(0, capacity);
         }
 

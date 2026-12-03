@@ -120,11 +120,11 @@ final class VulkanCloudPipeline implements AutoCloseable {
         }
     }
 
-    void draw(MemoryStack stack, VkCommandBuffer commands, VulkanBuffer indices, State state) {
+    void draw(MemoryStack stack, VkCommandBuffer commands, long indices, State state) {
         vkCmdPushConstants(commands, layout, STAGES, 0, state.draw.constants(stack));
         bindings.bind(stack, commands, layout, 0);
         vkCmdBindVertexBuffers(commands, 0, stack.longs(vertices.handle()), stack.longs(0));
-        vkCmdBindIndexBuffer(commands, indices.handle(), 0, VK_INDEX_TYPE_UINT32);
+        vkCmdBindIndexBuffer(commands, indices, 0, VK_INDEX_TYPE_UINT32);
         int indexCount = state.mesh.length / (STRIDE * 4) * 6;
         if (state.fancy) {
             vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, depthPipeline);

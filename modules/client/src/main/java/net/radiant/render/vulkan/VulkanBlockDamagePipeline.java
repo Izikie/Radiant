@@ -102,12 +102,12 @@ final class VulkanBlockDamagePipeline implements AutoCloseable {
         vertices.data().asIntBuffer().put(damage.vertices);
     }
 
-    void draw(MemoryStack stack, VkCommandBuffer commands, VulkanBuffer indices, State damage) {
+    void draw(MemoryStack stack, VkCommandBuffer commands, long indices, State damage) {
         vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
         vkCmdPushConstants(commands, layout, STAGES, 0, damage.fog.constants(stack));
         atlas.bind(stack, commands, layout, 0);
         vkCmdBindVertexBuffers(commands, 0, stack.longs(vertices.handle()), stack.longs(0));
-        vkCmdBindIndexBuffer(commands, indices.handle(), 0, VK_INDEX_TYPE_UINT32);
+        vkCmdBindIndexBuffer(commands, indices, 0, VK_INDEX_TYPE_UINT32);
         int quads = damage.vertices.length / (4 * STRIDE / Integer.BYTES);
         for (int first = 0; first < quads; first += VulkanQuadIndices.CAPACITY) {
             int count = Math.min(quads - first, VulkanQuadIndices.CAPACITY);

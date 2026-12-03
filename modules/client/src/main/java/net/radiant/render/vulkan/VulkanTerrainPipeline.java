@@ -1,5 +1,14 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.pipeline.*;
+import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
+import com.mojang.renderpearl.backend.api.BackendRenderPipeline.CreateInfo;
+import com.mojang.renderpearl.backend.api.RenderPassBackend;
+import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
+import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 
@@ -8,10 +17,13 @@ import java.nio.FloatBuffer;
 import java.nio.LongBuffer;
 import java.util.List;
 
+import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_fragment_shader;
+import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_vertex_shader;
 import static org.lwjgl.vulkan.VK10.*;
 
 final class VulkanTerrainPipeline implements AutoCloseable {
     private static final int FRAME_BYTES = 32 + 65 * 16;
+    private static final int SECTION_BYTES = 96;
     static final String FRAME_UNIFORMS = """
             layout(std140, set = 0, binding = 1) uniform Frame {
                 vec4 fogColor;
@@ -29,14 +41,14 @@ final class VulkanTerrainPipeline implements AutoCloseable {
                 return floor(lod) + weight;
             }
             """;
-    private static final String FRAME_LAYOUT = FRAME_UNIFORMS + """
-            layout(push_constant) uniform Draw {
+    private static final String SECTION_UNIFORMS = """
+            uniform ChunkSection {
                 mat4 transform;
                 vec4 parameters;
                 vec4 eyeZ;
             } section;
             """;
-    private static final String VERTEX_SHADER = FRAME_LAYOUT + """
+    private static final String VERTEX_SHADER = """
             layout(location = 0) in vec3 position;
             layout(location = 1) in vec4 blockColor;
             layout(location = 2) in vec2 atlasUv;
@@ -61,7 +73,7 @@ final class VulkanTerrainPipeline implements AutoCloseable {
                 lightCoord = (vec2(lightUv) + 8.0) / 256.0;
             }
             """;
-    private static final String FRAGMENT_SHADER = FRAME_LAYOUT + ATLAS_MIP_LOD + """
+    private static final String FRAGMENT_SHADER = ATLAS_MIP_LOD + """
             layout(set = 0, binding = 0) uniform sampler2D atlas;
             layout(location = 0) in vec4 tint;
             layout(location = 1) in vec2 uv;
@@ -94,25 +106,33 @@ final class VulkanTerrainPipeline implements AutoCloseable {
             """;
     private static final int DRAW_STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 
+    private final VulkanDevice renderDevice;
     private final VkDevice device;
-    private VulkanBuffer frameBuffer;
+    private VulkanGpuBuffer frameBuffer;
+    private GpuBufferSlice.MappedView frameUniforms;
     private long descriptorLayout;
     private long descriptorPool;
     private long descriptorSet;
     private long layout;
-    private long opaquePipeline;
+    private BackendRenderPipeline opaquePipeline;
     private long translucentPipeline;
 
-    VulkanTerrainPipeline(VkDevice device) {
-        this.device = device;
+    VulkanTerrainPipeline(VulkanDevice device) {
+        this.renderDevice = device;
+        this.device = device.vkDevice();
     }
 
-    void initialize(VkPhysicalDevice physicalDevice, int colorFormat, int depthFormat) {
-        frameBuffer = VulkanBuffer.mapped(physicalDevice, device, FRAME_BYTES, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+    void initialize(int colorFormat, int depthFormat) {
+        frameBuffer = renderDevice.createBuffer(() -> "Terrain frame uniforms",
+                GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE, FRAME_BYTES);
+        frameUniforms = frameBuffer.map(false, true);
+        String header = "#version 450\n#define OPENGL_CLIP_DEPTH " +
+                (device.getCapabilities().VK_EXT_depth_clip_control ? "1\n" : "0\n");
+        opaquePipeline = compileOpaque(header, colorFormat, depthFormat);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             createDescriptors(stack);
             VkPushConstantRange.Buffer constants = VkPushConstantRange.calloc(1, stack);
-            constants.get(0).stageFlags(DRAW_STAGES).size(96);
+            constants.get(0).stageFlags(DRAW_STAGES).size(SECTION_BYTES);
             VkPipelineLayoutCreateInfo layoutInfo = VkPipelineLayoutCreateInfo.calloc(stack).sType$Default()
                     .pSetLayouts(stack.longs(descriptorLayout)).pPushConstantRanges(constants);
             LongBuffer handle = stack.mallocLong(1);
@@ -128,13 +148,34 @@ final class VulkanTerrainPipeline implements AutoCloseable {
             attributes.get(3).location(3).format(VK_FORMAT_R16G16_SINT).offset(24);
             VkPipelineVertexInputStateCreateInfo vertexInput = VkPipelineVertexInputStateCreateInfo.calloc(stack).sType$Default()
                     .pVertexBindingDescriptions(bindings).pVertexAttributeDescriptions(attributes);
-            String vertex = "#version 450\n#define OPENGL_CLIP_DEPTH " +
-                    (device.getCapabilities().VK_EXT_depth_clip_control ? "1\n" : "0\n") + VERTEX_SHADER;
-            String fragment = "#version 450\n" + FRAGMENT_SHADER;
-            opaquePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true, vertexInput, vertex, fragment);
+            String uniforms = FRAME_UNIFORMS + "layout(push_constant) " + SECTION_UNIFORMS;
             translucentPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, false, vertexInput, vertex, fragment);
+                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, false, vertexInput,
+                    header + uniforms + VERTEX_SHADER, header + uniforms + FRAGMENT_SHADER);
+        }
+    }
+
+    private BackendRenderPipeline compileOpaque(String header, int colorFormat, int depthFormat) {
+        String uniforms = FRAME_UNIFORMS + "layout(std140, set = 0, binding = 3) " + SECTION_UNIFORMS;
+        try (var vertex = VulkanGraphics.spirvModule(header + uniforms + VERTEX_SHADER,
+                     ShaderType.VERTEX, shaderc_glsl_vertex_shader, "terrain.vert");
+             var fragment = VulkanGraphics.spirvModule(header + uniforms + FRAGMENT_SHADER,
+                     ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "terrain.frag")) {
+            var state = new CreateInfo("Opaque terrain",
+                    List.of(new CreateInfo.Shader("Terrain vertex", "main", vertex),
+                            new CreateInfo.Shader("Terrain fragment", "main", fragment)),
+                    List.of(new CreateInfo.VertexBuffer(0, VulkanTerrainMeshes.STRIDE, 0)),
+                    List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RGB32_FLOAT),
+                            new CreateInfo.AttribBinding(0, 1, 12, GpuFormat.RGBA8_UNORM),
+                            new CreateInfo.AttribBinding(0, 2, 16, GpuFormat.RG32_FLOAT),
+                            new CreateInfo.AttribBinding(0, 3, 24, GpuFormat.RG16_SINT)),
+                    List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER),
+                            new BindGroupLayout.UniformDescription("TerrainUniform", UniformType.UNIFORM_BUFFER),
+                            new BindGroupLayout.UniformDescription("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER),
+                            new BindGroupLayout.UniformDescription("ChunkSection", UniformType.UNIFORM_BUFFER)),
+                    0, new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true),
+                    PolygonMode.FILL, true, List.of(ColorTargetState.DEFAULT), PrimitiveTopology.QUADS);
+            return RenderPearlPlatform.compilePipeline(renderDevice, state, colorFormat, depthFormat);
         }
     }
 
@@ -162,7 +203,7 @@ final class VulkanTerrainPipeline implements AutoCloseable {
     }
 
     void setMipmapFilter(float[] weights) {
-        ByteBuffer uniforms = frameBuffer.data();
+        ByteBuffer uniforms = frameUniforms.data();
         for (int i = 0; i < weights.length; i++) {
             uniforms.putFloat(32 + i * Float.BYTES, weights[i]);
         }
@@ -171,16 +212,16 @@ final class VulkanTerrainPipeline implements AutoCloseable {
     void bindTextures(VulkanTexture texture, VulkanTexture lightmap) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkDescriptorImageInfo.Buffer image = VkDescriptorImageInfo.calloc(1, stack);
-            image.get(0).imageView(texture.view()).sampler(texture.sampler()).imageLayout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            image.get(0).imageView(texture.view()).sampler(texture.sampler()).imageLayout(texture.sampledLayout());
             VkDescriptorBufferInfo.Buffer uniforms = VkDescriptorBufferInfo.calloc(1, stack);
-            uniforms.get(0).buffer(frameBuffer.handle()).range(FRAME_BYTES);
+            uniforms.get(0).buffer(frameBuffer.vkBuffer()).range(FRAME_BYTES);
             VkWriteDescriptorSet.Buffer writes = VkWriteDescriptorSet.calloc(3, stack);
             writes.get(0).sType$Default().dstSet(descriptorSet).descriptorType(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
                     .descriptorCount(1).pImageInfo(image);
             writes.get(1).sType$Default().dstSet(descriptorSet).dstBinding(1)
                     .descriptorType(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).descriptorCount(1).pBufferInfo(uniforms);
             VkDescriptorImageInfo.Buffer lighting = VkDescriptorImageInfo.calloc(1, stack);
-            lighting.get(0).imageView(lightmap.view()).sampler(lightmap.sampler()).imageLayout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            lighting.get(0).imageView(lightmap.view()).sampler(lightmap.sampler()).imageLayout(lightmap.sampledLayout());
             writes.get(2).sType$Default().dstSet(descriptorSet).dstBinding(2).descriptorType(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
                     .descriptorCount(1).pImageInfo(lighting);
             vkUpdateDescriptorSets(device, writes, null);
@@ -188,7 +229,7 @@ final class VulkanTerrainPipeline implements AutoCloseable {
     }
 
     void updateFrame(VulkanTerrainScene.Fog fog) {
-        ByteBuffer data = frameBuffer.data();
+        ByteBuffer data = frameUniforms.data();
         data.position(0);
         data.putFloat(fog.red()).putFloat(fog.green()).putFloat(fog.blue()).putFloat(1);
         data.putFloat(fog.mode()).putFloat(fog.start()).putFloat(fog.end()).putFloat(fog.density());
@@ -202,17 +243,48 @@ final class VulkanTerrainPipeline implements AutoCloseable {
         vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, stack.longs(descriptorSet), null);
     }
 
-    void begin(MemoryStack stack, VkCommandBuffer commands, VulkanBuffer indices) {
-        bindFrame(stack, commands, layout);
-        vkCmdBindIndexBuffer(commands, indices.handle(), 0, VK_INDEX_TYPE_UINT32);
+    int drawOpaque(RenderPassBackend pass, GpuBuffer indices, List<VulkanTerrainScene.Draw> draws,
+                   VulkanTexture atlas, VulkanTexture lightmap) {
+        pass.setPipeline(opaquePipeline);
+        pass.setUniform(0, atlas.renderPearlBinding());
+        pass.setUniform(1, frameUniforms.slice());
+        pass.setUniform(2, lightmap.renderPearlBinding());
+        pass.setIndexBuffer(indices, IndexType.INT);
+
+        int alignment = renderDevice.getDeviceInfo().limits().minUniformOffsetAlignment();
+        int stride = Math.ceilDiv(SECTION_BYTES, alignment) * alignment;
+        int bytes = Math.addExact(Math.multiplyExact(draws.size() - 1, stride), SECTION_BYTES);
+        int calls = 0;
+        try (var sections = renderDevice.createCommandEncoder().transientMemory()
+                .allocateGpuMapped(bytes, alignment, GpuBuffer.USAGE_UNIFORM)) {
+            ByteBuffer uniforms = sections.data();
+            GpuBufferSlice sectionUniforms = sections.slice();
+            int quadBytes = 4 * VulkanTerrainMeshes.STRIDE;
+            for (int i = 0; i < draws.size(); i++) {
+                VulkanTerrainScene.Draw draw = draws.get(i);
+                int offset = i * stride;
+                draw.transform().get(offset, uniforms);
+                uniforms.putFloat(offset + 64, draw.layer()).putFloat(offset + 68, draw.mipmapped() ? 1 : 0);
+                draw.eyeZ().get(offset + 80, uniforms);
+                pass.setUniform(3, sectionUniforms.slice(offset, SECTION_BYTES));
+                VulkanTerrainMeshes.Slice mesh = draw.mesh();
+                GpuBufferSlice vertices = mesh.vertices();
+                for (int base = 0; base < mesh.quads(); base += VulkanQuadIndices.CAPACITY) {
+                    int quads = Math.min(VulkanQuadIndices.CAPACITY, mesh.quads() - base);
+                    pass.setVertexBuffer(0, vertices.slice((long) base * quadBytes, (long) quads * quadBytes));
+                    pass.drawIndexed(quads * 6, 1, 0, 0, 0);
+                    calls++;
+                }
+            }
+        }
+        return calls;
     }
 
-    int draw(MemoryStack stack, VkCommandBuffer commands, List<VulkanTerrainScene.Draw> draws, boolean translucent) {
-        if (draws.isEmpty()) {
-            return 0;
-        }
-        vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, translucent ? translucentPipeline : opaquePipeline);
-        FloatBuffer constants = stack.callocFloat(24);
+    int drawTranslucent(MemoryStack stack, VkCommandBuffer commands, long indices, List<VulkanTerrainScene.Draw> draws) {
+        bindFrame(stack, commands, layout);
+        vkCmdBindIndexBuffer(commands, indices, 0, VK_INDEX_TYPE_UINT32);
+        vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, translucentPipeline);
+        FloatBuffer constants = stack.callocFloat(SECTION_BYTES / Float.BYTES);
         LongBuffer buffer = stack.mallocLong(1);
         LongBuffer offset = stack.mallocLong(1);
         int calls = 0;
@@ -236,10 +308,11 @@ final class VulkanTerrainPipeline implements AutoCloseable {
     @Override
     public void close() {
         if (translucentPipeline != 0) vkDestroyPipeline(device, translucentPipeline, null);
-        if (opaquePipeline != 0) vkDestroyPipeline(device, opaquePipeline, null);
+        if (opaquePipeline != null) opaquePipeline.close();
         if (layout != 0) vkDestroyPipelineLayout(device, layout, null);
         if (descriptorPool != 0) vkDestroyDescriptorPool(device, descriptorPool, null);
         if (descriptorLayout != 0) vkDestroyDescriptorSetLayout(device, descriptorLayout, null);
+        if (frameUniforms != null) frameUniforms.close();
         if (frameBuffer != null) frameBuffer.close();
     }
 }

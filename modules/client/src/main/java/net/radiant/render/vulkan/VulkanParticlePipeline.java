@@ -122,10 +122,10 @@ final class VulkanParticlePipeline implements AutoCloseable {
         for (Batch batch : particles.batches) target.put(batch.vertices);
     }
 
-    void draw(MemoryStack stack, VkCommandBuffer commands, VulkanTerrainPipeline terrain, VulkanBuffer indices, State particles) {
+    void draw(MemoryStack stack, VkCommandBuffer commands, VulkanTerrainPipeline terrain, long indices, State particles) {
         terrain.bindFrame(stack, commands, layout);
         vkCmdPushConstants(commands, layout, STAGES, 0, particles.fog.constants(stack));
-        vkCmdBindIndexBuffer(commands, indices.handle(), 0, VK_INDEX_TYPE_UINT32);
+        vkCmdBindIndexBuffer(commands, indices, 0, VK_INDEX_TYPE_UINT32);
         vkCmdBindVertexBuffers(commands, 0, stack.longs(vertices.handle()), stack.longs(0));
         int firstVertex = 0;
         for (Batch batch : particles.batches) {

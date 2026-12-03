@@ -1,10 +1,20 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
+import com.mojang.renderpearl.backend.vulkan.VulkanGpuSampler;
+import com.mojang.renderpearl.backend.vulkan.VulkanGpuTexture;
+import com.mojang.renderpearl.backend.vulkan.VulkanGpuTextureView;
+import com.mojang.renderpearl.util.TextureViewAndSampler;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
 
 import java.nio.ByteBuffer;
 import java.nio.LongBuffer;
+import java.util.OptionalDouble;
 
 import static org.lwjgl.vulkan.VK10.*;
 
@@ -15,9 +25,38 @@ final class VulkanTexture implements AutoCloseable {
     private long view;
     private long sampler;
     private int mipLevels;
+    private VulkanGpuTexture renderPearlImage;
+    private VulkanGpuTextureView renderPearlView;
+    private VulkanGpuSampler renderPearlSampler;
 
     VulkanTexture(VkDevice device) {
         this.device = device;
+    }
+
+    static VulkanTexture createTerrainTexture(VulkanDevice device, String name, int width, int height,
+                                              ByteBuffer[] levels, FilterMode filter) {
+        VulkanTexture texture = new VulkanTexture(device.vkDevice());
+        try {
+            texture.mipLevels = levels.length;
+            texture.renderPearlImage = (VulkanGpuTexture) device.createTexture(name,
+                    GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING, GpuFormat.RGBA8_UNORM,
+                    width, height, 1, levels.length);
+            texture.renderPearlView = (VulkanGpuTextureView) device.createTextureView(texture.renderPearlImage, 0, levels.length);
+            texture.renderPearlSampler = (VulkanGpuSampler) device.createSampler(
+                    AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, filter, filter, 1, OptionalDouble.of(levels.length - 1));
+            texture.image = texture.renderPearlImage.vkImage();
+            texture.view = texture.renderPearlView.vkImageView();
+            texture.sampler = texture.renderPearlSampler.vkSampler();
+            var encoder = device.createCommandEncoder();
+            for (int level = 0; level < levels.length; level++) {
+                encoder.writeToTexture(texture.renderPearlImage, levels[level], level, 0, 0, 0,
+                        Math.max(1, width >> level), Math.max(1, height >> level));
+            }
+            return texture;
+        } catch (RuntimeException | Error e) {
+            texture.close();
+            throw e;
+        }
     }
 
     void initialize(VkPhysicalDevice physicalDevice, VkQueue queue, VkCommandBuffer commands,
@@ -89,10 +128,11 @@ final class VulkanTexture implements AutoCloseable {
     }
 
     void recordCopies(MemoryStack stack, VkCommandBuffer commands, long staging, VkBufferImageCopy.Buffer copies, boolean initial) {
+        int sampledLayout = sampledLayout();
         VkImageMemoryBarrier.Buffer barrier = VkImageMemoryBarrier.calloc(1, stack);
         VkImageMemoryBarrier transition = barrier.get(0).sType$Default().image(image)
                 .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED).dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
-                .oldLayout(initial ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                .oldLayout(initial ? VK_IMAGE_LAYOUT_UNDEFINED : sampledLayout)
                 .newLayout(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
                 .srcAccessMask(initial ? 0 : VK_ACCESS_SHADER_READ_BIT)
                 .dstAccessMask(VK_ACCESS_TRANSFER_WRITE_BIT);
@@ -100,7 +140,7 @@ final class VulkanTexture implements AutoCloseable {
         int previousStage = initial ? VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
         vkCmdPipelineBarrier(commands, previousStage, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, null, null, barrier);
         vkCmdCopyBufferToImage(commands, staging, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, copies);
-        transition.oldLayout(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL).newLayout(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+        transition.oldLayout(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL).newLayout(sampledLayout)
                 .srcAccessMask(VK_ACCESS_TRANSFER_WRITE_BIT).dstAccessMask(VK_ACCESS_SHADER_READ_BIT);
         vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, null, null, barrier);
     }
@@ -117,8 +157,22 @@ final class VulkanTexture implements AutoCloseable {
         return sampler;
     }
 
+    int sampledLayout() {
+        return renderPearlImage == null ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_GENERAL;
+    }
+
+    TextureViewAndSampler renderPearlBinding() {
+        return new TextureViewAndSampler(renderPearlView, renderPearlSampler);
+    }
+
     @Override
     public void close() {
+        if (renderPearlImage != null) {
+            if (renderPearlSampler != null) renderPearlSampler.close();
+            if (renderPearlView != null) renderPearlView.close();
+            renderPearlImage.close();
+            return;
+        }
         if (sampler != 0) vkDestroySampler(device, sampler, null);
         if (view != 0) vkDestroyImageView(device, view, null);
         if (image != 0) vkDestroyImage(device, image, null);

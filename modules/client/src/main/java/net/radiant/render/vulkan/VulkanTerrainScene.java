@@ -6,7 +6,9 @@ import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.resource.ResourceHandle;
 import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
+import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import org.joml.Matrix4fc;
 import org.joml.Vector4fc;
@@ -51,7 +53,7 @@ final class VulkanTerrainScene implements VulkanScene {
     private VulkanWeatherPipeline weatherPipeline;
     final VulkanWeatherPipeline.State weather = new VulkanWeatherPipeline.State();
     final VulkanCloudPipeline.State clouds = new VulkanCloudPipeline.State();
-    private VulkanBuffer quadIndices;
+    private VulkanGpuBuffer quadIndices;
     VulkanSkyBackground.Stars stars;
     final VulkanCelestialPipeline.Body sun = new VulkanCelestialPipeline.Body(true);
     final VulkanCelestialPipeline.Body moon = new VulkanCelestialPipeline.Body(false);
@@ -88,12 +90,12 @@ final class VulkanTerrainScene implements VulkanScene {
             }
             if (depthFormat == VK_FORMAT_UNDEFINED) throw new IllegalStateException("No terrain depth format available");
         }
-        lightmap = new VulkanTexture(device);
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            lightmap.initialize(physicalDevice, queue, commands, 16, 16, new ByteBuffer[]{stack.calloc(1024)}, VK_FILTER_LINEAR);
+            lightmap = VulkanTexture.createTerrainTexture(renderDevice, "Terrain lightmap", 16, 16,
+                    new ByteBuffer[]{stack.calloc(1024)}, FilterMode.LINEAR);
         }
-        quadIndices = VulkanQuadIndices.create(physicalDevice, device);
-        meshes = new VulkanTerrainMeshes(physicalDevice, device);
+        quadIndices = VulkanQuadIndices.create(renderDevice, VulkanQuadIndices.CAPACITY);
+        meshes = new VulkanTerrainMeshes(renderDevice);
     }
 
     VulkanTerrainMeshes.Slice upload(ByteBuffer data) {
@@ -155,8 +157,8 @@ final class VulkanTerrainScene implements VulkanScene {
         if (borderPipeline != null) borderPipeline.close();
         borderPipeline = new VulkanWorldBorderPipeline(device);
         borderPipeline.initialize(colorFormat, depthFormat());
-        pipeline = new VulkanTerrainPipeline(device);
-        pipeline.initialize(physicalDevice, colorFormat, depthFormat());
+        pipeline = new VulkanTerrainPipeline(renderDevice);
+        pipeline.initialize(colorFormat, depthFormat());
         if (itemRenderer != null) itemRenderer.close();
         itemRenderer = new ItemFeatureRenderer(device, colorFormat, depthFormat(), pipeline.descriptorLayout());
         if (particlePipeline != null) particlePipeline.close();
@@ -197,11 +199,10 @@ final class VulkanTerrainScene implements VulkanScene {
         pendingAtlas = null;
         if (snapshot != null) {
             try (snapshot) {
-                if (atlas != null) {
-                    atlas.close();
-                }
-                atlas = new VulkanTexture(device);
-                atlas.initialize(physicalDevice, queue, commands, snapshot.width, snapshot.height, snapshot.levels, VK_FILTER_NEAREST);
+                VulkanTexture replacement = VulkanTexture.createTerrainTexture(renderDevice, "Terrain atlas",
+                        snapshot.width, snapshot.height, snapshot.levels, FilterMode.NEAREST);
+                if (atlas != null) atlas.close();
+                atlas = replacement;
                 mipWeights = snapshot.mipWeights;
                 pipeline.setMipmapFilter(mipWeights);
                 pipeline.bindTextures(atlas, lightmap);
@@ -248,7 +249,7 @@ final class VulkanTerrainScene implements VulkanScene {
             try {
                 VkCommandBuffer commands = pass.commandBuffer();
                 VulkanGraphics.viewport(stack, commands, view.x(), view.y(), viewWidth, viewHeight);
-                drawMain(stack, commands, width, height, viewWidth, viewHeight);
+                drawMain(stack, pass, width, height, viewWidth, viewHeight);
             } finally {
                 encoder.submitRenderPass();
             }
@@ -278,10 +279,12 @@ final class VulkanTerrainScene implements VulkanScene {
         }
     }
 
-    private void drawMain(MemoryStack stack, VkCommandBuffer commands, int width, int height, int viewWidth, int viewHeight) {
-        if (clouds.visible && !clouds.afterTerrain) cloudPipeline.draw(stack, commands, quadIndices, clouds);
-        drawTerrainAndWeather(stack, commands, viewWidth, viewHeight);
-        if (clouds.visible && clouds.afterTerrain) cloudPipeline.draw(stack, commands, quadIndices, clouds);
+    private void drawMain(MemoryStack stack, VulkanRenderPass pass, int width, int height, int viewWidth, int viewHeight) {
+        VkCommandBuffer commands = pass.commandBuffer();
+        long indices = quadIndices.vkBuffer();
+        if (clouds.visible && !clouds.afterTerrain) cloudPipeline.draw(stack, commands, indices, clouds);
+        drawTerrainAndWeather(stack, pass, indices, viewWidth, viewHeight);
+        if (clouds.visible && clouds.afterTerrain) cloudPipeline.draw(stack, commands, indices, clouds);
         if (atlas != null && (!items.firstPersonItems.isEmpty() || !items.screenEffects.isEmpty())) {
             VkClearAttachment.Buffer clear = VkClearAttachment.calloc(1, stack);
             clear.aspectMask(VK_IMAGE_ASPECT_DEPTH_BIT).clearValue().depthStencil().set(1.0F, 0);
@@ -290,34 +293,33 @@ final class VulkanTerrainScene implements VulkanScene {
             vkCmdClearAttachments(commands, clear, area);
             int firstPersonVertex = items.drops.vertexCount() + items.litParticles.vertexCount();
             if (!items.firstPersonItems.isEmpty()) {
-                itemRenderer.draw(stack, commands, pipeline, quadIndices, items.firstPersonItems, firstPersonVertex);
+                itemRenderer.draw(stack, commands, pipeline, indices, items.firstPersonItems, firstPersonVertex);
             }
             if (!items.screenEffects.isEmpty()) {
-                itemRenderer.draw(stack, commands, pipeline, quadIndices, items.screenEffects,
+                itemRenderer.draw(stack, commands, pipeline, indices, items.screenEffects,
                         firstPersonVertex + items.firstPersonItems.vertexCount());
             }
         }
     }
 
-    private void drawTerrainAndWeather(MemoryStack stack, VkCommandBuffer commands, int viewWidth, int viewHeight) {
+    private void drawTerrainAndWeather(MemoryStack stack, VulkanRenderPass pass, long indices, int viewWidth, int viewHeight) {
+        VkCommandBuffer commands = pass.commandBuffer();
         boolean terrain = frame != null && atlas != null;
         if (terrain && !frame.opaque.isEmpty()) {
-            pipeline.begin(stack, commands, quadIndices);
-            drawCalls = pipeline.draw(stack, commands, frame.opaque, false);
+            drawCalls = pipeline.drawOpaque(pass, quadIndices, frame.opaque, atlas, lightmap);
         }
-        if (!items.drops.isEmpty() && atlas != null) itemRenderer.draw(stack, commands, pipeline, quadIndices, items.drops, 0);
+        if (!items.drops.isEmpty() && atlas != null) itemRenderer.draw(stack, commands, pipeline, indices, items.drops, 0);
         if (outline.bounds != null) outlinePipeline.draw(stack, commands, outline, viewWidth, viewHeight);
-        if (damage.vertices != null && atlas != null) damagePipeline.draw(stack, commands, quadIndices, damage);
+        if (damage.vertices != null && atlas != null) damagePipeline.draw(stack, commands, indices, damage);
         if (!items.litParticles.isEmpty() && atlas != null) {
-            itemRenderer.draw(stack, commands, pipeline, quadIndices, items.litParticles, items.drops.vertexCount());
+            itemRenderer.draw(stack, commands, pipeline, indices, items.litParticles, items.drops.vertexCount());
         }
-        if (!particles.isEmpty()) particlePipeline.draw(stack, commands, pipeline, quadIndices, particles);
-        if (!weather.batches.isEmpty()) weatherPipeline.draw(stack, commands, quadIndices, weather);
-        if (border.vertices != null) borderPipeline.draw(stack, commands, quadIndices, border);
+        if (!particles.isEmpty()) particlePipeline.draw(stack, commands, pipeline, indices, particles);
+        if (!weather.batches.isEmpty()) weatherPipeline.draw(stack, commands, indices, weather);
+        if (border.vertices != null) borderPipeline.draw(stack, commands, indices, border);
         if (!terrain) return;
         if (!frame.translucent.isEmpty()) {
-            pipeline.begin(stack, commands, quadIndices);
-            drawCalls += pipeline.draw(stack, commands, frame.translucent, true);
+            drawCalls += pipeline.drawTranslucent(stack, commands, indices, frame.translucent);
         }
         for (Draw draw : frame.opaque) {
             quads += draw.mesh.quads();
