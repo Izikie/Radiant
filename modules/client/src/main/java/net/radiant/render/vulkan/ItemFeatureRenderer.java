@@ -237,7 +237,22 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
 
         void submitShadow(Batch batch, int[] vertices) {
-            submit(batch, expandPositionTexColor(vertices), Material.SHADOW, boundTexture(), false);
+            int[] quads = expandPositionTexColor(vertices);
+            Vector4f tint = WHITE;
+            // Item foil can re-enable lighting while color material is disabled. OpenGL then
+            // takes the shadow's primary alpha from the diffuse material.
+            if (glIsEnabled(GL_LIGHTING) && !glIsEnabled(GL_COLOR_MATERIAL)) {
+                try (MemoryStack stack = MemoryStack.stackPush()) {
+                    FloatBuffer diffuse = stack.mallocFloat(4);
+                    glGetMaterialfv(GL_FRONT, GL_DIFFUSE, diffuse);
+                    tint = new Vector4f(1, 1, 1, diffuse.get(3));
+                }
+                for (int i = 3; i < quads.length; i += WORDS_PER_VERTEX) {
+                    quads[i] |= 0xff000000;
+                }
+            }
+            submit(batch, quads, Material.SHADOW, boundTexture(), false, true,
+                    OpenGlHelper.lastBrightnessX, OpenGlHelper.lastBrightnessY, tint, NO_OVERLAY);
         }
 
         private static int[] expandPositionTexColor(int[] vertices) {
@@ -491,7 +506,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
 
         private void submit(Batch batch, int[] quads, Material material, VulkanTextureBindings.Image texture, boolean mipmapped) {
-            submit(batch, quads, material, texture, mipmapped, material == Material.SHADOW);
+            submit(batch, quads, material, texture, mipmapped, false);
         }
 
         private void submit(Batch batch, int[] quads, Material material, VulkanTextureBindings.Image texture,
