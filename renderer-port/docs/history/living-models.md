@@ -11,3 +11,28 @@ The production rebuild and comparison from `python renderer-port/tools/check.py`
 ### Next-session checks
 
 Port the damage and color-multiplier overlay from `RendererLivingEntity.setBrightness` and the textured model draws from `renderLayers`. Compare a hurt entity and recovery, a cutout saddle, and dyed sheep wool. Specialized layer materials and other entity render paths need their own checks.
+
+## RenderPearl opaque base models
+
+At `e40eb06b`, opaque textured base models with depth writes and back-face
+or disabled culling submit through RenderPearl. In 26.3,
+`LivingEntityRenderer.submit` records the pose, animation state, light,
+overlay and tint. `SubmitNodeCollection` routes the opaque render type to the
+solid phase, and `ModelFeatureRenderer` stages the animated geometry for that
+render type before the render pass executes it.
+
+Radiant stages its already posed 1.8.9 model parts with the captured texture,
+lighting, tint, overlay, fog and alpha reference. The material selects an
+unblended quad pipeline with LEQUAL depth testing and depth writes. The
+comparison keeps Radiant's interleaved entity and layer submissions in
+their captured order to reproduce the 1.8.9 frame while the pass uses both
+RenderPearl and native Vulkan draws.
+
+Production `check.py` passed 113/113 populated frames in `run-lc_snvvl`.
+The `living-models` fixture in `run-_391usfl` matched all 95 populated frames
+in the adult and posed phases across the four terrain configurations.
+Adding the adults changed 51,770 to 51,874 OpenGL pixels from the baseline.
+The complete fixture matched 237/238 frames. VBO sample 50 in the translucent
+phase differed by one red-channel level at five pixels. The preceding and
+following samples matched. The VBO rerun in `run-o02_3b6g` passed all 60
+populated frames. All runs reported zero Vulkan validation errors.
