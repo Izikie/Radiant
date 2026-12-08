@@ -73,3 +73,18 @@ the block gallery differed at pixel (479, 254), next to the glowstone stack. Ope
 Vulkan returned RGB (42, 34, 22). The sample contains no additive mob layers. The next production run
 (`run-nx8tezk_`) matched 57/57 populated frames with zero differing RGB pixels and zero Vulkan validation errors.
 The block-gallery difference did not recur.
+
+### RenderPearl enchanted armor glint
+
+At `e8cacc38`, the two armor glint model draws use the RenderPearl pipeline and the shared model vertex and uniform
+bindings. In 26.3, `EquipmentLayerRenderer` submits ordered models to `ModelFeatureRenderer`. Its
+`armorCutoutNoCullGlint` render type samples glint in the armor shader, while `trimmedArmorGlint` submits a separate
+model using the unculled `GLINT` pipeline with depth equality and disabled depth writes.
+
+Radiant uses the separate glint draw for its 1.8.9 armor. The two captured texture transforms, legacy tint, alpha test,
+lightmap, fog and source-color additive blend reproduce the animated overlay over existing armor depth.
+
+Production `check.py` (`run-5vetzsca`) matched 43/43 populated frames. The `armor-glint` fixture (`run-dzqc5aid`)
+matched 190/190 populated frames, including 48 in the enchanted phase. Paired captures show the glint on the zombie's
+diamond armor beside the terrain occluder in all four configurations. Both runs reported zero differing RGB pixels
+and zero Vulkan validation errors across display lists and VBOs with render regions off and on.
