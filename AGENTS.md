@@ -18,13 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port enchanted armor glint through RenderPearl. Trace the 26.3 model submission and glint
-  render types. Verify with production `check.py` and the `armor-glint` fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `2412ec76`, RenderPearl submitted additive eyes and charged-mob
-  layers with a less-or-equal depth test. Production `check.py` matched 57/57 populated frames on rerun
-  (`run-nx8tezk_`). The `living-emissive` fixture matched 68/68 populated frames across all four configurations
-  (`run-igyq86ks`). Both runs reported zero Vulkan validation errors.
-- **Remaining gap.** Armor glint, depth-equal dragon eyes and other main-pass features still record native Vulkan draws.
+- **Next step.** Port the Ender Dragon's depth-equal eyes through RenderPearl. Trace the 26.3 model submission
+  and eyes render type. Verify with production `check.py` and the `dragon-model` fixture across all four terrain
+  configurations.
+- **Last verified renderer commit.** At `e8cacc38`, RenderPearl submitted enchanted armor glint with depth equality
+  and disabled depth writes. Production `check.py` matched 43/43 populated frames (`run-5vetzsca`). The `armor-glint`
+  fixture matched 190/190 populated frames across all four configurations (`run-dzqc5aid`), including 48 in the
+  enchanted phase. Both runs reported zero Vulkan validation errors.
+- **Remaining gap.** Depth-equal dragon eyes and other main-pass features still record native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
