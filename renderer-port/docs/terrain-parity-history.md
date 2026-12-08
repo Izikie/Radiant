@@ -21,7 +21,7 @@
 - <a id="block-selection-outline"></a>[Block selection outline](history/block-selection-outline.md) · `6bd11fbe`
 - <a id="block-damage"></a>[Block damage overlay](history/block-damage.md) · `b6440d4b`
 - <a id="quad-particles"></a>[Textured quad particles](history/quad-particles.md) · `ce99e35e`
-- <a id="dropped-items"></a>[Dropped items and pickup particles](history/dropped-items.md) · `ef20df06`, `4c49c25d`, `174638b0`, `891d2c81`, `8c16a9b0`, `4b914592`, `5f4e7d09` (146 exact built-in fixture frames and 102 exact production frames with RenderPearl across all four configurations)
+- <a id="dropped-items"></a>[Dropped items and pickup particles](history/dropped-items.md) · `ef20df06`, `4c49c25d`, `174638b0`, `891d2c81`, `8c16a9b0`, `4b914592`, `5f4e7d09`, `f4d011e2` (247 exact baked pickup fixture frames with the pickup shadow disabled and 184 exact built-in fixture frames across all four configurations)
 - <a id="experience-orbs"></a>[Experience orbs and pickups](history/experience-orbs.md) · `3f87954d`
 - <a id="arrows"></a>[Arrows and pickups](history/arrows.md) · `17eea5b9`
 - <a id="large-explosions"></a>[Layer 3 explosion billboards](history/large-explosions.md) · `e1199593`

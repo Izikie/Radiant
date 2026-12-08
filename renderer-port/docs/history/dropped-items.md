@@ -1,10 +1,12 @@
 # Dropped items and pickup particles
 
-RenderPearl submits solid baked drops, their foil draws, and built-in dropped-item
-models in the main pass. At `5f4e7d09`, the built-in fixture matched 146/146
-populated frames and the final production `check.py` matched 102/102. Both ran across
-all four terrain configurations with zero differing pixels and zero validation
-errors. Item pickup, shadow and fire submissions still use native Vulkan draws.
+At `f4d011e2`, RenderPearl submits baked, foil and built-in models for drops
+and pickups. Across all four terrain configurations, the pickup fixtures
+matched 247/247 baked-model frames with the pickup shadow disabled and
+184/184 built-in-model frames with shadows enabled. Production `check.py`
+matched 115/115 after restoring production classes. The native pickup shadow
+can be absent in Vulkan, which also reproduces at `5f4e7d09`. Shadow and fire
+submissions still use native Vulkan draws.
 
 At `ef20df06`, `RenderEntityItem` submits baked item draws with their resolved pose, tinted quads, lightmap coordinates and enchantment glint. Vulkan executes dropped-item submissions after opaque terrain and item pickups after block damage, using the same depth buffer for terrain occlusion. The comparison framebuffer replays the OpenGL model draw at its original point in the frame.
 
@@ -102,4 +104,43 @@ restored the baseline in all four modes.
 Production `check.py` matched 104/104 populated frames in `run-2yyqc4zp`.
 After restoring production classes following the fixture, `check.py` matched
 102/102 in `run-dfq9_smp`. Both runs covered all four configurations with zero
+differing pixels and zero Vulkan validation errors.
+
+## RenderPearl pickup models
+
+In 26.3, `ItemPickupParticleGroup` extracts the item render state and the
+interpolated camera-relative position, then submits them through
+`EntityRenderDispatcher` to the same feature collector as ordinary entities.
+At `f4d011e2`, Radiant's layer 3 pickups use the dropped-item RenderPearl
+pipelines for baked quads, foil and built-in models. Radiant keeps the two
+legacy foil draws and submits the pickup draws after block damage, at their
+1.8.9 comparison order. Pickup pose, lighting, blend, culling and depth state
+are inherited from the captured item draw.
+
+The local fixtures added a pickup-only phase and initialized each pickup
+source's previous position because the source never joins the fixture world.
+The `special-items-visible` fixture in `run-gfipo4gl` matched 184/184 frames
+(46 per configuration). The isolated creeper skull phase changed 435 to 576
+OpenGL pixels in the fixture area and expiry restored the baseline in every
+mode. Vulkan validation reported zero errors.
+
+The first `dropped-items` run, `run-vz32wt19`, showed two shadow differences
+and two one-level differences on enchanted glass. With the source position
+initialized, `run-23sphb_b` matched 213/246 frames across all four modes.
+The saved mismatch pairs differ in the shadow beneath the pickup. The same
+shadow difference reproduced with `5f4e7d09`'s native pickup renderer in
+`run-4l6y71vp` (36/45 frames matched in display-list regions mode). Both
+initialized runs reported zero Vulkan validation errors.
+
+The `dropped-items-pickup-models` variant in `run-itqibg5v` disabled the
+pickup's shadow in both backends and kept ordinary drop shadows. It matched
+247/247 frames, with 62 each for display lists, display lists with regions and
+VBOs, and 61 for VBOs with regions. The isolated enchanted glass pickup
+changed 119 to 179 OpenGL pixels in the fixture area. Expiry restored the
+baseline in every mode. The run reported zero differing RGB pixels and zero
+Vulkan validation errors.
+
+Production `check.py` at `f4d011e2` matched 101/101 populated frames in
+`run-vph2z7jl` before the fixtures and 115/115 in `run-oca3nozy` after restoring
+production classes. Both runs covered all four configurations with zero
 differing pixels and zero Vulkan validation errors.
