@@ -567,6 +567,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline opaqueLivingModelPipeline, opaqueUnculledLivingModelPipeline;
     private final BackendRenderPipeline translucentLivingModelPipeline, translucentUnculledLivingModelPipeline;
     private final BackendRenderPipeline livingAdditivePipeline, livingAdditiveNoDepthWritePipeline;
+    private final BackendRenderPipeline armorGlintPipeline;
     private final long layout, specialPipeline, specialUnculledPipeline, texturedOpaquePipeline, footprintPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline, dragonRaysPipeline, dragonBeamPipeline;
     private final long fishingLinePipeline;
@@ -587,7 +588,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long[] blockModelFlashOffsetPipelines = new long[3];
     private final long[] signGlyphPipelines = new long[3];
     private final long[] signDecorationPipelines = new long[3];
-    private final long armorGlintPipeline;
     private final long[] opaqueModelPipelines = new long[3];
     private final long[] blockEntityDamagePipelines = new long[3];
     private final long[] livingAdditiveEqualPipelines = new long[3];
@@ -688,9 +688,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         true, itemColorTarget, colorFormat, depthFormat);
                 solidUnculledModelPipeline = compileFeaturePipeline("Solid item model without culling", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, false, itemColorTarget, colorFormat, depthFormat);
+                var glintColorTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_COLOR, BlendFactor.ONE,
+                        BlendFactor.SRC_ALPHA, BlendFactor.ONE));
                 solidGlintPipeline = compileFeaturePipeline("Solid item glint", shaders, CompareOp.EQUAL, false, true,
-                        new ColorTargetState(new BlendFunction(BlendFactor.SRC_COLOR, BlendFactor.ONE,
-                                BlendFactor.SRC_ALPHA, BlendFactor.ONE)), colorFormat, depthFormat);
+                        glintColorTarget, colorFormat, depthFormat);
+                armorGlintPipeline = compileFeaturePipeline("Armor glint", shaders, CompareOp.EQUAL, false, false,
+                        glintColorTarget, colorFormat, depthFormat);
                 shadowPipeline = compileFeaturePipeline("Entity shadow", shaders, CompareOp.LESS_THAN_OR_EQUAL, false, true,
                         new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA)),
                         colorFormat, depthFormat);
@@ -899,9 +902,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.BLOCK_DAMAGE, true,
                         cullMode, VulkanGraphics.RGBA, -1, emulateDamageBias ? 0 : -10, inputs, vertex, damageFragment);
             }
-            armorGlintPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ITEM_GLINT, false,
-                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
             footprintPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true, inputs, vertex, separateTextureFragment);
         }
@@ -1095,6 +1095,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case SHADOW -> "Entity shadow";
                     case OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL -> "Living model";
                     case LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE -> "Additive living layer";
+                    case ARMOR_GLINT -> "Armor glint";
                     default -> null;
                 };
                 if (textureName != null) {
@@ -1140,13 +1141,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? translucentUnculledLivingModelPipeline : translucentLivingModelPipeline;
                 case LIVING_ADDITIVE -> livingAdditivePipeline;
                 case LIVING_ADDITIVE_NO_DEPTH_WRITE -> livingAdditiveNoDepthWritePipeline;
+                case ARMOR_GLINT -> armorGlintPipeline;
                 default -> null;
             };
             if (featurePipeline != null) {
                 VulkanTexture texture = switch (model.material) {
                     case GLINT -> glintTexture;
                     case BUILT_IN_MODEL, SHADOW, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
-                            LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE -> renderPearlTextures.get(model.texture);
+                            LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT -> renderPearlTextures.get(model.texture);
                     default -> atlas;
                 };
                 drawFeature(pass, terrain, indices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++);
@@ -1165,7 +1167,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             }
             long modelPipeline = switch (model.material) {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
-                        LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE ->
+                        LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];
@@ -1181,7 +1183,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MODEL_BLEND -> modelBlendPipeline;
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
-                case ARMOR_GLINT -> armorGlintPipeline;
                 case DRAGON_RAYS -> dragonRaysPipeline;
                 case DRAGON_BEAM -> dragonBeamPipeline;
                 case FISHING_LINE -> fishingLinePipeline;
@@ -1280,8 +1281,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         translucentUnculledLivingModelPipeline.close();
         livingAdditivePipeline.close();
         livingAdditiveNoDepthWritePipeline.close();
+        armorGlintPipeline.close();
         vkDestroyPipeline(device, texturedOpaquePipeline, null);
-        vkDestroyPipeline(device, armorGlintPipeline, null);
         vkDestroyPipeline(device, dragonRaysPipeline, null);
         vkDestroyPipeline(device, dragonBeamPipeline, null);
         vkDestroyPipeline(device, fishingLinePipeline, null);
