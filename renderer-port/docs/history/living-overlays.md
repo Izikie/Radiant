@@ -50,3 +50,26 @@ phase and eight in the hurt phase.
 The initial fixture run (`run-6kpc7yf7`) differed by one red-channel level on 54 pixels along a pig in the first hurt
 warmup sample in `vbo-regions`. The native-layer control (`run-xwwbnjeb`, `vbo-regions`, 26/26 exact) and the
 RenderPearl rerun did not reproduce the difference. Its cause remains open.
+
+### RenderPearl additive eyes and charged-mob layers
+
+At `2412ec76`, RenderPearl draws the additive living-model layers with a less-or-equal depth test. In 26.3,
+`EyesLayer` and `EnergySwirlLayer` submit order-1 model nodes. The `eyes` render type uses an emissive shader,
+translucent blending and disabled depth writes. The `energySwirl` render type uses additive blending and an animated
+texture transform.
+
+Radiant feeds the existing RenderPearl model submission the legacy one-plus-one blend, captured alpha test, lightmap,
+fog, tint and texture-matrix UVs. Separate pipelines honor the depth-write mask captured from each draw, including
+invisible Enderman eyes. The dragon's depth-equal eye draw still uses the native model pipeline.
+
+The `living-emissive` fixture (`run-igyq86ks`) matched 68/68 populated frames, with 17 per terrain configuration.
+Each configuration captured two spiders' eyes, partially occluded invisible Enderman eyes, a charged Creeper and
+an armored Wither. The logs contain 16 populated samples in the eyes phase and 20 in the charged phase.
+Production `check.py` matched 44/44 populated frames in `run-i5zygalj`. Both runs reported zero differing RGB pixels
+and zero Vulkan validation errors across display lists and VBOs with render regions off and on.
+
+The first production rerun after the fixture (`run-swdyiwm8`) matched 44/45 populated frames. At `list` sample 7,
+the block gallery differed at pixel (479, 254), next to the glowstone stack. OpenGL returned RGB (25, 20, 13) and
+Vulkan returned RGB (42, 34, 22). The sample contains no additive mob layers. The next production run
+(`run-nx8tezk_`) matched 57/57 populated frames with zero differing RGB pixels and zero Vulkan validation errors.
+The block-gallery difference did not recur.
