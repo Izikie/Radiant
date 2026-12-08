@@ -421,7 +421,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         switch (preview.modelCapture) {
             case SPECIAL_ITEM -> items.submitSpecial(preview.itemBatch, quads, preview.framedItem != null);
             case MOB_APPEARANCE -> items.submitMobAppearance(preview.itemBatch, quads);
-            case LIVING, LIVING_LAYER -> items.submitLivingModel(preview.itemBatch, quads);
+            case LIVING, LIVING_LAYER -> items.submitLivingModel(preview.itemBatch, quads, preview.modelCapture == ModelCapture.LIVING);
             case BLOCK_ENTITY_DAMAGE -> items.submitBlockEntityDamage(preview.itemBatch, quads);
         }
         if (preview.comparison != null && preview.comparison.active()) {
