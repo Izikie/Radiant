@@ -18,22 +18,20 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port additive eyes and charged-mob layers through RenderPearl. Trace
-  `EyesLayer` and `EnergySwirlLayer` submissions and their render types in
-  `26.3.jar`. Verify with production `check.py` and the `living-emissive`
-  fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `9cef792a`, RenderPearl also submitted
-  standard opaque textured living-model layers. Production `check.py` matched
-  46/46 populated frames after the fixture rebuild (`run-eo4vgd1z`). The `living-overlays` fixture rerun
-  matched 105/105 populated frames across all four configurations (`run-gn75429o`),
-  including the layers and hurt phases. Both runs reported zero Vulkan validation errors.
-- **Remaining gap.** Additive living-model layers, armor glint and other main-pass features still record native Vulkan draws.
+- **Next step.** Port enchanted armor glint through RenderPearl. Trace the 26.3 model submission and glint
+  render types. Verify with production `check.py` and the `armor-glint` fixture across all four terrain configurations.
+- **Last verified renderer commit.** At `2412ec76`, RenderPearl submitted additive eyes and charged-mob
+  layers with a less-or-equal depth test. Production `check.py` matched 57/57 populated frames on rerun
+  (`run-nx8tezk_`). The `living-emissive` fixture matched 68/68 populated frames across all four configurations
+  (`run-igyq86ks`). Both runs reported zero Vulkan validation errors.
+- **Remaining gap.** Armor glint, depth-equal dragon eyes and other main-pass features still record native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
   pending. Other entity and block-entity draws, remaining frame composition, and an
   intermittent one-level dragon eye difference need parity. The initial `living-overlays`
-  run also showed a one-level red difference on one hurt warmup frame. The cause remains open.
+  run also showed a one-level red difference on one hurt warmup frame. One production rerun
+  (`run-swdyiwm8`) differed on one block-gallery pixel. The causes remain open.
 
 ## Where to look
 
