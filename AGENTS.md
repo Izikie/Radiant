@@ -18,18 +18,17 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port translucent base living-entity models through RenderPearl.
-  Trace the translucent model phase and `entityTranslucentCull` in `26.3.jar`.
-  Verify with production `check.py` and the `living-models` fixture across
-  all four terrain configurations. Inspect the five red-channel differences
-  from VBO sample 50 in `run-_391usfl` if they recur.
-- **Last verified renderer commit.** At `e40eb06b`, RenderPearl submitted
-  opaque base living-entity models. Production `check.py` passed 113/113
-  populated frames (`run-lc_snvvl`). The `living-models` fixture matched all
-  95 adult and posed frames across four configurations (`run-_391usfl`).
-  The VBO rerun passed 60/60 including the translucent phase (`run-o02_3b6g`).
-  All runs reported zero Vulkan validation errors.
-- **Remaining gap.** Translucent base models, living-model layers and other main-pass features still record native Vulkan draws.
+- **Next step.** Port standard opaque textured living-model layers through
+  RenderPearl. Trace the living layer model submissions and cutout render types
+  in `26.3.jar`. Verify with production `check.py` and the `living-overlays`
+  fixture across all four terrain configurations.
+- **Last verified renderer commit.** At `4a49703d`, RenderPearl submitted
+  opaque and translucent base living-entity models. Production `check.py`
+  matched 103/103 populated frames (`run-83tzru56`). The `living-models`
+  fixture matched 239/239 populated frames across all four configurations,
+  including all 25 frames in the translucent phase (`run-thq5dx0t`).
+  Both runs reported zero Vulkan validation errors.
+- **Remaining gap.** Living-model layers and other main-pass features still record native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
