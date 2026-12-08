@@ -18,17 +18,19 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port baked and built-in item pickup draws through
-  RenderPearl. Trace `ItemPickupParticleGroup` in `26.3.jar`. Verify with
-  production `check.py` and the `dropped-items` and `special-items-visible`
+- **Next step.** Port entity shadows through RenderPearl. Trace
+  `ShadowFeatureRenderer` in `26.3.jar`. Verify with production `check.py`
+  and the `item-shadows`, `entity-effects` and shadow-enabled `dropped-items`
   fixtures across all four terrain configurations.
-- **Last verified renderer commit.** At `5f4e7d09`, RenderPearl submitted
-  solid built-in dropped-item models in the main pass. Production
-  `check.py` passed 102/102 populated frames (`run-dfq9_smp`) and the
-  built-in fixture passed 146/146 (`run-5z9o1cm_`) across all four
-  configurations with zero differing pixels and zero Vulkan validation errors.
-- **Remaining gap.** Item pickups, shadows, fire and other
-  main-pass features still record native Vulkan draws.
+- **Last verified renderer commit.** At `f4d011e2`, RenderPearl submitted
+  baked and built-in pickup models and foil. Production `check.py` passed
+  115/115 populated frames (`run-oca3nozy`). The baked fixture passed 247/247
+  with the pickup shadow disabled (`run-itqibg5v`) and the built-in fixture
+  passed 184/184 with shadows enabled (`run-gfipo4gl`). All four configurations
+  had zero differing pixels and zero Vulkan validation errors in these runs.
+- **Remaining gap.** The native pickup shadow can be absent in Vulkan, as
+  reproduced at `5f4e7d09`. Shadows, fire and other main-pass features still
+  record native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
