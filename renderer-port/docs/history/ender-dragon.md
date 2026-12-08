@@ -48,3 +48,23 @@ Reproduce the fixture with `python renderer-port/tools/terrain_parity.py run --i
 
 Port chest block entities and verify single and double models, lid motion, and breaking overlays. Revisit the
 intermittent dragon eye difference with a fixture that records the exact sampled wing pose.
+
+### RenderPearl depth-equal eyes
+
+At `caafd655`, the dragon's eyes use the RenderPearl model pipeline after the body. In 26.3,
+`EnderDragonRenderer.submit` submits the same animated model with the `eyes` render type and no overlay.
+The eyes render type binds the texture to `Sampler0` and supplies an OIT pipeline. Its direct pipeline uses
+emissive shading, translucent blending and a reversed-depth greater-or-equal test with depth writes disabled.
+Radiant keeps the captured 1.8.9 lighting, alpha and fog state, one-plus-one blending and depth equality.
+Mirrored parts submit reversed triangle winding to RenderPearl's back-culling pipeline, preserving the quad
+diagonal and provoking vertex. Unculled parts use
+the same eyes pipeline state with culling disabled.
+
+The `dragon-model` fixture (`run-rwvwli2t`) matched all 200 populated frames, 50 per configuration, with zero
+Vulkan validation errors. The static and flapping phases contributed 101 populated frames. Paired captures show
+matching magenta eyes in both phases in every configuration. The earlier intermittent one-level difference
+did not recur in this run.
+
+Production `check.py` matched 109/109 populated frames before the fixture (`run-97fairco`) and 116/116 after
+the production rebuild (`run-2_6fcz6o`). Both runs covered all four configurations with zero differing pixels
+and zero Vulkan validation errors.
