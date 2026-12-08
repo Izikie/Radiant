@@ -18,16 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port solid built-in dropped-item models in the RenderPearl
-  main pass. Trace `SpecialModelRenderer` and the solid model feature
-  pipelines in `26.3.jar`. Verify with production `check.py` and the
-  `special-items-visible` fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `4b914592`, RenderPearl submitted
-  solid baked drops and their foil draws in the main pass. Production
-  `check.py` passed 107/107 populated frames (`run-u7h0_cax`) and the
-  dropped-item fixture passed 195/195 (`run-2a9fagda`) across all four
+- **Next step.** Port baked and built-in item pickup draws through
+  RenderPearl. Trace `ItemPickupParticleGroup` in `26.3.jar`. Verify with
+  production `check.py` and the `dropped-items` and `special-items-visible`
+  fixtures across all four terrain configurations.
+- **Last verified renderer commit.** At `5f4e7d09`, RenderPearl submitted
+  solid built-in dropped-item models in the main pass. Production
+  `check.py` passed 102/102 populated frames (`run-dfq9_smp`) and the
+  built-in fixture passed 146/146 (`run-5z9o1cm_`) across all four
   configurations with zero differing pixels and zero Vulkan validation errors.
-- **Remaining gap.** Built-in drops, item pickups, shadows, fire and other
+- **Remaining gap.** Item pickups, shadows, fire and other
   main-pass features still record native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
