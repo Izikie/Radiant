@@ -18,22 +18,22 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port standard opaque textured living-model layers through
-  RenderPearl. Trace the living layer model submissions and cutout render types
-  in `26.3.jar`. Verify with production `check.py` and the `living-overlays`
+- **Next step.** Port additive eyes and charged-mob layers through RenderPearl. Trace
+  `EyesLayer` and `EnergySwirlLayer` submissions and their render types in
+  `26.3.jar`. Verify with production `check.py` and the `living-emissive`
   fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `4a49703d`, RenderPearl submitted
-  opaque and translucent base living-entity models. Production `check.py`
-  matched 103/103 populated frames (`run-83tzru56`). The `living-models`
-  fixture matched 239/239 populated frames across all four configurations,
-  including all 25 frames in the translucent phase (`run-thq5dx0t`).
-  Both runs reported zero Vulkan validation errors.
-- **Remaining gap.** Living-model layers and other main-pass features still record native Vulkan draws.
+- **Last verified renderer commit.** At `9cef792a`, RenderPearl also submitted
+  standard opaque textured living-model layers. Production `check.py` matched
+  46/46 populated frames after the fixture rebuild (`run-eo4vgd1z`). The `living-overlays` fixture rerun
+  matched 105/105 populated frames across all four configurations (`run-gn75429o`),
+  including the layers and hurt phases. Both runs reported zero Vulkan validation errors.
+- **Remaining gap.** Additive living-model layers, armor glint and other main-pass features still record native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
   pending. Other entity and block-entity draws, remaining frame composition, and an
-  intermittent one-level dragon eye difference need parity.
+  intermittent one-level dragon eye difference need parity. The initial `living-overlays`
+  run also showed a one-level red difference on one hurt warmup frame. The cause remains open.
 
 ## Where to look
 
