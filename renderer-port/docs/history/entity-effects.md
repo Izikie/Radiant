@@ -11,3 +11,45 @@ The production rebuild and comparison from `python renderer-port/tools/check.py`
 ### Next-session checks
 
 Port the base living-entity model draw from `RendererLivingEntity.renderModel` and compare posed adult and child geometry, lightmap, and cutouts. Compare damage tint, translucency and render layers before claiming parity for living entities.
+
+## RenderPearl entity shadows
+
+In 26.3, `EntityRenderDispatcher` submits shadow pieces to
+`ShadowFeatureRenderer`, which builds textured quads for the translucent
+`entity_shadow` pipeline with depth testing enabled and depth writes disabled.
+Radiant submits its captured 1.8.9 shadow quads through RenderPearl in the main
+pass in the existing entity and layer 3 pickup order. The pipeline uses
+Radiant's forward-depth comparison, alpha test, fog and source-alpha blend.
+The captured vertices retain the 1.8.9 block bounds, opacity and 1/64-block lift.
+
+The first RenderPearl draw at `dd7a988e` retained a missing pickup shadow in
+`run-jt46yms_`, with a maximum channel error of 67. The trace in
+`run-6yrtrgac` showed that enchanted glass foil re-enabled OpenGL lighting
+while color material was disabled. OpenGL used a diffuse material alpha of
+0.5 while the captured quads had vertex alpha near 27/255. That lower alpha
+caused Vulkan's alpha test to discard the shadow. At `03c401fc`, Radiant
+feeds the captured diffuse material alpha into the RenderPearl draw when
+lighting is enabled and color material is disabled.
+
+The shadow-enabled `dropped-items` fixture matched all 184 populated frames
+in `run-mvklvxbj`, 46 per terrain configuration. During overlap or pickup
+phases, saved shadows darkened 137 to 144 floor pixels beneath the enchanted
+glass pickup. Those pixels matched Vulkan in every configuration.
+
+The `item-shadows` fixture matched all 146 populated frames in
+`run-9r4e2zi9`. Enabling shadows darkened 385 pixels near the floor seam,
+504 beneath the gold stack and 104 beneath the raised chest. The isolated
+pickup darkened 204 to 209 pixels, and the area behind the sandstone post
+showed no darkening in any configuration.
+
+The `entity-effects` fixture matched all 237 populated frames in
+`run-lo2zsdjh`, including the burning and extinguished phases. For each
+configuration, enabling the three pig shadows darkened 9,475 pixels
+that were stable within both the baseline and shadows-only captures.
+All three fixtures covered display lists and VBOs with render regions off
+and on. They reported zero differing RGB pixels and zero Vulkan validation
+errors.
+
+After restoring production classes, `python renderer-port/tools/check.py`
+at `03c401fc` matched all 102 populated frames in `run-fs2l88vc` across all
+four configurations with zero differing RGB pixels and zero validation errors.
