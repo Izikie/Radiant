@@ -27,7 +27,7 @@
 - <a id="large-explosions"></a>[Layer 3 explosion billboards](history/large-explosions.md) · `e1199593`
 - <a id="footprints"></a>[Layer 3 footprints](history/footprints.md) · `530fdfb4`
 - <a id="mob-appearance"></a>[Guardian apparition](history/mob-appearance.md) · `25104d0d`
-- <a id="entity-effects"></a>[Entity shadows and fire](history/entity-effects.md) · `3c115be1`, `03c401fc` (567 exact RenderPearl shadow fixture frames across all four configurations)
+- <a id="entity-effects"></a>[Entity shadows and fire](history/entity-effects.md) · `3c115be1`, `03c401fc`, `8e579d56` (567 exact RenderPearl shadow fixture frames and 430 exact RenderPearl fire fixture frames across all four configurations)
 - <a id="living-models"></a>[Base living-entity models](history/living-models.md) · `6fd23fc7`
 - <a id="living-overlays"></a>[Living-entity tint, model layers, additive overlays and armor glint](history/living-overlays.md) · `d56f4722`, `e7b0c03f`, `2f41626f`
 - <a id="ender-dragon"></a><a id="next-session-checks"></a>[Ender Dragon and End Crystal](history/ender-dragon.md) · `6842457e`, `5775030b`, `1505248c`, `229c60f0`

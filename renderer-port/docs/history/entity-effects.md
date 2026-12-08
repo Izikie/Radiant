@@ -53,3 +53,33 @@ errors.
 After restoring production classes, `python renderer-port/tools/check.py`
 at `03c401fc` matched all 102 populated frames in `run-fs2l88vc` across all
 four configurations with zero differing RGB pixels and zero validation errors.
+
+## RenderPearl entity fire
+
+In 26.3, `EntityRenderDispatcher` queues flame submissions in the solid
+feature collection. `FlameFeatureRenderer` builds layered, camera-facing
+quads with alternating fire sprites and submits them to `entity_cutout_cull`
+on the block atlas. At `8e579d56`, Radiant submits flame quads through
+RenderPearl with an opaque color target, alpha cutout, back-face culling and
+depth writes. It feeds the pipeline Radiant's captured billboard transform,
+atlas UVs and mip state, fog, alpha reference and lightmap. That preserves
+the 1.8.9 placement and lighting, including the lightmap used by layer 3
+pickups, where 26.3 sets block light to 15 for flame vertices.
+
+The `entity-effects` fixture matched all 238 populated frames in
+`run-wxc9mzkr`. Each configuration sampled three burning pigs and repeated
+the comparison after extinguishing them. The `item-fire` fixture matched
+all 192 populated frames in `run-02q9kk0u`. Captures showed three distinct
+animation frames in each configuration for the stationary flame below gold,
+the partially occluded flame and the isolated pickup. The isolated pickup
+crop differed from the expired crop by 1,071 to 1,217 pixels. Each mode also
+logged a frame with item submissions and no terrain submissions.
+
+Both fixtures covered display lists and VBOs with render regions off and on.
+They reported zero differing RGB pixels and zero Vulkan validation errors.
+Run each fixture with `python renderer-port/tools/terrain_parity.py run` and
+`--init-script renderer-port/local/parity/fixtures/<fixture>.init.gradle --warmup 2 --seconds 2`.
+
+After restoring production classes, `python renderer-port/tools/check.py`
+at `8e579d56` matched all 101 populated frames in `run-5xt9ntyq` across all
+four configurations with zero differing RGB pixels and zero validation errors.
