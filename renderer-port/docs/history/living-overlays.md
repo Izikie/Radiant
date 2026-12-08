@@ -33,3 +33,20 @@ Reproduce the fixture with `python renderer-port/tools/terrain_parity.py run --i
 
 Port the Ender Dragon's base model and depth-equal eyes. Its hurt and death rendering, death rays, and crystal healing
 beam also need parity.
+
+### RenderPearl opaque model layers
+
+At `9cef792a`, standard opaque textured living-model layers use the RenderPearl cutout pipelines shared with base
+living models. In 26.3, `RenderLayer.renderColoredCutoutModel` submits `entityCutout` with lightmap, overlay and tint to
+`ModelFeatureRenderer`. Radiant feeds the existing pipelines the captured pose, texture, culling, alpha test, lighting,
+tint and overlay in legacy entity order.
+
+Production `check.py` matched 42/42 populated frames in `run-barol0x3` and 46/46 after restoring production classes
+in `run-eo4vgd1z`. The `living-overlays` rerun matched 105/105 populated frames in `run-gn75429o`. All three runs
+reported zero differing RGB pixels and zero Vulkan validation errors across display lists and VBOs with render
+regions off and on. Fixture captures showed three pig saddles and cyan sheep wool, with nine samples in the layers
+phase and eight in the hurt phase.
+
+The initial fixture run (`run-6kpc7yf7`) differed by one red-channel level on 54 pixels along a pig in the first hurt
+warmup sample in `vbo-regions`. The native-layer control (`run-xwwbnjeb`, `vbo-regions`, 26/26 exact) and the
+RenderPearl rerun did not reproduce the difference. Its cause remains open.
