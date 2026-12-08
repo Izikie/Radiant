@@ -18,16 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port entity fire through RenderPearl. Trace
-  `FlameFeatureRenderer` in `26.3.jar`. Verify with production `check.py` and
-  the `entity-effects` and `item-fire` fixtures across all four terrain configurations.
-- **Last verified renderer commit.** At `03c401fc`, RenderPearl submitted
-  entity shadows, including enchanted pickups. Production `check.py` passed
-  102/102 populated frames (`run-fs2l88vc`). The shadow-enabled `dropped-items`
-  fixture passed 184/184 (`run-mvklvxbj`), `item-shadows` passed 146/146
-  (`run-9r4e2zi9`) and `entity-effects` passed 237/237 (`run-lo2zsdjh`).
+- **Next step.** Port opaque living-entity models through RenderPearl. Trace
+  `ModelFeatureRenderer` in `26.3.jar`. Verify with production `check.py` and
+  the `living-models` fixture across all four terrain configurations.
+- **Last verified renderer commit.** At `8e579d56`, RenderPearl submitted
+  entity fire, including burning pickups. Production `check.py` passed
+  101/101 populated frames (`run-5xt9ntyq`). The `entity-effects` fixture
+  passed 238/238 (`run-wxc9mzkr`) and `item-fire` passed 192/192 (`run-02q9kk0u`).
   All four configurations had zero differing pixels and zero Vulkan validation errors.
-- **Remaining gap.** Fire and other main-pass features still record native Vulkan draws.
+- **Remaining gap.** Living-entity models and other main-pass features still record native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
