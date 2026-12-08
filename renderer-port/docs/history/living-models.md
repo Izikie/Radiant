@@ -36,3 +36,28 @@ The complete fixture matched 237/238 frames. VBO sample 50 in the translucent
 phase differed by one red-channel level at five pixels. The preceding and
 following samples matched. The VBO rerun in `run-o02_3b6g` passed all 60
 populated frames. All runs reported zero Vulkan validation errors.
+
+## RenderPearl translucent base models
+
+At `4a49703d`, translucent textured base models use the same RenderPearl
+model staging and quad submission as opaque base models. In 26.3,
+`LivingEntityRenderer` selects `entityTranslucentCull` for an invisible model
+that the viewer can see. `SubmitNodeCollection` routes it to the translucent
+model phase. The standard transparency path sorts models back to front and
+sorts the quads on upload. The improved transparency path uses the OIT
+pipeline set for the same render type.
+
+Radiant's 1.8.9 base renderer uses an alpha tint of 0.15, an alpha reference
+of 1/255, LEQUAL depth testing with depth writes disabled, and source-alpha
+blending for both RGB and alpha. Its living renderer disables culling.
+RenderPearl uses the captured material state and preserves the legacy model
+and quad order so overlapping translucent parts blend in the same order as
+OpenGL.
+
+Production `check.py` passed 103/103 populated frames in `run-83tzru56`.
+The `living-models` fixture in `run-thq5dx0t` matched 239/239 populated frames
+across display lists and VBOs with render regions off and on, including all
+25 frames sampled during the translucent phase. The OpenGL captures changed
+by 31,163 to 32,189 RGB pixels between the posed and translucent phases.
+The five one-level red-channel differences from `run-_391usfl` did not recur.
+Both runs reported zero differing RGB pixels and zero Vulkan validation errors.
