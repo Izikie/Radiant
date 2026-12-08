@@ -1,5 +1,11 @@
 # Dropped items and pickup particles
 
+RenderPearl submits solid baked drops, their foil draws, and built-in dropped-item
+models in the main pass. At `5f4e7d09`, the built-in fixture matched 146/146
+populated frames and the final production `check.py` matched 102/102. Both ran across
+all four terrain configurations with zero differing pixels and zero validation
+errors. Item pickup, shadow and fire submissions still use native Vulkan draws.
+
 At `ef20df06`, `RenderEntityItem` submits baked item draws with their resolved pose, tinted quads, lightmap coordinates and enchantment glint. Vulkan executes dropped-item submissions after opaque terrain and item pickups after block damage, using the same depth buffer for terrain occlusion. The comparison framebuffer replays the OpenGL model draw at its original point in the frame.
 
 All 203 populated frames in `run-hizppayw` matched with zero differing RGB pixels and zero Vulkan validation errors across display lists and VBOs with render regions off and on. The fixture compared flat and 3D stacks at bright and dim light levels and placed a lapis stack behind an opaque sandstone post. The second phase added overlapping stacks, an enchanted sword and a glass pickup through `EntityPickupFX`. In the fixture area, the first group changed 4,501 to 4,542 OpenGL pixels and the second phase changed another 1,073 to 2,158. Removing the items and expiring the pickup restored the baseline in that area in all four modes.
@@ -73,3 +79,27 @@ Both adjacent samples matched, and all modes reported zero validation errors.
 The production `check.py` rerun at `4b914592` passed all 107 populated frames
 across the four configurations in `run-u7h0_cax`, with zero differing pixels,
 zero maximum RGB channel error and zero Vulkan validation errors.
+
+## RenderPearl built-in dropped-item models
+
+At `5f4e7d09`, built-in drops submit their textured model quads through
+RenderPearl's solid main-pass draws after opaque terrain. In 26.3,
+`ItemStackRenderState` delegates to `SpecialModelRenderer`, which submits to
+`ModelFeatureRenderer`. Radiant feeds its resolved model parts, pose, lightmap,
+alpha cutoff and culling into that slot. The item pipeline keeps Radiant's
+source-alpha blend, and patterned banners use Radiant's precomposited texture
+as model input. Skull models use the unculled pipeline.
+
+The `special-items-visible` fixture in `run-5z9o1cm_` matched 36/36 display-list
+frames and 36/36 VBO frames with render regions off, and 37/37 frames for each
+submission mode with regions on. All 146 populated frames had zero differing RGB
+pixels and zero Vulkan validation errors. The first group of chests changed
+4,898 to 4,916 OpenGL pixels across the four configurations. The overlap phase
+with the patterned banner, player head and creeper skull pickup changed
+another 2,917 to 3,338 pixels. Removing the items and expiring the pickup
+restored the baseline in all four modes.
+
+Production `check.py` matched 104/104 populated frames in `run-2yyqc4zp`.
+After restoring production classes following the fixture, `check.py` matched
+102/102 in `run-dfq9_smp`. Both runs covered all four configurations with zero
+differing pixels and zero Vulkan validation errors.
