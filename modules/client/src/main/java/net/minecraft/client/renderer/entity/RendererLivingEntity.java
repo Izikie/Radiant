@@ -471,7 +471,7 @@ public abstract class RendererLivingEntity<T extends EntityLivingBase> extends R
                 GlStateManager.pushMatrix();
             }
 
-            VulkanTerrainPreview.withLivingLayer(() -> layerrenderer.doRenderLayer(entitylivingbaseIn,
+            VulkanTerrainPreview.withLivingModelLayer(() -> layerrenderer.doRenderLayer(entitylivingbaseIn,
                     p_177093_2_, p_177093_3_, partialTicks, p_177093_5_, p_177093_6_, p_177093_7_, p_177093_8_));
 
             if (this.renderLayersPushMatrix) {

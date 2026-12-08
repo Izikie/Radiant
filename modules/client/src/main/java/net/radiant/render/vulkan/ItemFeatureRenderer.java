@@ -122,7 +122,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submitModel(batch, quads, Material.MODEL_BLEND);
         }
 
-        void submitLivingModel(Batch batch, int[] quads, boolean baseModel) {
+        void submitLivingModel(Batch batch, int[] quads, boolean useLivingPipelines) {
             if (isArmorGlint()) {
                 transformTextureUv(quads);
                 submitModel(batch, quads, Material.ARMOR_GLINT);
@@ -145,7 +145,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             }
             Material material = !glGetBoolean(GL_DEPTH_WRITEMASK) ? Material.LIVING_TRANSLUCENT
                     : glIsEnabled(GL_BLEND) ? Material.MODEL_BLEND : Material.OPAQUE_MODEL;
-            if (baseModel && depthFunc == GL_LEQUAL && glIsEnabled(GL_TEXTURE_2D)
+            if (useLivingPipelines && depthFunc == GL_LEQUAL && glIsEnabled(GL_TEXTURE_2D)
                     && (!glIsEnabled(GL_CULL_FACE) || glGetInteger(GL_CULL_FACE_MODE) == GL_BACK)) {
                 if (material == Material.OPAQUE_MODEL) {
                     material = Material.OPAQUE_LIVING_MODEL;

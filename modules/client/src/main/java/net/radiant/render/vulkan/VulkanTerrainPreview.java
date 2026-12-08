@@ -60,7 +60,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private Extraction frame;
     private boolean frameStarted;
     private ItemFeatureRenderer.Batch itemBatch;
-    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_LAYER, BLOCK_ENTITY_DAMAGE }
+    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, BLOCK_ENTITY_DAMAGE }
 
     private ModelCapture modelCapture;
     private boolean blockModel;
@@ -342,6 +342,10 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         withModelCapture(ModelCapture.LIVING, render);
     }
 
+    public static void withLivingModelLayer(Runnable render) {
+        withModelCapture(ModelCapture.LIVING_MODEL_LAYER, render);
+    }
+
     public static void withLivingLayer(Runnable render) {
         withModelCapture(ModelCapture.LIVING_LAYER, render);
     }
@@ -354,7 +358,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         VulkanTerrainPreview preview = active;
         if (preview == null || preview.itemBatch == null
                 || (capture == ModelCapture.MOB_APPEARANCE && preview.itemBatch != preview.terrain.items.litParticles)
-                || ((capture == ModelCapture.LIVING || capture == ModelCapture.LIVING_LAYER
+                || ((capture == ModelCapture.LIVING || capture == ModelCapture.LIVING_MODEL_LAYER || capture == ModelCapture.LIVING_LAYER
                 || capture == ModelCapture.BLOCK_ENTITY_DAMAGE) && preview.modelCapture != null)) {
             render.run();
             return;
@@ -413,7 +417,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     public static void submitModelPart(int[] vertices, int displayList) {
         VulkanTerrainPreview preview = active;
         if (!capturingModel() || vertices.length == 0) return;
-        if (preview.modelCapture == ModelCapture.LIVING_LAYER && !ItemFeatureRenderer.supportsLivingLayer()) return;
+        if ((preview.modelCapture == ModelCapture.LIVING_MODEL_LAYER || preview.modelCapture == ModelCapture.LIVING_LAYER)
+                && !ItemFeatureRenderer.supportsLivingLayer()) return;
         preview.ensureAtlas(Minecraft.get());
         // Snapshot current model color before replaying the legacy display list.
         var items = preview.terrain.items;
@@ -421,7 +426,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         switch (preview.modelCapture) {
             case SPECIAL_ITEM -> items.submitSpecial(preview.itemBatch, quads, preview.framedItem != null);
             case MOB_APPEARANCE -> items.submitMobAppearance(preview.itemBatch, quads);
-            case LIVING, LIVING_LAYER -> items.submitLivingModel(preview.itemBatch, quads, preview.modelCapture == ModelCapture.LIVING);
+            case LIVING, LIVING_MODEL_LAYER -> items.submitLivingModel(preview.itemBatch, quads, true);
+            case LIVING_LAYER -> items.submitLivingModel(preview.itemBatch, quads, false);
             case BLOCK_ENTITY_DAMAGE -> items.submitBlockEntityDamage(preview.itemBatch, quads);
         }
         if (preview.comparison != null && preview.comparison.active()) {
