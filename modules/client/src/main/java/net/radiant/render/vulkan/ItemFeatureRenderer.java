@@ -551,8 +551,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     private final VulkanDevice renderDevice;
     private final VkDevice device;
-    private final BackendRenderPipeline solidItemPipeline, solidGlintPipeline, solidUnculledModelPipeline, shadowPipeline;
-    private final long layout, specialPipeline, specialUnculledPipeline, firePipeline, texturedOpaquePipeline, footprintPipeline;
+    private final BackendRenderPipeline solidItemPipeline, solidGlintPipeline, solidUnculledModelPipeline, shadowPipeline, firePipeline;
+    private final long layout, specialPipeline, specialUnculledPipeline, texturedOpaquePipeline, footprintPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline, dragonRaysPipeline, dragonBeamPipeline;
     private final long fishingLinePipeline;
     private final long beaconCorePipeline, beaconGlowPipeline;
@@ -667,16 +667,20 @@ final class ItemFeatureRenderer implements AutoCloseable {
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "item.frag")) {
                 var shaders = List.of(new CreateInfo.Shader("Item vertex", "main", solidVertex),
                         new CreateInfo.Shader("Item fragment", "main", solidFragment));
-                var itemBlend = new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
+                var itemColorTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA,
+                        BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO));
                 solidItemPipeline = compileFeaturePipeline("Solid item", shaders, CompareOp.LESS_THAN_OR_EQUAL, true,
-                        true, itemBlend, colorFormat, depthFormat);
+                        true, itemColorTarget, colorFormat, depthFormat);
                 solidUnculledModelPipeline = compileFeaturePipeline("Solid item model without culling", shaders,
-                        CompareOp.LESS_THAN_OR_EQUAL, true, false, itemBlend, colorFormat, depthFormat);
+                        CompareOp.LESS_THAN_OR_EQUAL, true, false, itemColorTarget, colorFormat, depthFormat);
                 solidGlintPipeline = compileFeaturePipeline("Solid item glint", shaders, CompareOp.EQUAL, false, true,
-                        new BlendFunction(BlendFactor.SRC_COLOR, BlendFactor.ONE, BlendFactor.SRC_ALPHA, BlendFactor.ONE),
-                        colorFormat, depthFormat);
+                        new ColorTargetState(new BlendFunction(BlendFactor.SRC_COLOR, BlendFactor.ONE,
+                                BlendFactor.SRC_ALPHA, BlendFactor.ONE)), colorFormat, depthFormat);
                 shadowPipeline = compileFeaturePipeline("Entity shadow", shaders, CompareOp.LESS_THAN_OR_EQUAL, false, true,
-                        new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA), colorFormat, depthFormat);
+                        new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA)),
+                        colorFormat, depthFormat);
+                firePipeline = compileFeaturePipeline("Entity fire", shaders, CompareOp.LESS_THAN_OR_EQUAL, true, true,
+                        ColorTargetState.DEFAULT, colorFormat, depthFormat);
             }
             String movingBlockVertex = header + VulkanParticleVertices.SHADER.replace("flat out vec4 tint", "out vec4 tint");
             String movingBlockFragment = header + VulkanFogState.FRAGMENT_FOG + VulkanTerrainPipeline.FRAME_UNIFORMS
@@ -706,8 +710,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             cullMode, VulkanGraphics.RGBA, movingBlockInputs, movingBlockVertex, movingBlockFragment);
                 }
             }
-            firePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true, inputs, vertex, atlasFragment);
             String separateTextureFragment = header + "layout(set=1,binding=0) uniform sampler2D itemTexture;\n" + fragment;
             String screenEffectVertex = header + """
                     layout(location=0) in vec3 position;
@@ -883,7 +885,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     private BackendRenderPipeline compileFeaturePipeline(String name, List<CreateInfo.Shader> shaders, CompareOp depthTest,
-                                                         boolean depthWrite, boolean cull, BlendFunction blend, int colorFormat, int depthFormat) {
+                                                         boolean depthWrite, boolean cull, ColorTargetState colorTarget,
+                                                         int colorFormat, int depthFormat) {
         var state = new CreateInfo(name, shaders,
                 List.of(new CreateInfo.VertexBuffer(0, WORDS_PER_VERTEX * Integer.BYTES, 0),
                         new CreateInfo.VertexBuffer(1, MODEL_COLOR_BYTES, 1)),
@@ -898,7 +901,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         new BindGroupLayout.UniformDescription("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER),
                         new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER)),
                 0, new DepthStencilState(depthTest, depthWrite), PolygonMode.FILL, cull,
-                List.of(new ColorTargetState(blend)), PrimitiveTopology.QUADS);
+                List.of(colorTarget), PrimitiveTopology.QUADS);
         return RenderPearlPlatform.compilePipeline(renderDevice, state, colorFormat, depthFormat);
     }
 
@@ -1101,6 +1104,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case GLINT -> solidGlintPipeline;
                 case BUILT_IN_MODEL -> model.cullMode == VK_CULL_MODE_NONE ? solidUnculledModelPipeline : solidItemPipeline;
                 case SHADOW -> shadowPipeline;
+                case FIRE -> firePipeline;
                 default -> null;
             };
             if (featurePipeline != null) {
@@ -1124,7 +1128,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 nativeBindings = true;
             }
             long modelPipeline = switch (model.material) {
-                case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW -> throw new IllegalStateException("Draw requires a RenderPearl pipeline");
+                case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE -> throw new IllegalStateException("Draw requires a RenderPearl pipeline");
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];
                 case HELD_GLINT -> heldGlintPipelines[model.cullMode];
@@ -1136,7 +1140,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case SPECIAL -> specialPipeline;
                 case SPECIAL_UNCULLED -> specialUnculledPipeline;
                 case SPECIAL_CULL_FRONT -> specialCullFrontPipeline;
-                case FIRE -> firePipeline;
                 case MODEL_BLEND -> modelBlendPipeline;
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
@@ -1234,8 +1237,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         solidGlintPipeline.close();
         solidUnculledModelPipeline.close();
         shadowPipeline.close();
+        firePipeline.close();
         vkDestroyPipeline(device, texturedOpaquePipeline, null);
-        vkDestroyPipeline(device, firePipeline, null);
         vkDestroyPipeline(device, armorGlintPipeline, null);
         vkDestroyPipeline(device, dragonRaysPipeline, null);
         vkDestroyPipeline(device, dragonBeamPipeline, null);
