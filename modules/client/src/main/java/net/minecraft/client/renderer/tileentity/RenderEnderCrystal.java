@@ -28,7 +28,7 @@ public class RenderEnderCrystal extends Render<EntityEnderCrystal> {
         float f1 = MathHelper.sin(f * 0.2F) / 2.0F + 0.5F;
         f1 = f1 * f1 + f1;
         float bob = f1 * 0.2F;
-        VulkanTerrainPreview.withLivingLayer(() ->
+        VulkanTerrainPreview.withLivingModelLayer(() ->
                 this.modelEnderCrystal.render(entity, 0.0F, f * 3.0F, bob, 0.0F, 0.0F, 0.0625F));
         GlStateManager.popMatrix();
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
