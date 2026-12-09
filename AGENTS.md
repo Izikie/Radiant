@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port skull block entities through RenderPearl.
-  Trace the 26.3 skull model and crumbling submission. Verify skull variants and breaking overlays
-  with production `check.py` and a skull fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `a085e440`, RenderPearl submitted chest models and their crumbling overlays.
-  Production `check.py` matched 108/108 populated frames (`run-wkh1ejx7`) and 102/102 after the fixture rebuild
-  (`run-j5qzmhpc`). The chest fixture matched 225/225 populated frames (`run-c5_ybp7p`), including 136 during
+- **Next step.** Port the enchanting table book through RenderPearl.
+  Trace the 26.3 book model and pose submission. Verify the book animation with production `check.py`
+  and the enchanting book fixture across all four terrain configurations.
+- **Last verified renderer commit.** At `608f01e9`, RenderPearl submitted skull models and their crumbling overlays.
+  Production `check.py` matched 100/100 populated frames (`run-qthbw98e`) and 95/95 after the fixture rebuild
+  (`run-mpdzpmpu`). The five-variant skull fixture matched 244/244 populated frames (`run-d22ufjub`), including 144 during
   breaking. All runs covered all four configurations with zero differing pixels and zero Vulkan validation errors.
-- **Remaining gap.** Skull models and other main-pass features still record native Vulkan draws.
+- **Remaining gap.** Enchanting table books and other main-pass features still record native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
