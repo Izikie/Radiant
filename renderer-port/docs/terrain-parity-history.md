@@ -32,7 +32,7 @@
 - <a id="living-overlays"></a>[Living-entity tint, model layers, additive overlays and armor glint](history/living-overlays.md) · `d56f4722`, `e7b0c03f`, `2f41626f`, `9cef792a`, `2412ec76`, `e8cacc38` (105 exact opaque-layer, 68 exact additive-layer and 190 exact armor-glint fixture frames with RenderPearl across all four configurations)
 - <a id="ender-dragon"></a><a id="next-session-checks"></a>[Ender Dragon and End Crystal](history/ender-dragon.md) · `6842457e`, `5775030b`, `1505248c`, `229c60f0`, `caafd655`, `c69d45db`, `b4b2fe7c`, `34f1160d`, `f73227a9`, `de88cbaa`, `07b42394` (305 exact End Crystal fixture frames including 45 crystal-phase frames across all four configurations)
 - <a id="chests"></a>[Chest block entities](history/chests.md) · `f83466fa`, `a085e440` (225 exact RenderPearl fixture frames, including 136 during breaking across all four configurations)
-- <a id="skulls"></a>[Skull block entities](history/skulls.md) · `8f7c147b`
+- <a id="skulls"></a>[Skull block entities](history/skulls.md) · `8f7c147b`, `608f01e9` (244 exact RenderPearl fixture frames, including 144 during breaking across all four configurations)
 - <a id="enchanting-book"></a>[Enchanting table book](history/enchanting-book.md) · `6cd63688`
 - <a id="banners"></a>[Standing and wall banners](history/banners.md) · `d12d3637`
 - <a id="signs"></a>[Standing and wall signs](history/signs.md) · `94749800`, `694e2f33`
