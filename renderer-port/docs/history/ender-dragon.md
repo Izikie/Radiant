@@ -1,5 +1,10 @@
 # Ender Dragon
 
+The dragon's depth-equal eyes, dissolve body and hurt overlay use RenderPearl. The dissolve mask still
+records a native Vulkan draw.
+
+### Original model and eyes parity
+
 At `6842457e`, the dragon submits its model and additive eyes in legacy draw order. Vulkan preserves front and back
 face culling for the mirrored wings and legs and uses depth equality for the eye layer.
 
@@ -89,3 +94,22 @@ body and wings in paired captures from all four modes. The run reported zero Vul
 Production `check.py` matched 106/106 populated frames before the fixture (`run-gahwyfgr`) and 104/104
 after rebuilding production classes (`run-6i2_ho4u`). Both runs covered all four configurations with
 zero differing pixels and zero Vulkan validation errors.
+
+### RenderPearl depth-equal hurt overlay
+
+At `b4b2fe7c`, RenderPearl submits the dragon's hurt overlay between the body and the eyes. In 26.3,
+`EnderDragonRenderer.submit` packs the hurt flag into the living body's overlay coordinates. The
+`ENTITY_CUTOUT` shader fetches the red overlay from `Sampler1` and mixes it into the textured body before
+applying lightmap and fog. The body uses opaque color, reversed-depth greater-or-equal testing and depth writes.
+
+Radiant 1.8.9 blends a separate untextured red model draw at depth equality. The RenderPearl pipeline preserves
+that draw's captured tint, lighting, fog, source-alpha blending and depth writes. It reverses triangle winding
+for mirrored parts to preserve front-face culling and uses a separate pipeline with culling disabled for unculled parts.
+
+The `dragon-overlays` fixture (`run-iajclzh0`) matched 283/283 populated frames, including 48/48 hurt-phase
+frames, with zero Vulkan validation errors across all four terrain configurations. Sample 42 in display lists
+and sample 50 in the other three configurations show the red body and wings in RGB-identical paired captures.
+
+Production `check.py` matched 104/104 populated frames before the fixture (`run-m7wnzmlu`) and 94/94
+after rebuilding production classes (`run-zpsf__0y`). Both runs covered all four configurations with zero differing
+pixels and zero Vulkan validation errors.
