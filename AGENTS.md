@@ -18,15 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port painting geometry through RenderPearl.
-  Trace the 26.3 painting submission. Verify painting geometry and per-tile lighting with production `check.py`
-  and the painting fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `96e1610f`, RenderPearl drew primed TNT through the shared block-model
-  feature. Production `check.py` matched 106/106 populated frames (`run-myry156u`) and 102/102 after rebuilding
-  production classes (`run-wb_w7u20`). The primed TNT fixture matched 58/58 (`run-lpdrnct0`), including 56 frames
-  showing all four models and both flashes. All runs covered all four configurations with zero differing RGB
-  pixels and zero Vulkan validation errors.
-- **Remaining gap.** Paintings and other main-pass features still record native Vulkan draws.
+- **Next step.** Port fishing bobbers and lines through RenderPearl.
+  Trace the 26.3 fishing hook submission. Verify both draws with production `check.py` and the fishing fixture
+  across all four terrain configurations.
+- **Last verified renderer commit.** At `c730fd98`, RenderPearl drew painting tiles through the shared opaque
+  entity pipeline with per-tile lightmap coordinates. Production `check.py` matched 107/107 populated frames
+  (`run-4lpjw4dm`) and 106/106 after rebuilding production classes (`run-5vkdlezr`). The painting fixture
+  matched 64/64 (`run-x2iqnkx1`), with all 17 tiles visible in every populated fixture frame. All runs covered
+  all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+- **Remaining gap.** Fishing bobbers and lines and other main-pass features still record native Vulkan draws.
   One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
   standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
   Sky shader compilation uses Radiant's shaderc path.
