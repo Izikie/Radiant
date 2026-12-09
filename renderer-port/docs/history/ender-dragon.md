@@ -1,7 +1,7 @@
 # Ender Dragon
 
-The dragon's depth-equal eyes, dissolve body and hurt overlay use RenderPearl. The dissolve mask still
-records a native Vulkan draw.
+The dragon's depth-equal eyes, dissolve body, hurt overlay and dissolve mask use RenderPearl. The
+death rays and healing beam still record native Vulkan draws.
 
 ### Original model and eyes parity
 
@@ -113,3 +113,21 @@ and sample 50 in the other three configurations show the red body and wings in R
 Production `check.py` matched 104/104 populated frames before the fixture (`run-m7wnzmlu`) and 94/94
 after rebuilding production classes (`run-zpsf__0y`). Both runs covered all four configurations with zero differing
 pixels and zero Vulkan validation errors.
+
+### RenderPearl dissolve mask
+
+At `34f1160d`, the dragon submits its dissolve mask through the opaque RenderPearl living-model pipeline.
+Minecraft 26.3 submits a single unculled `ENTITY_CUTOUT_DISSOLVE` model with vertex alpha equal to
+`1 - deathTime / 200` before packing. The shader discards when the sampled mask alpha exceeds that vertex
+alpha and then sets the vertex alpha to one. The pipeline writes depth with a reversed-depth greater-or-equal test.
+
+Radiant's 1.8.9 mask draws the exploding texture with alpha strictly greater than `deathTicks / 200`.
+It writes color and depth with a less-or-equal test before the depth-equal body draw. The RenderPearl
+submission preserves that sequence and uses the captured alpha reference, texture, tint, lighting and fog.
+Mirrored parts reverse triangle winding to preserve front-face culling.
+
+The `dragon-overlays` fixture (`run-u7lhpxda`) matched 286/286 populated frames, including 48/48 dissolve
+frames at `deathTicks = 86`. Paired RGB captures show matching cutouts on the body and wings at sample 64
+for VBOs without render regions and sample 66 for the other three configurations. Production `check.py` matched
+94/94 populated frames before the fixture (`run-9aglcg89`) and 94/94 after rebuilding production classes
+(`run-ngnfxatr`). All runs covered all four configurations with zero Vulkan validation errors.
