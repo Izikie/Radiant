@@ -42,3 +42,24 @@ Paired captures confirm that the cracks change pixels on both boards and the sta
 and 9, and that all three areas return to their baseline pixels after the overlays clear. Samples 16, 28,
 40, 52, and 64 cover those phases in `list`. Samples 18, 30, 42, 54, and 66 cover them in `list-regions`
 and `vbo`. Samples 16, 28, 40, 52, and 62 cover them in `vbo-regions`.
+
+## RenderPearl text
+
+In 26.3, `AbstractSignRenderer` submits each centered line with its sign pose, light coordinates, and
+`POLYGON_OFFSET` display mode. `SubmitNodeCollection` places fully opaque world text with a transparent
+background in the solid phase. `TextFeatureRenderer` prepares the glyphs and formatting geometry and stages
+their quads for the world-text pipeline.
+
+At `a75d2b61`, RenderPearl draws Radiant's prepared bitmap and Unicode glyph quads with their bound font
+textures. A companion untextured pipeline draws the underline and strikethrough quads in captured order.
+Both pipelines use the 1.8.9 alpha test, culling, lightmap and fog, and the legacy sign transform with
+depth testing enabled, writes disabled, and zero polygon offset.
+
+Production `check.py` matched all 40 populated frames (`run-fcwjzvdk`) and all 41 after rebuilding
+production classes following the fixture (`run-m3dgiirm`). The sign-text fixture
+(`run-yp_6t75t`) matched all 92 populated frames across the four terrain configurations with zero differing
+pixels and zero Vulkan validation errors. The fixture includes bitmap and Unicode glyphs, italic text,
+underlines, strikethroughs, and breaking stages 0, 4, and 9. In each configuration, paired captures
+6, 10, 16, 20, and 24 cover the baseline, three breaking stages, and cleared overlay. Against the
+blank-sign fixture, the baseline and cleared captures show the same 84 text pixels on the wall sign
+and 214 on the standing sign.
