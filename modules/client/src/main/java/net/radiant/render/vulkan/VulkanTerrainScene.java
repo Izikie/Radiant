@@ -161,13 +161,12 @@ final class VulkanTerrainScene implements VulkanScene {
         if (itemRenderer != null) itemRenderer.close();
         itemRenderer = new ItemFeatureRenderer(renderDevice, colorFormat, depthFormat(), pipeline.descriptorLayout());
         if (particlePipeline != null) particlePipeline.close();
-        particlePipeline = new VulkanParticlePipeline(device);
-        particlePipeline.initialize(colorFormat, depthFormat(), pipeline.descriptorLayout());
+        particlePipeline = new VulkanParticlePipeline(renderDevice);
+        particlePipeline.initialize(colorFormat, depthFormat());
         if (atlas != null) {
             pipeline.setMipmapFilter(mipWeights);
             pipeline.bindTextures(atlas, lightmap);
             damagePipeline.setAtlas(atlas);
-            particlePipeline.setAtlas(atlas);
         }
     }
 
@@ -190,7 +189,7 @@ final class VulkanTerrainScene implements VulkanScene {
         if (outline.bounds != null) outlinePipeline.prepare(outline);
         if (damage.vertices != null) damagePipeline.prepare(physicalDevice, damage);
         itemRenderer.prepare(physicalDevice, queue, commands, items);
-        if (!particles.isEmpty()) particlePipeline.prepare(physicalDevice, queue, commands, particles);
+        if (!particles.isEmpty()) particlePipeline.prepare(particles);
         if (border.vertices != null) borderPipeline.prepare(physicalDevice, queue, commands, border);
         if (!weather.batches.isEmpty()) weatherPipeline.prepare(physicalDevice, queue, commands, weather);
         if (clouds.visible) cloudPipeline.prepare(physicalDevice, queue, commands, clouds);
@@ -206,7 +205,6 @@ final class VulkanTerrainScene implements VulkanScene {
                 pipeline.setMipmapFilter(mipWeights);
                 pipeline.bindTextures(atlas, lightmap);
                 damagePipeline.setAtlas(atlas);
-                particlePipeline.setAtlas(atlas);
             }
         }
         int[] lighting = frame != null ? frame.lightmap : itemLightmap;
@@ -331,7 +329,7 @@ final class VulkanTerrainScene implements VulkanScene {
         if (!items.litParticles.isEmpty() && atlas != null) {
             itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.litParticles, items.drops.vertexCount());
         }
-        if (!particles.isEmpty()) particlePipeline.draw(stack, commands, pipeline, indices, particles);
+        if (!particles.isEmpty()) particlePipeline.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, particles);
         if (!weather.batches.isEmpty()) weatherPipeline.draw(stack, commands, indices, weather);
         if (border.vertices != null) borderPipeline.draw(stack, commands, indices, border);
         if (!terrain) return;
