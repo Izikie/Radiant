@@ -51,7 +51,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
             new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER));
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
-        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY }
+        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
+        EXPLOSION, EXPLOSION_BLENDED }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -245,7 +246,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 quads[dst + 5] = vertices[src + 4];
                 quads[dst + 6] = vertices[src + 7];
             }
-            Material material = glIsEnabled(GL_BLEND) ? Material.SPECIAL : Material.TEXTURED_OPAQUE;
+            Material material = glIsEnabled(GL_BLEND) ? Material.EXPLOSION_BLENDED : Material.EXPLOSION;
             int blockLight = vertices[6] & 0xffff;
             int skyLight = vertices[6] >>> 16;
             submit(batch, quads, material, boundTexture(), false, false, blockLight, skyLight);
@@ -1182,6 +1183,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case BUILT_IN_MODEL -> "Built-in item model";
                     case SHADOW -> "Entity shadow";
                     case FOOTPRINT -> "Footprint particle";
+                    case EXPLOSION, EXPLOSION_BLENDED -> "Explosion particle";
                     case OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL -> "Living model";
                     case OPAQUE_CUSTOM_GEOMETRY -> "Opaque entity texture";
                     case LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE -> "Additive living layer";
@@ -1232,7 +1234,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         int instance = 0;
         for (Submit model : batch.models) {
             BackendRenderPipeline featurePipeline = switch (model.material) {
-                case ATLAS -> solidItemPipeline;
+                case ATLAS, EXPLOSION_BLENDED -> solidItemPipeline;
                 case GLINT -> solidGlintPipeline;
                 case BUILT_IN_MODEL, HELD_ITEM -> model.cullMode == VK_CULL_MODE_NONE
                         ? solidUnculledModelPipeline : solidItemPipeline;
@@ -1241,7 +1243,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case HELD_GLINT -> model.cullMode == VK_CULL_MODE_NONE ? unculledGlintPipeline : solidGlintPipeline;
                 case SHADOW -> shadowPipeline;
                 case FOOTPRINT -> footprintPipeline;
-                case FIRE -> firePipeline;
+                case FIRE, EXPLOSION -> firePipeline;
                 case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY -> model.cullMode == VK_CULL_MODE_NONE
                         ? opaqueUnculledLivingModelPipeline : opaqueLivingModelPipeline;
                 case TRANSLUCENT_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_NONE
@@ -1288,7 +1290,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
             if (featurePipeline != null) {
                 VulkanTexture texture = switch (model.material) {
                     case GLINT, HELD_GLINT -> glintTexture;
-                    case BUILT_IN_MODEL, SHADOW, FOOTPRINT, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
+                    case BUILT_IN_MODEL, SHADOW, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
+                            OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                             DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
                             BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE, OPAQUE_CUSTOM_GEOMETRY,
@@ -1333,7 +1336,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 nativeBindings = true;
             }
             long modelPipeline = switch (model.material) {
-                case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, FOOTPRINT, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
+                case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
+                        OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE,
