@@ -36,7 +36,6 @@ import static org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE;
 import static org.lwjgl.opengl.GL13.glActiveTexture;
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_fragment_shader;
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_vertex_shader;
-import static org.lwjgl.vulkan.EXTLineRasterization.VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT;
 import static org.lwjgl.vulkan.VK10.*;
 
 /** Executes ordered item model submissions using Radiant's legacy item lighting. */
@@ -316,7 +315,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submit(batch, expandPositionTex(vertices), material, boundTexture(), false, true);
         }
 
-        void submitOpaqueEntityGeometry(Batch batch, int[] vertices, boolean painting) {
+        void submitOpaqueEntityGeometry(Batch batch, int[] vertices) {
             // POSITION_TEX_NORMAL has no color field. Insert opaque white before UV and normal.
             int[] quads = new int[vertices.length / 6 * WORDS_PER_VERTEX];
             for (int src = 0, dst = 0; src < vertices.length; src += 6, dst += WORDS_PER_VERTEX) {
@@ -324,7 +323,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 quads[dst + 3] = -1;
                 System.arraycopy(vertices, src + 3, quads, dst + 4, 3);
             }
-            submit(batch, quads, painting ? Material.OPAQUE_CUSTOM_GEOMETRY : Material.OPAQUE_MODEL, boundTexture(), false);
+            submit(batch, quads, Material.OPAQUE_CUSTOM_GEOMETRY, boundTexture(), false);
         }
 
         void submitFishingLine(Batch batch, int[] vertices) {
@@ -599,7 +598,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long layout, specialPipeline, specialUnculledPipeline, texturedOpaquePipeline, footprintPipeline;
     private final BackendRenderPipeline dragonRaysPipeline, dragonBeamPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline;
-    private final long fishingLinePipeline;
+    private final BackendRenderPipeline fishingLinePipeline;
     private final BackendRenderPipeline beaconCorePipeline, beaconGlowPipeline;
     private final BackendRenderPipeline movingBlockPipeline, movingBlockUnculledPipeline;
     private final BackendRenderPipeline movingBlockOpaquePipeline, movingBlockOpaqueUnculledPipeline;
@@ -785,6 +784,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         CompareOp.EQUAL, true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 var untexturedShaders = List.of(new CreateInfo.Shader("Item vertex", "main", solidVertex),
                         new CreateInfo.Shader("Untextured item fragment", "main", untexturedSolidFragment));
+                fishingLinePipeline = compileFeaturePipeline("Fishing line", untexturedShaders, CompareOp.LESS_THAN_OR_EQUAL,
+                        true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.DEBUG_LINES);
                 var flashOffsetShaders = offsetFlashSpirv == null ? untexturedShaders : List.of(
                         new CreateInfo.Shader("Item vertex", "main", solidVertex),
                         new CreateInfo.Shader("Block model flash fragment", "main", offsetFlashSpirv));
@@ -936,15 +937,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
             livingTranslucentPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, false,
                     VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
-            String untexturedFragment = header + untexturedItemFragment;
-            var lineRasterization = VkPipelineRasterizationStateCreateInfo.calloc(stack).sType$Default().lineWidth(1);
-            if (device.getCapabilities().VK_EXT_line_rasterization) {
-                lineRasterization.pNext(VkPipelineRasterizationLineStateCreateInfoEXT.calloc(stack).sType$Default()
-                        .lineRasterizationMode(VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT).address());
-            }
-            fishingLinePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_LINE_LIST, VulkanGraphics.Blend.OPAQUE, true, VulkanGraphics.RGBA,
-                    lineRasterization, inputs, vertex, untexturedFragment);
             for (int cullMode : new int[]{VK_CULL_MODE_NONE, VK_CULL_MODE_FRONT_BIT, VK_CULL_MODE_BACK_BIT}) {
                 heldItemPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true,
@@ -1187,7 +1179,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case BUILT_IN_MODEL -> "Built-in item model";
                     case SHADOW -> "Entity shadow";
                     case OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL -> "Living model";
-                    case OPAQUE_CUSTOM_GEOMETRY -> "Painting sheet";
+                    case OPAQUE_CUSTOM_GEOMETRY -> "Opaque entity texture";
                     case LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE -> "Additive living layer";
                     case LIVING_ADDITIVE_EQUAL -> "Depth-equal eyes";
                     case LIVING_OPAQUE_EQUAL -> "Depth-equal dissolve body";
@@ -1249,6 +1241,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case LIVING_COLOR_EQUAL -> model.cullMode == VK_CULL_MODE_NONE
                         ? livingColorEqualUnculledPipeline : livingColorEqualPipeline;
                 case DRAGON_RAYS -> dragonRaysPipeline;
+                case FISHING_LINE -> fishingLinePipeline;
                 case DRAGON_BEAM -> dragonBeamPipeline;
                 case BLOCK_ENTITY_CRUMBLING -> model.cullMode == VK_CULL_MODE_NONE
                         ? blockEntityCrumblingUnculledPipeline : blockEntityCrumblingPipeline;
@@ -1310,7 +1303,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             long modelPipeline = switch (model.material) {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY,
+                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW,
                         MOVING_BLOCK, MOVING_BLOCK_OPAQUE, BLOCK_MODEL, BLOCK_MODEL_FLASH, BLOCK_MODEL_FLASH_OFFSET ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
@@ -1328,7 +1321,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MODEL_BLEND -> modelBlendPipeline;
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
-                case FISHING_LINE -> fishingLinePipeline;
                 case END_PORTAL_BASE -> endPortalBasePipelines[model.cullMode];
                 case END_PORTAL_ADDITIVE -> endPortalAdditivePipelines[model.cullMode];
                 case FOOTPRINT -> footprintPipeline;
@@ -1346,12 +1338,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
             }
             writeItemParameters(parameters, 0, model);
             vkCmdPushConstants(commands, layout, STAGES, VulkanFogState.BYTES, parameters);
-            if (model.material == Material.FISHING_LINE) {
-                int vertexCount = model.quads.length / WORDS_PER_VERTEX;
-                vkCmdDraw(commands, vertexCount, 1, firstVertex, instance++);
-                firstVertex += vertexCount;
-                continue;
-            }
             int quads = model.quads.length / (4 * WORDS_PER_VERTEX);
             for (int first = 0; first < quads; first += VulkanQuadIndices.CAPACITY) {
                 int count = Math.min(quads - first, VulkanQuadIndices.CAPACITY);
@@ -1369,8 +1355,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         pass.setUniform(0, texture.renderPearlBinding());
         pass.setUniform(1, terrain.frameUniforms());
         pass.setUniform(2, lightmap.renderPearlBinding());
-        boolean rays = model.material == Material.DRAGON_RAYS;
-        if (!rays) pass.setIndexBuffer(indices, IndexType.INT);
+        boolean nonIndexed = model.material == Material.DRAGON_RAYS || model.material == Material.FISHING_LINE;
+        if (!nonIndexed) pass.setIndexBuffer(indices, IndexType.INT);
         pass.setVertexBuffer(0, vertices.slice());
         pass.setVertexBuffer(1, vertices.slice(batch.colorOffset, (long) batch.models.size() * MODEL_COLOR_BYTES));
 
@@ -1382,7 +1368,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             data.put(0, model.pose.constants(stack), 0, VulkanFogState.BYTES);
             writeItemParameters(data, VulkanFogState.BYTES, model);
             pass.setUniform(3, uniform.slice());
-            if (rays) {
+            if (nonIndexed) {
                 pass.draw(model.quads.length / WORDS_PER_VERTEX, 1, firstVertex, instance);
                 return;
             }
@@ -1429,7 +1415,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         dragonBeamPipeline.close();
         blockEntityCrumblingPipeline.close();
         blockEntityCrumblingUnculledPipeline.close();
-        vkDestroyPipeline(device, fishingLinePipeline, null);
+        fishingLinePipeline.close();
         signGlyphPipeline.close();
         signGlyphUnculledPipeline.close();
         signDecorationPipeline.close();

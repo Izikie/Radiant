@@ -4,6 +4,7 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.device.BackendCreationException;
 import com.mojang.renderpearl.api.device.GpuDebugOptions;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.backend.api.GpuDeviceBackend;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
 import com.mojang.renderpearl.backend.vulkan.*;
@@ -22,6 +23,7 @@ import java.util.Set;
 import static org.lwjgl.glfw.GLFWVulkan.glfwGetRequiredInstanceExtensions;
 import static org.lwjgl.glfw.GLFWVulkan.glfwVulkanSupported;
 import static org.lwjgl.vulkan.EXTDepthClipControl.VK_EXT_DEPTH_CLIP_CONTROL_EXTENSION_NAME;
+import static org.lwjgl.vulkan.EXTLineRasterization.VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT;
 import static org.lwjgl.vulkan.EXTLineRasterization.VK_EXT_LINE_RASTERIZATION_EXTENSION_NAME;
 import static org.lwjgl.vulkan.EXTValidationFeatures.*;
 import static org.lwjgl.vulkan.VK10.*;
@@ -30,7 +32,7 @@ import static org.lwjgl.vulkan.VK10.*;
 public final class RenderPearlPlatform {
     private static final ScopedValue<Boolean> VALIDATION = ScopedValue.newInstance();
     private static final ScopedValue<AttachmentFormats> ATTACHMENT_FORMATS = ScopedValue.newInstance();
-    private static final ScopedValue<PipelineAttachments> PIPELINE_ATTACHMENTS = ScopedValue.newInstance();
+    private static final ScopedValue<PipelineState> PIPELINE_STATE = ScopedValue.newInstance();
 
     private RenderPearlPlatform() {
     }
@@ -144,30 +146,41 @@ public final class RenderPearlPlatform {
 
     static BackendRenderPipeline compilePipeline(VulkanDevice device, BackendRenderPipeline.CreateInfo pipeline,
                                                  int colorFormat, int depthFormat) {
-        var attachments = new PipelineAttachments(colorFormat, depthFormat, device.vkDevice().getCapabilities().VK_EXT_depth_clip_control);
-        return ScopedValue.where(PIPELINE_ATTACHMENTS, attachments).call(() -> device.compilePipeline(pipeline).finishCompile());
+        var capabilities = device.vkDevice().getCapabilities();
+        boolean bresenham = pipeline.primitiveTopology() == PrimitiveTopology.DEBUG_LINES && capabilities.VK_EXT_line_rasterization;
+        var state = new PipelineState(colorFormat, depthFormat, capabilities.VK_EXT_depth_clip_control, bresenham);
+        return ScopedValue.where(PIPELINE_STATE, state).call(() -> device.compilePipeline(pipeline).finishCompile());
     }
 
     public static VkPipelineRenderingCreateInfoKHR pipelineColorFormats(VkPipelineRenderingCreateInfoKHR info, IntBuffer formats) {
-        if (PIPELINE_ATTACHMENTS.isBound()) {
-            formats.put(0, PIPELINE_ATTACHMENTS.get().color());
+        if (PIPELINE_STATE.isBound()) {
+            formats.put(0, PIPELINE_STATE.get().color());
         }
         return info.pColorAttachmentFormats(formats);
     }
 
     public static VkPipelineRenderingCreateInfoKHR pipelineDepthFormat(VkPipelineRenderingCreateInfoKHR info, int format) {
-        return info.depthAttachmentFormat(PIPELINE_ATTACHMENTS.isBound() && format != VK_FORMAT_UNDEFINED
-                ? PIPELINE_ATTACHMENTS.get().depth() : format);
+        return info.depthAttachmentFormat(PIPELINE_STATE.isBound() && format != VK_FORMAT_UNDEFINED
+                ? PIPELINE_STATE.get().depth() : format);
     }
 
     public static VkPipelineViewportStateCreateInfo pipelineViewportCount(VkPipelineViewportStateCreateInfo info, int count) {
-        if (PIPELINE_ATTACHMENTS.isBound() && PIPELINE_ATTACHMENTS.get().negativeOneToOne()) {
+        if (PIPELINE_STATE.isBound() && PIPELINE_STATE.get().negativeOneToOne()) {
             info.pNext(VkPipelineViewportDepthClipControlCreateInfoEXT.calloc(MemoryStack.stackGet()).sType$Default()
                     .negativeOneToOne(true).address());
         }
         return info.viewportCount(count);
     }
 
-    private record PipelineAttachments(int color, int depth, boolean negativeOneToOne) {
+    public static VkPipelineRasterizationStateCreateInfo pipelineLineWidth(VkPipelineRasterizationStateCreateInfo info, float width) {
+        if (PIPELINE_STATE.isBound() && PIPELINE_STATE.get().bresenham()) {
+            // Match the coverage of the legacy OpenGL aliased line strip.
+            info.pNext(VkPipelineRasterizationLineStateCreateInfoEXT.calloc(MemoryStack.stackGet()).sType$Default()
+                    .lineRasterizationMode(VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT).pNext(info.pNext()).address());
+        }
+        return info.lineWidth(width);
+    }
+
+    private record PipelineState(int color, int depth, boolean negativeOneToOne, boolean bresenham) {
     }
 }

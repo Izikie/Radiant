@@ -96,7 +96,7 @@ public class RenderPainting extends Render<EntityPainting> {
                 worldrenderer.pos(f16, f18, (-f2)).tex(f12, f14).normal(1.0F, 0.0F, 0.0F).endVertex();
                 worldrenderer.pos(f16, f18, f2).tex(f11, f14).normal(1.0F, 0.0F, 0.0F).endVertex();
                 worldrenderer.pos(f16, f17, f2).tex(f11, f13).normal(1.0F, 0.0F, 0.0F).endVertex();
-                VulkanTerrainPreview.submitPaintingSegment(worldrenderer);
+                VulkanTerrainPreview.submitOpaqueEntityGeometry(worldrenderer);
                 tessellator.draw();
             }
         }

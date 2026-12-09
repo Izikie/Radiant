@@ -232,6 +232,8 @@ fun adaptRenderPearlClass(className: String, bytes: ByteArray): ByteArray {
                             hostCall("pipelineDepthFormat", "(L$owner;" + type.substring(1))
                         "org/lwjgl/vulkan/VkPipelineViewportStateCreateInfo.viewportCount" ->
                             hostCall("pipelineViewportCount", "(L$owner;" + type.substring(1))
+                        "org/lwjgl/vulkan/VkPipelineRasterizationStateCreateInfo.lineWidth" ->
+                            hostCall("pipelineLineWidth", "(L$owner;" + type.substring(1))
                         "net/minecraft/util/Util.isAppleSiliconMac" -> hostCall("isAppleSiliconMac")
                         "net/minecraft/util/Util.getPlatform" -> super.visitMethodInsn(INVOKESTATIC, "org/lwjgl/system/Platform", "get", "()Lorg/lwjgl/system/Platform;", false)
                         "net/minecraft/SharedConstants.getCurrentVersion" -> hostCall("applicationVersion", "()I")
