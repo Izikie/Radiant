@@ -609,8 +609,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long specialCullFrontPipeline;
     private final long[] heldItemNoDepthWritePipelines = new long[3];
     private final long[] heldGlintPipelines = new long[3];
-    private final long[] mapOpaquePipelines = new long[3];
-    private final long[] mapPixelsPipelines = new long[3];
+    private final BackendRenderPipeline mapPixelsPipeline, mapPixelsUnculledPipeline;
     private final BackendRenderPipeline blockModelPipeline, blockModelUnculledPipeline;
     private final BackendRenderPipeline blockModelFlashPipeline, blockModelFlashUnculledPipeline;
     private final BackendRenderPipeline blockModelFlashOffsetPipeline, blockModelFlashOffsetUnculledPipeline;
@@ -754,6 +753,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         CompareOp.LESS_THAN_OR_EQUAL, true, true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 opaqueUnculledLivingModelPipeline = compileFeaturePipeline("Opaque living model without culling", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                var mapPixelsTarget = new ColorTargetState(new BlendFunction(BlendFactor.ONE,
+                        BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE));
+                mapPixelsPipeline = compileFeaturePipeline("Map pixels", shaders, CompareOp.LESS_THAN_OR_EQUAL,
+                        true, true, mapPixelsTarget, colorFormat, depthFormat);
+                mapPixelsUnculledPipeline = compileFeaturePipeline("Map pixels without culling", shaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, true, false, mapPixelsTarget, colorFormat, depthFormat);
                 var crumblingShaders = crumblingSpirv == null ? shaders : List.of(
                         new CreateInfo.Shader("Item vertex", "main", solidVertex),
                         new CreateInfo.Shader("Block entity crumbling fragment", "main", crumblingSpirv));
@@ -965,12 +970,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, atlasFragment);
                 heldGlintPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ITEM_GLINT, false,
-                        cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
-                mapOpaquePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
-                        cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
-                mapPixelsPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PREMULTIPLIED, true,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
                 opaqueModelPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
@@ -1200,6 +1199,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case DRAGON_BEAM -> "Dragon healing beam";
                     case BLOCK_ENTITY_CRUMBLING -> "Block entity crumbling overlay";
                     case SIGN_GLYPH -> "Sign glyph atlas";
+                    case MAP_OPAQUE -> "Map background or decoration atlas";
+                    case MAP_PIXELS -> "Map pixels";
                     case BEACON_CORE, BEACON_GLOW -> "Beacon beam";
                     case END_PORTAL_BASE -> "End portal sky";
                     case END_PORTAL_ADDITIVE -> "End portal layers";
@@ -1278,6 +1279,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case BLOCK_MODEL_FLASH_OFFSET -> model.cullMode == VK_CULL_MODE_NONE
                         ? blockModelFlashOffsetUnculledPipeline : blockModelFlashOffsetPipeline;
                 case ARMOR_GLINT -> armorGlintPipeline;
+                case MAP_OPAQUE -> model.cullMode == VK_CULL_MODE_NONE
+                        ? opaqueUnculledLivingModelPipeline : opaqueLivingModelPipeline;
+                case MAP_PIXELS -> model.cullMode == VK_CULL_MODE_NONE ? mapPixelsUnculledPipeline : mapPixelsPipeline;
                 default -> null;
             };
             if (featurePipeline != null) {
@@ -1286,7 +1290,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case BUILT_IN_MODEL, SHADOW, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                             DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
-                            BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE, OPAQUE_CUSTOM_GEOMETRY ->
+                            BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE, OPAQUE_CUSTOM_GEOMETRY,
+                            MAP_OPAQUE, MAP_PIXELS ->
                             renderPearlTextures.get(model.texture);
                     default -> atlas;
                 };
@@ -1298,6 +1303,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             || model.material == Material.OPAQUE_CUSTOM_GEOMETRY
                             || model.material == Material.SIGN_GLYPH
                             || model.material == Material.SIGN_DECORATION
+                            || model.material == Material.MAP_OPAQUE
+                            || model.material == Material.MAP_PIXELS
                             || model.material == Material.END_PORTAL_BASE
                             || model.material == Material.END_PORTAL_ADDITIVE
                             || model.material == Material.MOVING_BLOCK
@@ -1326,13 +1333,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE,
-                        MOVING_BLOCK, MOVING_BLOCK_OPAQUE, BLOCK_MODEL, BLOCK_MODEL_FLASH, BLOCK_MODEL_FLASH_OFFSET ->
+                        MOVING_BLOCK, MOVING_BLOCK_OPAQUE, BLOCK_MODEL, BLOCK_MODEL_FLASH, BLOCK_MODEL_FLASH_OFFSET,
+                        MAP_OPAQUE, MAP_PIXELS ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];
                 case HELD_GLINT -> heldGlintPipelines[model.cullMode];
-                case MAP_OPAQUE -> mapOpaquePipelines[model.cullMode];
-                case MAP_PIXELS -> mapPixelsPipelines[model.cullMode];
                 case BLOCK_SCREEN_EFFECT -> blockScreenEffectPipeline;
                 case WATER_SCREEN_EFFECT -> waterScreenEffectPipeline;
                 case FIRE_SCREEN_EFFECT -> fireScreenEffectPipeline;
@@ -1452,8 +1458,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, specialCullFrontPipeline, null);
         for (long pipeline : heldItemNoDepthWritePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : heldGlintPipelines) vkDestroyPipeline(device, pipeline, null);
-        for (long pipeline : mapOpaquePipelines) vkDestroyPipeline(device, pipeline, null);
-        for (long pipeline : mapPixelsPipelines) vkDestroyPipeline(device, pipeline, null);
+        mapPixelsPipeline.close();
+        mapPixelsUnculledPipeline.close();
         blockModelPipeline.close();
         blockModelUnculledPipeline.close();
         blockModelFlashPipeline.close();
