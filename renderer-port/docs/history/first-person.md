@@ -1,11 +1,10 @@
 # First-person hands, items and screen effects
 
-**Current state.** At `d23d0bf8`, the hand pass draws first-person arm models, baked held items, built-in item
-models and both glint layers through RenderPearl. The arm fixtures matched 141/141 plain and 135/135 held-map
-frames across display lists and VBOs with render regions on and off. The empty right arm and both map arms
-were each visible in 33 matched frames. At `1903fe02`, the plain and animated glint fixtures matched 146/146
-and 301/301 populated frames, with both glint layers visible in 57 frames. The hand pass clears HUD depth,
-and screen effects load that depth in a separate pass.
+**Current state.** At `7c8dca54`, RenderPearl draws the opaque-block, underwater and fire overlays after the
+hand pass. The screen-effect fixture matched 56/56 populated frames across display lists and VBOs with render
+regions on and off. The block overlay changed pixels in 16 frames, water in 17, and both fire quads in 19.
+At `d23d0bf8`, the arm fixtures matched 141/141 plain and 135/135 held-map frames across the same configurations.
+The hand pass also draws baked and built-in held items and their glint layers through RenderPearl.
 
 - Hand and items (`aac3301f`, `a7312800`): both backends clear depth before the arm. Held items share the hand pass and
   use the captured culling and depth-write state.
@@ -150,3 +149,33 @@ The difference was confined to the rectangle from (626, 391) to (647, 441) in th
 The production rebuild after the fixtures passed 107/107 populated frames at `d23d0bf8` (`run-a6m0em4k`).
 The startup difference did not recur. The rerun reported zero differing RGB pixels and zero Vulkan
 validation errors.
+
+## RenderPearl screen effects
+
+Minecraft 26.3's `ScreenEffectRenderer.submit` queues textured custom geometry for the block, water and
+two fire quads. `GameRenderer.render3dHud` dispatches the prepared features after the hand into the same
+color and HUD depth attachments. The block and fire render types share the textured GUI pipeline snippet.
+
+At `7c8dca54`, Radiant dispatches the ordered screen-effect quads through the RenderPearl item feature path.
+All three pipelines share a textured shader with the captured 1.8.9 tint and projection. Block and fire use
+the live atlas with Radiant's mip selection. Water uses the standalone texture with its captured filtering
+and repeating sampler. The block overlay overwrites color. Block and water use LEQUAL and write depth.
+Water and fire blend with source alpha in RGB and replace destination alpha. Both fire quads retain their
+captured transforms and draw order, with an always-pass depth test and depth writes disabled.
+
+The production `check.py` passed 46/46 populated frames (`run-l4cn7ie0`). The ignored
+`first-person-screen-effects.init.gradle` fixture ran with `--warmup 2 --seconds 2` (`run-ymhbohq3`).
+It drew the brick overlay with the HUD hidden, submerged the player's eyes for the water overlay, and drew
+the fire overlay over a held sword. Each effect column counts matched frames with visible contributions.
+
+| Terrain configuration | Opaque block | Water | Both fire quads | Exact populated frames |
+| --- | ---: | ---: | ---: | ---: |
+| Display lists | 4 | 4 | 5 | 15/15 |
+| Display lists with render regions | 4 | 5 | 4 | 13/13 |
+| VBOs | 4 | 4 | 5 | 15/15 |
+| VBOs with render regions | 4 | 4 | 5 | 13/13 |
+
+The block and water overlays each changed all 409,920 pixels per active sample. Individual fire quads changed
+24,800 to 125,120 pixels. Independent RGB comparisons matched all 28 saved overlay PNG pairs. The production
+rebuild after the fixture passed 46/46 populated frames (`run-owh8j1ha`). All runs used shader packs,
+antialiasing and anisotropic filtering off and reported zero differing RGB pixels and zero Vulkan validation errors.

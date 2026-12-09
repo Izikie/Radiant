@@ -47,4 +47,4 @@
 - <a id="item-frames"></a>[Item frames and their contents](history/item-frames.md) · `3758ba95`, `ebc1818e`, `e0e18725`, `7f0663fc` (219 exact full-fixture frames across all four configurations, with the earlier sword pixel difference unreproduced)
 - <a id="spawners"></a>[Mob spawner previews](history/spawners.md)
 - <a id="vehicle-skull"></a>[Boat hull, minecart body and display blocks, and wither skull models](history/vehicle-skull.md) · `792b5c89`, `4fcbca08`, `62900a09`
-- <a id="first-person"></a>[First-person hands, items and screen effects](history/first-person.md) · `d23d0bf8` (141 exact plain and 135 exact held-map fixture frames with RenderPearl arm models across all four configurations)
+- <a id="first-person"></a>[First-person hands, items and screen effects](history/first-person.md) · `7c8dca54` (56 exact fixture frames with RenderPearl block, water and fire overlays across all four configurations)
