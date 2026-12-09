@@ -611,9 +611,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long[] heldGlintPipelines = new long[3];
     private final long[] mapOpaquePipelines = new long[3];
     private final long[] mapPixelsPipelines = new long[3];
-    private final long[] blockModelPipelines = new long[3];
-    private final long[] blockModelFlashPipelines = new long[3];
-    private final long[] blockModelFlashOffsetPipelines = new long[3];
+    private final BackendRenderPipeline blockModelPipeline, blockModelUnculledPipeline;
+    private final BackendRenderPipeline blockModelFlashPipeline, blockModelFlashUnculledPipeline;
+    private final BackendRenderPipeline blockModelFlashOffsetPipeline, blockModelFlashOffsetUnculledPipeline;
     private final BackendRenderPipeline signGlyphPipeline;
     private final BackendRenderPipeline signGlyphUnculledPipeline;
     private final BackendRenderPipeline signDecorationPipeline;
@@ -712,6 +712,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     "color.rgb = applyFog(color.rgb, eyeZ);",
                     "color.rgb = applyFog(color.rgb, eyeZ); gl_FragDepth = clamp(gl_FragCoord.z - 40.0 / 16777215.0, 0.0, 1.0);")
                     : itemFragment;
+            String offsetFlashFragment = untexturedItemFragment.replace(
+                    "color.rgb = applyFog(color.rgb, eyeZ);",
+                    "color.rgb = applyFog(color.rgb, eyeZ); gl_FragDepth = clamp(gl_FragCoord.z - 12.0 / 16777215.0, 0.0, 1.0);");
             try (var solidVertex = VulkanGraphics.spirvModule(solidHeader + itemVertex,
                          ShaderType.VERTEX, shaderc_glsl_vertex_shader, "item.vert");
                  var solidFragment = VulkanGraphics.spirvModule(solidHeader + itemFragment,
@@ -720,6 +723,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "block_entity_crumbling.frag") : null;
                  var untexturedSolidFragment = VulkanGraphics.spirvModule(solidHeader + untexturedItemFragment,
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "item_untextured.frag");
+                 var offsetFlashSpirv = emulateDamageBias ? VulkanGraphics.spirvModule(solidHeader + offsetFlashFragment,
+                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "block_model_flash.frag") : null;
                  var smoothVertex = VulkanGraphics.spirvModule(solidHeader + itemVertex.replace("flat out vec4 tint", "out vec4 tint"),
                          ShaderType.VERTEX, shaderc_glsl_vertex_shader, "item_smooth.vert");
                  var raysFragment = VulkanGraphics.spirvModule(solidHeader + untexturedItemFragment.replace("flat in vec4 tint", "in vec4 tint"),
@@ -779,6 +784,24 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         CompareOp.EQUAL, true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 var untexturedShaders = List.of(new CreateInfo.Shader("Item vertex", "main", solidVertex),
                         new CreateInfo.Shader("Untextured item fragment", "main", untexturedSolidFragment));
+                var flashOffsetShaders = offsetFlashSpirv == null ? untexturedShaders : List.of(
+                        new CreateInfo.Shader("Item vertex", "main", solidVertex),
+                        new CreateInfo.Shader("Block model flash fragment", "main", offsetFlashSpirv));
+                var flashTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.DST_ALPHA,
+                        BlendFactor.SRC_ALPHA, BlendFactor.DST_ALPHA));
+                var flashOffsetDepth = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true, -3, emulateDamageBias ? 0 : -3);
+                blockModelPipeline = compileFeaturePipeline("Block model", shaders, CompareOp.LESS_THAN_OR_EQUAL, true,
+                        true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                blockModelUnculledPipeline = compileFeaturePipeline("Block model without culling", shaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                blockModelFlashPipeline = compileFeaturePipeline("Block model flash", untexturedShaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, true, true, flashTarget, colorFormat, depthFormat);
+                blockModelFlashUnculledPipeline = compileFeaturePipeline("Block model flash without culling", untexturedShaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, true, false, flashTarget, colorFormat, depthFormat);
+                blockModelFlashOffsetPipeline = compileFeaturePipeline("Block model flash with depth bias", flashOffsetShaders,
+                        flashOffsetDepth, true, flashTarget, colorFormat, depthFormat, PrimitiveTopology.QUADS);
+                blockModelFlashOffsetUnculledPipeline = compileFeaturePipeline("Block model flash with depth bias without culling",
+                        flashOffsetShaders, flashOffsetDepth, false, flashTarget, colorFormat, depthFormat, PrimitiveTopology.QUADS);
                 var signTextDepth = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false);
                 signGlyphPipeline = compileFeaturePipeline("Sign glyph", shaders, signTextDepth, true,
                         ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
@@ -921,10 +944,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
             fishingLinePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_LINE_LIST, VulkanGraphics.Blend.OPAQUE, true, VulkanGraphics.RGBA,
                     lineRasterization, inputs, vertex, untexturedFragment);
-            String offsetFlashFragment = emulateDamageBias ? untexturedFragment.replace(
-                    "color.rgb = applyFog(color.rgb, eyeZ);",
-                    "color.rgb = applyFog(color.rgb, eyeZ); gl_FragDepth = clamp(gl_FragCoord.z - 12.0 / 16777215.0, 0.0, 1.0);")
-                    : untexturedFragment;
             for (int cullMode : new int[]{VK_CULL_MODE_NONE, VK_CULL_MODE_FRONT_BIT, VK_CULL_MODE_BACK_BIT}) {
                 heldItemPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true,
@@ -941,15 +960,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 mapPixelsPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PREMULTIPLIED, true,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
-                blockModelPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
-                        cullMode, VulkanGraphics.RGBA, inputs, vertex, atlasFragment);
-                blockModelFlashPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.SRC_ALPHA_DST_ALPHA, true,
-                        cullMode, VulkanGraphics.RGBA, inputs, vertex, untexturedFragment);
-                blockModelFlashOffsetPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.SRC_ALPHA_DST_ALPHA, true,
-                        cullMode, VulkanGraphics.RGBA, -3, emulateDamageBias ? 0 : -3, inputs, vertex, offsetFlashFragment);
                 endPortalBasePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true,
                         cullMode, VulkanGraphics.RGBA, inputs, endPortalVertex, endPortalFragment);
@@ -1248,6 +1258,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MOVING_BLOCK -> model.cullMode == VK_CULL_MODE_NONE ? movingBlockUnculledPipeline : movingBlockPipeline;
                 case MOVING_BLOCK_OPAQUE -> model.cullMode == VK_CULL_MODE_NONE
                         ? movingBlockOpaqueUnculledPipeline : movingBlockOpaquePipeline;
+                case BLOCK_MODEL -> model.cullMode == VK_CULL_MODE_NONE ? blockModelUnculledPipeline : blockModelPipeline;
+                case BLOCK_MODEL_FLASH -> model.cullMode == VK_CULL_MODE_NONE
+                        ? blockModelFlashUnculledPipeline : blockModelFlashPipeline;
+                case BLOCK_MODEL_FLASH_OFFSET -> model.cullMode == VK_CULL_MODE_NONE
+                        ? blockModelFlashOffsetUnculledPipeline : blockModelFlashOffsetPipeline;
                 case ARMOR_GLINT -> armorGlintPipeline;
                 default -> null;
             };
@@ -1270,6 +1285,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             || model.material == Material.SIGN_DECORATION
                             || model.material == Material.MOVING_BLOCK
                             || model.material == Material.MOVING_BLOCK_OPAQUE
+                            || model.material == Material.BLOCK_MODEL
+                            || model.material == Material.BLOCK_MODEL_FLASH
+                            || model.material == Material.BLOCK_MODEL_FLASH_OFFSET
                             || model.material == Material.BLOCK_ENTITY_CRUMBLING)
                         ? reversedQuadIndices : indices;
                 drawFeature(pass, terrain, featureIndices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++);
@@ -1291,7 +1309,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW,
-                        MOVING_BLOCK, MOVING_BLOCK_OPAQUE ->
+                        MOVING_BLOCK, MOVING_BLOCK_OPAQUE, BLOCK_MODEL, BLOCK_MODEL_FLASH, BLOCK_MODEL_FLASH_OFFSET ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];
@@ -1308,9 +1326,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
                 case FISHING_LINE -> fishingLinePipeline;
-                case BLOCK_MODEL -> blockModelPipelines[model.cullMode];
-                case BLOCK_MODEL_FLASH -> blockModelFlashPipelines[model.cullMode];
-                case BLOCK_MODEL_FLASH_OFFSET -> blockModelFlashOffsetPipelines[model.cullMode];
                 case END_PORTAL_BASE -> endPortalBasePipelines[model.cullMode];
                 case END_PORTAL_ADDITIVE -> endPortalAdditivePipelines[model.cullMode];
                 case FOOTPRINT -> footprintPipeline;
@@ -1431,9 +1446,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
         for (long pipeline : heldGlintPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : mapOpaquePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : mapPixelsPipelines) vkDestroyPipeline(device, pipeline, null);
-        for (long pipeline : blockModelPipelines) vkDestroyPipeline(device, pipeline, null);
-        for (long pipeline : blockModelFlashPipelines) vkDestroyPipeline(device, pipeline, null);
-        for (long pipeline : blockModelFlashOffsetPipelines) vkDestroyPipeline(device, pipeline, null);
+        blockModelPipeline.close();
+        blockModelUnculledPipeline.close();
+        blockModelFlashPipeline.close();
+        blockModelFlashUnculledPipeline.close();
+        blockModelFlashOffsetPipeline.close();
+        blockModelFlashOffsetUnculledPipeline.close();
         for (long pipeline : endPortalBasePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : endPortalAdditivePipelines) vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipeline(device, livingTranslucentPipeline, null);

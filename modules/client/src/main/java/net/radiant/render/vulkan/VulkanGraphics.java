@@ -18,7 +18,7 @@ import static org.lwjgl.vulkan.VK10.*;
 final class VulkanGraphics {
     static final int RGBA = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
 
-    enum Blend { OPAQUE, TRANSLUCENT, PREMULTIPLIED, ADDITIVE, SRC_ALPHA_ONE, ONE_ONE, BLOCK_DAMAGE, PARTICLE, ITEM_GLINT, SRC_ALPHA_DST_ALPHA }
+    enum Blend { OPAQUE, TRANSLUCENT, PREMULTIPLIED, ADDITIVE, SRC_ALPHA_ONE, ONE_ONE, BLOCK_DAMAGE, PARTICLE, ITEM_GLINT }
 
     private VulkanGraphics() {
     }
@@ -88,19 +88,17 @@ final class VulkanGraphics {
                         })
                         .dstColorBlendFactor(switch (blendMode) {
                             case BLOCK_DAMAGE -> VK_BLEND_FACTOR_SRC_COLOR;
-                            case SRC_ALPHA_DST_ALPHA -> VK_BLEND_FACTOR_DST_ALPHA;
                             case ADDITIVE, SRC_ALPHA_ONE, ONE_ONE, ITEM_GLINT -> VK_BLEND_FACTOR_ONE;
                             default -> VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
                         })
                         .colorBlendOp(VK_BLEND_OP_ADD)
                         .srcAlphaBlendFactor(switch (blendMode) {
-                            case PARTICLE, SRC_ALPHA_ONE, ITEM_GLINT, SRC_ALPHA_DST_ALPHA -> VK_BLEND_FACTOR_SRC_ALPHA;
+                            case PARTICLE, SRC_ALPHA_ONE, ITEM_GLINT -> VK_BLEND_FACTOR_SRC_ALPHA;
                             case PREMULTIPLIED -> VK_BLEND_FACTOR_ZERO;
                             default -> VK_BLEND_FACTOR_ONE;
                         })
                         .dstAlphaBlendFactor(switch (blendMode) {
                             case PARTICLE -> VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-                            case SRC_ALPHA_DST_ALPHA -> VK_BLEND_FACTOR_DST_ALPHA;
                             case SRC_ALPHA_ONE, ONE_ONE, ITEM_GLINT, PREMULTIPLIED -> VK_BLEND_FACTOR_ONE;
                             default -> VK_BLEND_FACTOR_ZERO;
                         })
