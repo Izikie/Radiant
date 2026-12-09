@@ -60,7 +60,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private Extraction frame;
     private boolean frameStarted;
     private ItemFeatureRenderer.Batch itemBatch;
-    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, BLOCK_ENTITY_DAMAGE }
+    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_DAMAGE }
 
     private ModelCapture modelCapture;
     private boolean blockModel;
@@ -350,6 +350,10 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         withModelCapture(ModelCapture.LIVING_LAYER, render);
     }
 
+    public static void withDragonDissolveMask(Runnable render) {
+        withModelCapture(ModelCapture.DRAGON_DISSOLVE_MASK, render);
+    }
+
     public static void withBlockEntityModel(boolean damaged, Runnable render) {
         withModelCapture(damaged ? ModelCapture.BLOCK_ENTITY_DAMAGE : ModelCapture.LIVING_LAYER, render);
     }
@@ -359,7 +363,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview == null || preview.itemBatch == null
                 || (capture == ModelCapture.MOB_APPEARANCE && preview.itemBatch != preview.terrain.items.litParticles)
                 || ((capture == ModelCapture.LIVING || capture == ModelCapture.LIVING_MODEL_LAYER || capture == ModelCapture.LIVING_LAYER
-                || capture == ModelCapture.BLOCK_ENTITY_DAMAGE) && preview.modelCapture != null)) {
+                || capture == ModelCapture.DRAGON_DISSOLVE_MASK || capture == ModelCapture.BLOCK_ENTITY_DAMAGE)
+                && preview.modelCapture != null)) {
             render.run();
             return;
         }
@@ -417,7 +422,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     public static void submitModelPart(int[] vertices, int displayList) {
         VulkanTerrainPreview preview = active;
         if (!capturingModel() || vertices.length == 0) return;
-        if ((preview.modelCapture == ModelCapture.LIVING_MODEL_LAYER || preview.modelCapture == ModelCapture.LIVING_LAYER)
+        if ((preview.modelCapture == ModelCapture.LIVING_MODEL_LAYER || preview.modelCapture == ModelCapture.LIVING_LAYER
+                || preview.modelCapture == ModelCapture.DRAGON_DISSOLVE_MASK)
                 && !ItemFeatureRenderer.supportsLivingLayer()) return;
         preview.ensureAtlas(Minecraft.get());
         // Snapshot current model color before replaying the legacy display list.
@@ -428,6 +434,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             case MOB_APPEARANCE -> items.submitMobAppearance(preview.itemBatch, quads);
             case LIVING, LIVING_MODEL_LAYER -> items.submitLivingModel(preview.itemBatch, quads, true);
             case LIVING_LAYER -> items.submitLivingModel(preview.itemBatch, quads, false);
+            case DRAGON_DISSOLVE_MASK -> items.submitDragonDissolveMask(preview.itemBatch, quads);
             case BLOCK_ENTITY_DAMAGE -> items.submitBlockEntityDamage(preview.itemBatch, quads);
         }
         if (preview.comparison != null && preview.comparison.active()) {

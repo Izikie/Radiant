@@ -47,7 +47,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int UNIFORM_BYTES = Math.ceilDiv(CONSTANTS, 16) * 16;
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
-        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL }
+        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -160,6 +160,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
         void submitBlockEntityDamage(Batch batch, int[] quads) {
             transformTextureUv(quads);
             submitModel(batch, quads, Material.BLOCK_ENTITY_DAMAGE);
+        }
+
+        void submitDragonDissolveMask(Batch batch, int[] quads) {
+            submitModel(batch, quads, Material.DRAGON_DISSOLVE_MASK);
         }
 
         void submitSignText(Batch batch, int[] vertices, boolean textured) {
@@ -542,6 +546,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     || material == Material.TRANSLUCENT_LIVING_MODEL
                     || material == Material.LIVING_ADDITIVE_EQUAL
                     || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
+                    || material == Material.DRAGON_DISSOLVE_MASK
                     || material == Material.BLOCK_ENTITY_DAMAGE || material == Material.SIGN_GLYPH
                     || material == Material.SIGN_DECORATION || material == Material.END_PORTAL_BASE
                     || material == Material.END_PORTAL_ADDITIVE || material == Material.BLOCK_MODEL
@@ -1107,6 +1112,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE -> "Additive living layer";
                     case LIVING_ADDITIVE_EQUAL -> "Depth-equal eyes";
                     case LIVING_OPAQUE_EQUAL -> "Depth-equal dissolve body";
+                    case DRAGON_DISSOLVE_MASK -> "Dragon dissolve mask";
                     case ARMOR_GLINT -> "Armor glint";
                     default -> null;
                 };
@@ -1147,7 +1153,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case BUILT_IN_MODEL -> model.cullMode == VK_CULL_MODE_NONE ? solidUnculledModelPipeline : solidItemPipeline;
                 case SHADOW -> shadowPipeline;
                 case FIRE -> firePipeline;
-                case OPAQUE_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_NONE
+                case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK -> model.cullMode == VK_CULL_MODE_NONE
                         ? opaqueUnculledLivingModelPipeline : opaqueLivingModelPipeline;
                 case TRANSLUCENT_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_NONE
                         ? translucentUnculledLivingModelPipeline : translucentLivingModelPipeline;
@@ -1167,14 +1173,15 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case GLINT -> glintTexture;
                     case BUILT_IN_MODEL, SHADOW, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                            ARMOR_GLINT ->
+                            DRAGON_DISSOLVE_MASK, ARMOR_GLINT ->
                             renderPearlTextures.get(model.texture);
                     default -> atlas;
                 };
                 GpuBuffer featureIndices = model.cullMode == VK_CULL_MODE_FRONT_BIT
                         && (model.material == Material.LIVING_ADDITIVE_EQUAL
                             || model.material == Material.LIVING_OPAQUE_EQUAL
-                            || model.material == Material.LIVING_COLOR_EQUAL)
+                            || model.material == Material.LIVING_COLOR_EQUAL
+                            || model.material == Material.DRAGON_DISSOLVE_MASK)
                         ? reversedQuadIndices : indices;
                 drawFeature(pass, terrain, featureIndices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++);
                 firstVertex += model.quads.length / WORDS_PER_VERTEX;
@@ -1193,7 +1200,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             long modelPipeline = switch (model.material) {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                        LIVING_COLOR_EQUAL, ARMOR_GLINT ->
+                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, ARMOR_GLINT ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];

@@ -56,7 +56,7 @@ public class RenderDragon extends RenderLiving<EntityDragon> {
             GlStateManager.enableAlpha();
             GlStateManager.alphaFunc(GL11.GL_GREATER, f);
             this.bindTexture(ENDER_DRAGON_EXPLODING_TEXTURES);
-            VulkanTerrainPreview.withLivingLayer(() -> this.mainModel.render(entitylivingbaseIn,
+            VulkanTerrainPreview.withDragonDissolveMask(() -> this.mainModel.render(entitylivingbaseIn,
                     p_77036_2_, p_77036_3_, p_77036_4_, p_77036_5_, p_77036_6_, scaleFactor));
             GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
             GlStateManager.depthFunc(GL11.GL_EQUAL);
