@@ -597,7 +597,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline unculledGlintPipeline;
     private final BackendRenderPipeline heldItemNoDepthWritePipeline, heldItemNoDepthWriteUnculledPipeline;
     private final BackendRenderPipeline blockEntityCrumblingPipeline, blockEntityCrumblingUnculledPipeline;
-    private final long layout, specialPipeline, specialUnculledPipeline, texturedOpaquePipeline, footprintPipeline;
+    private final BackendRenderPipeline footprintPipeline;
+    private final long layout, specialPipeline, specialUnculledPipeline, texturedOpaquePipeline;
     private final BackendRenderPipeline dragonRaysPipeline, dragonBeamPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline;
     private final BackendRenderPipeline fishingLinePipeline;
@@ -747,6 +748,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 unculledGlintPipeline = compileFeaturePipeline("Glint without culling", shaders, CompareOp.EQUAL, false, false,
                         glintColorTarget, colorFormat, depthFormat);
                 shadowPipeline = compileFeaturePipeline("Entity shadow", shaders, CompareOp.LESS_THAN_OR_EQUAL, false, true,
+                        new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA)),
+                        colorFormat, depthFormat);
+                footprintPipeline = compileFeaturePipeline("Footprint particle", shaders, CompareOp.LESS_THAN_OR_EQUAL, true, true,
                         new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA)),
                         colorFormat, depthFormat);
                 firePipeline = compileFeaturePipeline("Entity fire", shaders, CompareOp.LESS_THAN_OR_EQUAL, true, true,
@@ -965,8 +969,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
             }
-            footprintPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true, inputs, vertex, separateTextureFragment);
         }
         reversedQuadIndices = VulkanQuadIndices.create(renderDevice, VulkanQuadIndices.CAPACITY, true);
     }
@@ -1179,6 +1181,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 String textureName = switch (model.material) {
                     case BUILT_IN_MODEL -> "Built-in item model";
                     case SHADOW -> "Entity shadow";
+                    case FOOTPRINT -> "Footprint particle";
                     case OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL -> "Living model";
                     case OPAQUE_CUSTOM_GEOMETRY -> "Opaque entity texture";
                     case LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE -> "Additive living layer";
@@ -1237,6 +1240,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? heldItemNoDepthWriteUnculledPipeline : heldItemNoDepthWritePipeline;
                 case HELD_GLINT -> model.cullMode == VK_CULL_MODE_NONE ? unculledGlintPipeline : solidGlintPipeline;
                 case SHADOW -> shadowPipeline;
+                case FOOTPRINT -> footprintPipeline;
                 case FIRE -> firePipeline;
                 case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY -> model.cullMode == VK_CULL_MODE_NONE
                         ? opaqueUnculledLivingModelPipeline : opaqueLivingModelPipeline;
@@ -1284,7 +1288,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             if (featurePipeline != null) {
                 VulkanTexture texture = switch (model.material) {
                     case GLINT, HELD_GLINT -> glintTexture;
-                    case BUILT_IN_MODEL, SHADOW, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
+                    case BUILT_IN_MODEL, SHADOW, FOOTPRINT, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                             DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
                             BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE, OPAQUE_CUSTOM_GEOMETRY,
@@ -1329,7 +1333,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 nativeBindings = true;
             }
             long modelPipeline = switch (model.material) {
-                case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
+                case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, FOOTPRINT, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE,
@@ -1343,7 +1347,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MODEL_BLEND -> modelBlendPipeline;
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
-                case FOOTPRINT -> footprintPipeline;
                 case TEXTURED_OPAQUE -> texturedOpaquePipeline;
             };
             // Bound per-model stack use even when a frame contains many dropped stacks.
@@ -1413,6 +1416,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         solidGlintPipeline.close();
         solidUnculledModelPipeline.close();
         shadowPipeline.close();
+        footprintPipeline.close();
         firePipeline.close();
         opaqueLivingModelPipeline.close();
         opaqueUnculledLivingModelPipeline.close();
@@ -1465,7 +1469,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, livingTranslucentPipeline, null);
         for (long pipeline : opaqueModelPipelines) vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipeline(device, modelBlendPipeline, null);
-        vkDestroyPipeline(device, footprintPipeline, null);
         vkDestroyPipeline(device, specialUnculledPipeline, null);
         vkDestroyPipeline(device, specialPipeline, null);
         vkDestroyPipelineLayout(device, layout, null);
