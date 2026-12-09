@@ -38,3 +38,28 @@ errors. The production logs are in `run-34pgow8p` and `run-th31who2`.
 
 Reproduce the fixture with
 `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/primed-tnt.init.gradle --warmup 2 --seconds 4`.
+
+## RenderPearl block-model submission
+
+At `96e1610f`, the textured base and untextured flash use RenderPearl pipelines and
+the ordered block-model submissions. Minecraft 26.3 supplies flash overlay coordinates
+to a single block-model submission. Radiant retains the additional flash draw in the
+same feature so it can use the original source-alpha and destination-alpha blend factors
+and write depth with polygon offset `(-3, -3)`. The AMD D32 path retains the D24 equivalent
+of the constant bias in the fragment shader and sets the slope bias in the pipeline.
+
+Production `check.py` passed 106/106 populated frames in `run-myry156u` and 102/102 after
+rebuilding the production classes in `run-wb_w7u20`. The primed TNT fixture passed 58/58
+in `run-lpdrnct0`. All runs reported zero differing RGB pixels and zero Vulkan validation
+errors across all four terrain configurations.
+
+| Terrain configuration | Exact/populated frames | Frames showing all four models and both flashes |
+| --- | ---: | ---: |
+| Display lists | 14/14 | 14 |
+| Display lists with render regions | 15/15 | 14 |
+| VBOs | 15/15 | 14 |
+| VBOs with render regions | 14/14 | 14 |
+
+In fully covered frames, each base model changed 1,764–2,556 OpenGL RGB pixels and
+each flash changed 1,881–2,556 pixels. All 30 saved PNG pairs from those frames also
+matched in a separate RGB comparison.

@@ -39,7 +39,7 @@
 - <a id="beacon"></a>[Beacon beam](history/beacon.md) · `d1c13995`, `cd11a35e` (72 exact RenderPearl fixture frames with core and glow across all four configurations)
 - <a id="pistons"></a>[Moving piston blocks](history/pistons.md) · `093a91a0`, `e9f7d221` (100 exact RenderPearl fixture frames across all four configurations)
 - <a id="falling-blocks"></a>[Falling-block entities](history/falling-blocks.md) · `1ddbdace` (71 exact frames across all four configurations, with all four models visible in 70 frames)
-- <a id="primed-tnt"></a>[Primed TNT geometry and fuse flash](history/primed-tnt.md) · `2953da29` (58 exact frames across all four configurations, with all four models and both flashes visible in 57 frames)
+- <a id="primed-tnt"></a>[Primed TNT geometry and fuse flash](history/primed-tnt.md) · `2953da29`, `96e1610f` (58 exact RenderPearl fixture frames across all four configurations, with all four models and both flashes visible in 56 frames)
 - <a id="paintings"></a>[Painting geometry and per-tile lighting](history/paintings.md) · `3bba75cf` (64 exact frames across all four configurations, with all 17 tiles visible in 63 frames)
 - <a id="fishing"></a>[Fishing bobber and line](history/fishing.md) · `5290fee8` (72 exact frames across all four configurations, with both bobbers and lines visible in every frame)
 - <a id="end-portal"></a>[End portal surface](history/end-portal.md) · `8df96a55`, `ee793d0a`, `a559d721` (342 exact frames across all four configurations with all 16 layers and fixed and advancing phases)
