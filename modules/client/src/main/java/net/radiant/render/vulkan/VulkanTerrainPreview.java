@@ -60,7 +60,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private Extraction frame;
     private boolean frameStarted;
     private ItemFeatureRenderer.Batch itemBatch;
-    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_DAMAGE, CHEST_CRUMBLING }
+    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_DAMAGE, BLOCK_ENTITY_CRUMBLING }
 
     private ModelCapture modelCapture;
     private boolean blockModel;
@@ -358,8 +358,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         withModelCapture(damaged ? ModelCapture.BLOCK_ENTITY_DAMAGE : ModelCapture.LIVING_LAYER, render);
     }
 
-    public static void withChestModel(boolean damaged, Runnable render) {
-        withModelCapture(damaged ? ModelCapture.CHEST_CRUMBLING : ModelCapture.LIVING_MODEL_LAYER, render);
+    public static void withRenderPearlBlockEntityModel(boolean damaged, Runnable render) {
+        withModelCapture(damaged ? ModelCapture.BLOCK_ENTITY_CRUMBLING : ModelCapture.LIVING_MODEL_LAYER, render);
     }
 
     private static void withModelCapture(ModelCapture capture, Runnable render) {
@@ -368,7 +368,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 || (capture == ModelCapture.MOB_APPEARANCE && preview.itemBatch != preview.terrain.items.litParticles)
                 || ((capture == ModelCapture.LIVING || capture == ModelCapture.LIVING_MODEL_LAYER || capture == ModelCapture.LIVING_LAYER
                 || capture == ModelCapture.DRAGON_DISSOLVE_MASK || capture == ModelCapture.BLOCK_ENTITY_DAMAGE
-                || capture == ModelCapture.CHEST_CRUMBLING)
+                || capture == ModelCapture.BLOCK_ENTITY_CRUMBLING)
                 && preview.modelCapture != null)) {
             render.run();
             return;
@@ -441,7 +441,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             case LIVING_LAYER -> items.submitLivingModel(preview.itemBatch, quads, false);
             case DRAGON_DISSOLVE_MASK -> items.submitDragonDissolveMask(preview.itemBatch, quads);
             case BLOCK_ENTITY_DAMAGE -> items.submitCrumblingModel(preview.itemBatch, quads, false);
-            case CHEST_CRUMBLING -> items.submitCrumblingModel(preview.itemBatch, quads, true);
+            case BLOCK_ENTITY_CRUMBLING -> items.submitCrumblingModel(preview.itemBatch, quads, true);
         }
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(() -> GlStateManager.callList(displayList));

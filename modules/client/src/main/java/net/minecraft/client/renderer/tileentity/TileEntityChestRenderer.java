@@ -150,7 +150,7 @@ public class TileEntityChestRenderer extends TileEntitySpecialRenderer<TileEntit
             f = 1.0F - f;
             f = 1.0F - f * f * f;
             modelchest.chestLid.rotateAngleX = -(f * (float) Math.PI / 2.0F);
-            VulkanTerrainPreview.withChestModel(destroyStage >= 0, modelchest::renderAll);
+            VulkanTerrainPreview.withRenderPearlBlockEntityModel(destroyStage >= 0, modelchest::renderAll);
             GlStateManager.disableRescaleNormal();
             GlStateManager.popMatrix();
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
