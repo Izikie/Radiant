@@ -18,14 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the Ender Dragon's depth-equal textured draw during death dissolve through RenderPearl.
-  Trace the 26.3 dissolve render type. Verify with production `check.py` and the `dragon-overlays` fixture across
+- **Next step.** Port the Ender Dragon's depth-equal hurt overlay through RenderPearl.
+  Trace the 26.3 hurt overlay state. Verify with production `check.py` and the `dragon-overlays` fixture across
   all four terrain configurations.
-- **Last verified renderer commit.** At `caafd655`, RenderPearl submitted depth-equal dragon eyes with additive
-  blending and disabled depth writes. Production `check.py` matched 116/116 populated frames after the fixture
-  rebuild (`run-2_6fcz6o`). The `dragon-model` fixture matched 200/200 populated frames (`run-rwvwli2t`), including
-  101 static and flapping dragon samples. Both runs covered all four configurations with zero Vulkan validation errors.
-- **Remaining gap.** The depth-equal dragon dissolve and hurt draws and other main-pass features still record native Vulkan draws.
+- **Last verified renderer commit.** At `c69d45db`, RenderPearl submitted the depth-equal textured dragon body during
+  death dissolve. Production `check.py` matched 104/104 populated frames after the fixture rebuild (`run-6i2_ho4u`).
+  The `dragon-overlays` fixture matched 292/292 populated frames (`run-i2mn9lqv`), including 50 dissolve samples.
+  Both runs covered all four configurations with zero Vulkan validation errors.
+- **Remaining gap.** The dragon dissolve mask and depth-equal hurt overlay and other main-pass features still record
+  native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
