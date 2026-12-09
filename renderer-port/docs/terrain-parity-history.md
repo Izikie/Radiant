@@ -35,7 +35,7 @@
 - <a id="skulls"></a>[Skull block entities](history/skulls.md) · `8f7c147b`, `608f01e9` (244 exact RenderPearl fixture frames, including 144 during breaking across all four configurations)
 - <a id="enchanting-book"></a>[Enchanting table book](history/enchanting-book.md) · `6cd63688`, `0d52e151` (253 exact RenderPearl fixture frames across all four configurations)
 - <a id="banners"></a>[Standing and wall banners](history/banners.md) · `d12d3637`, `56064721` (213 exact RenderPearl fixture frames across all four configurations, with an earlier one-level VBO difference that did not recur)
-- <a id="signs"></a>[Standing and wall signs](history/signs.md) · `94749800`, `694e2f33`
+- <a id="signs"></a>[Standing and wall signs](history/signs.md) · `94749800`, `694e2f33`, `c46bf3f9` (240 exact RenderPearl model and crumbling fixture frames across all four configurations)
 - <a id="beacon"></a>[Beacon beam](history/beacon.md) · `d1c13995`
 - <a id="pistons"></a>[Moving piston blocks](history/pistons.md) · `093a91a0`
 - <a id="falling-blocks"></a>[Falling-block entities](history/falling-blocks.md) · `1ddbdace` (71 exact frames across all four configurations, with all four models visible in 70 frames)

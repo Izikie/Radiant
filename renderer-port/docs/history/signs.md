@@ -22,3 +22,23 @@ breaking stages 0, 4, and 9 followed by clearing the overlays. The production re
 all 42 populated frames with zero differing pixels and zero Vulkan validation errors.
 
 Reproduce the text fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/sign-text.init.gradle --warmup 2 --seconds 2`.
+
+## RenderPearl models and crumbling
+
+In 26.3, standing and wall sign blockstates select baked terrain models. `StandingSignRenderer` extracts the text
+transforms, and `AbstractSignRenderer` submits the text. `LevelRenderer.submitBlockDestroyAnimation` submits the
+baked model parts for breaking blocks through `submitBreakingBlockModel` with the stage's destroy material.
+
+At `c46bf3f9`, Radiant feeds its 1.8.9 sign mesh, including the post on standing signs, to the RenderPearl model
+pipeline. The 1.8.9 sign tile entity also supplies the crack texture and texture matrix, so the same mesh goes
+through RenderPearl's block-entity crumbling pipeline with the legacy UVs and depth bias.
+
+Production `check.py` matched all 103 populated frames (`run-kvk2v82a`) and all 40 after rebuilding the
+production classes following the fixture (`run-2euc8ric`). The sign-model fixture (`run-gtm5jv4o`) matched
+all 240 populated frames. All three runs covered all four terrain configurations with zero differing pixels
+and zero Vulkan validation errors.
+
+Paired captures confirm that the cracks change pixels on both boards and the standing post at stages 0, 4,
+and 9, and that all three areas return to their baseline pixels after the overlays clear. Samples 16, 28,
+40, 52, and 64 cover those phases in `list`. Samples 18, 30, 42, 54, and 66 cover them in `list-regions`
+and `vbo`. Samples 16, 28, 40, 52, and 62 cover them in `vbo-regions`.
