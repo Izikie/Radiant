@@ -25,7 +25,7 @@
 - <a id="experience-orbs"></a>[Experience orbs and pickups](history/experience-orbs.md) · `3f87954d`
 - <a id="arrows"></a>[Arrows and pickups](history/arrows.md) · `17eea5b9`
 - <a id="large-explosions"></a>[Layer 3 explosion billboards](history/large-explosions.md) · `e1199593`
-- <a id="footprints"></a>[Layer 3 footprints](history/footprints.md) · `530fdfb4`
+- <a id="footprints"></a>[Layer 3 footprints](history/footprints.md) · `0e4c9c42` (68 exact RenderPearl fixture frames across all four configurations, including lighting, fade and expiry)
 - <a id="mob-appearance"></a>[Guardian apparition](history/mob-appearance.md) · `25104d0d`
 - <a id="entity-effects"></a>[Entity shadows and fire](history/entity-effects.md) · `3c115be1`, `03c401fc`, `8e579d56` (567 exact RenderPearl shadow fixture frames and 430 exact RenderPearl fire fixture frames across all four configurations)
 - <a id="living-models"></a>[Base living-entity models](history/living-models.md) · `6fd23fc7`, `e40eb06b`, `4a49703d` (239 exact RenderPearl fixture frames across all four configurations, including 25 translucent-phase frames)
