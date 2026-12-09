@@ -13,8 +13,6 @@ import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import org.joml.Matrix4fc;
 import org.joml.Vector4fc;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.VkClearAttachment;
-import org.lwjgl.vulkan.VkClearRect;
 import org.lwjgl.vulkan.VkCommandBuffer;
 import org.lwjgl.vulkan.VkDevice;
 import org.lwjgl.vulkan.VkFormatProperties;
@@ -23,6 +21,7 @@ import org.lwjgl.vulkan.VkQueue;
 
 import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.OptionalDouble;
 
 import static org.lwjgl.system.MemoryUtil.memFree;
 import static org.lwjgl.vulkan.VK10.*;
@@ -249,11 +248,28 @@ final class VulkanTerrainScene implements VulkanScene {
             try {
                 VkCommandBuffer commands = pass.commandBuffer();
                 VulkanGraphics.viewport(stack, commands, view.x(), view.y(), viewWidth, viewHeight);
-                drawMain(stack, pass, width, height, viewWidth, viewHeight);
+                drawMain(stack, pass, viewWidth, viewHeight);
             } finally {
                 encoder.submitRenderPass();
             }
         });
+        if (atlas != null) {
+            ResourceHandle<RenderPassDescriptor> hudTarget = mainOutput;
+            int handVertex = items.drops.vertexCount() + items.litParticles.vertexCount();
+            if (!items.firstPersonItems.isEmpty()) {
+                FramePass hand = graph.addPass("item in hand");
+                hudTarget = hand.readsAndWrites(hudTarget);
+                hand.executes(() -> drawHudBatch(stack, color, depth, view, "Item in hand", OptionalDouble.of(1.0),
+                        items.firstPersonItems, handVertex));
+            }
+            if (!items.screenEffects.isEmpty()) {
+                FramePass screen = graph.addPass("screen effects");
+                screen.readsAndWrites(hudTarget);
+                OptionalDouble clearDepth = items.firstPersonItems.isEmpty() ? OptionalDouble.of(1.0) : OptionalDouble.empty();
+                screen.executes(() -> drawHudBatch(stack, color, depth, view, "Screen effects", clearDepth,
+                        items.screenEffects, handVertex + items.firstPersonItems.vertexCount()));
+            }
+        }
         graph.execute(GraphicsResourceAllocator.UNPOOLED);
     }
 
@@ -279,27 +295,26 @@ final class VulkanTerrainScene implements VulkanScene {
         }
     }
 
-    private void drawMain(MemoryStack stack, VulkanRenderPass pass, int width, int height, int viewWidth, int viewHeight) {
+    private void drawHudBatch(MemoryStack stack, VulkanRenderTarget color, VulkanRenderTarget depth, RenderArea view,
+                              String name, OptionalDouble clearDepth, ItemFeatureRenderer.Batch batch, int firstVertex) {
+        var descriptor = RenderPassDescriptor.builder(() -> name)
+                .withColorAttachment(color.view()).withDepthAttachment(depth.view(), clearDepth).build();
+        var encoder = renderDevice.createCommandEncoder();
+        var pass = (VulkanRenderPass) encoder.createRenderPass(descriptor);
+        try {
+            VulkanGraphics.viewport(stack, pass.commandBuffer(), view.x(), view.y(), view.width(), view.height());
+            itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, batch, firstVertex);
+        } finally {
+            encoder.submitRenderPass();
+        }
+    }
+
+    private void drawMain(MemoryStack stack, VulkanRenderPass pass, int viewWidth, int viewHeight) {
         VkCommandBuffer commands = pass.commandBuffer();
         long indices = quadIndices.vkBuffer();
         if (clouds.visible && !clouds.afterTerrain) cloudPipeline.draw(stack, commands, indices, clouds);
         drawTerrainAndWeather(stack, pass, indices, viewWidth, viewHeight);
         if (clouds.visible && clouds.afterTerrain) cloudPipeline.draw(stack, commands, indices, clouds);
-        if (atlas != null && (!items.firstPersonItems.isEmpty() || !items.screenEffects.isEmpty())) {
-            VkClearAttachment.Buffer clear = VkClearAttachment.calloc(1, stack);
-            clear.aspectMask(VK_IMAGE_ASPECT_DEPTH_BIT).clearValue().depthStencil().set(1.0F, 0);
-            VkClearRect.Buffer area = VkClearRect.calloc(1, stack);
-            area.layerCount(1).rect().extent().set(width, height);
-            vkCmdClearAttachments(commands, clear, area);
-            int firstPersonVertex = items.drops.vertexCount() + items.litParticles.vertexCount();
-            if (!items.firstPersonItems.isEmpty()) {
-                itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.firstPersonItems, firstPersonVertex);
-            }
-            if (!items.screenEffects.isEmpty()) {
-                itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.screenEffects,
-                        firstPersonVertex + items.firstPersonItems.vertexCount());
-            }
-        }
     }
 
     private void drawTerrainAndWeather(MemoryStack stack, VulkanRenderPass pass, long indices, int viewWidth, int viewHeight) {
