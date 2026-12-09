@@ -283,7 +283,16 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
         void submitDragonEffect(Batch batch, int[] vertices, boolean beam) {
             if (beam) {
-                submit(batch, expandPositionTexColor(vertices), Material.DRAGON_BEAM, boundTexture(), false);
+                int[] strip = expandPositionTexColor(vertices);
+                int pairWords = 2 * WORDS_PER_VERTEX;
+                int[] quads = new int[(strip.length - pairWords) * 2];
+                // Keep the strip's shared diagonal when submitting each segment as an entity quad.
+                for (int start = 0, dst = 0; start + pairWords < strip.length; start += pairWords, dst += 2 * pairWords) {
+                    System.arraycopy(strip, start, quads, dst, pairWords);
+                    System.arraycopy(strip, start + 3 * WORDS_PER_VERTEX, quads, dst + pairWords, WORDS_PER_VERTEX);
+                    System.arraycopy(strip, start + pairWords, quads, dst + 3 * WORDS_PER_VERTEX, WORDS_PER_VERTEX);
+                }
+                submit(batch, quads, Material.DRAGON_BEAM, boundTexture(), false);
                 return;
             }
 
@@ -580,8 +589,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline livingColorEqualPipeline, livingColorEqualUnculledPipeline;
     private final BackendRenderPipeline armorGlintPipeline;
     private final long layout, specialPipeline, specialUnculledPipeline, texturedOpaquePipeline, footprintPipeline;
-    private final BackendRenderPipeline dragonRaysPipeline;
-    private final long modelBlendPipeline, livingTranslucentPipeline, dragonBeamPipeline;
+    private final BackendRenderPipeline dragonRaysPipeline, dragonBeamPipeline;
+    private final long modelBlendPipeline, livingTranslucentPipeline;
     private final long fishingLinePipeline;
     private final long beaconCorePipeline, beaconGlowPipeline;
     private final long[] movingBlockPipelines = new long[3];
@@ -696,10 +705,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "item.frag");
                  var untexturedSolidFragment = VulkanGraphics.spirvModule(solidHeader + untexturedItemFragment,
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "item_untextured.frag");
-                 var raysVertex = VulkanGraphics.spirvModule(solidHeader + itemVertex.replace("flat out vec4 tint", "out vec4 tint"),
-                         ShaderType.VERTEX, shaderc_glsl_vertex_shader, "dragon_rays.vert");
+                 var smoothVertex = VulkanGraphics.spirvModule(solidHeader + itemVertex.replace("flat out vec4 tint", "out vec4 tint"),
+                         ShaderType.VERTEX, shaderc_glsl_vertex_shader, "item_smooth.vert");
                  var raysFragment = VulkanGraphics.spirvModule(solidHeader + untexturedItemFragment.replace("flat in vec4 tint", "in vec4 tint"),
-                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "dragon_rays.frag")) {
+                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "dragon_rays.frag");
+                 var beamFragment = VulkanGraphics.spirvModule(solidHeader + itemFragment.replace("flat in vec4 tint", "in vec4 tint"),
+                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "dragon_beam.frag")) {
                 var shaders = List.of(new CreateInfo.Shader("Item vertex", "main", solidVertex),
                         new CreateInfo.Shader("Item fragment", "main", solidFragment));
                 var itemColorTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA,
@@ -749,11 +760,15 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         CompareOp.EQUAL, true, true, hurtOverlayTarget, colorFormat, depthFormat);
                 livingColorEqualUnculledPipeline = compileFeaturePipeline("Depth-equal hurt overlay without culling", untexturedShaders,
                         CompareOp.EQUAL, true, false, hurtOverlayTarget, colorFormat, depthFormat);
-                var raysShaders = List.of(new CreateInfo.Shader("Dragon rays vertex", "main", raysVertex),
+                var raysShaders = List.of(new CreateInfo.Shader("Smooth item vertex", "main", smoothVertex),
                         new CreateInfo.Shader("Dragon rays fragment", "main", raysFragment));
                 var raysColorTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE));
                 dragonRaysPipeline = compileFeaturePipeline("Dragon death rays", raysShaders, CompareOp.LESS_THAN_OR_EQUAL,
                         false, true, raysColorTarget, colorFormat, depthFormat, PrimitiveTopology.TRIANGLES);
+                var beamShaders = List.of(new CreateInfo.Shader("Smooth item vertex", "main", smoothVertex),
+                        new CreateInfo.Shader("Dragon beam fragment", "main", beamFragment));
+                dragonBeamPipeline = compileFeaturePipeline("Dragon healing beam", beamShaders, CompareOp.LESS_THAN_OR_EQUAL,
+                        true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
             }
             String movingBlockVertex = header + VulkanParticleVertices.SHADER.replace("flat out vec4 tint", "out vec4 tint");
             String movingBlockFragment = header + VulkanFogState.FRAGMENT_FOG + VulkanTerrainPipeline.FRAME_UNIFORMS
@@ -868,11 +883,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
             fishingLinePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_LINE_LIST, VulkanGraphics.Blend.OPAQUE, true, VulkanGraphics.RGBA,
                     lineRasterization, inputs, vertex, untexturedFragment);
-            String smoothVertex = vertex.replace("flat out vec4 tint", "out vec4 tint");
-            dragonBeamPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP, VulkanGraphics.Blend.OPAQUE, true,
-                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, smoothVertex,
-                    separateTextureFragment.replace("flat in vec4 tint", "in vec4 tint"));
             boolean emulateDamageBias = VulkanGraphics.emulateD24Bias(depthFormat);
             String damageFragment = emulateDamageBias ? separateTextureFragment.replace(
                     "color.rgb = applyFog(color.rgb, eyeZ);",
@@ -1130,6 +1140,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case LIVING_ADDITIVE_EQUAL -> "Depth-equal eyes";
                     case LIVING_OPAQUE_EQUAL -> "Depth-equal dissolve body";
                     case DRAGON_DISSOLVE_MASK -> "Dragon dissolve mask";
+                    case DRAGON_BEAM -> "Dragon healing beam";
                     case ARMOR_GLINT -> "Armor glint";
                     default -> null;
                 };
@@ -1183,6 +1194,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case LIVING_COLOR_EQUAL -> model.cullMode == VK_CULL_MODE_NONE
                         ? livingColorEqualUnculledPipeline : livingColorEqualPipeline;
                 case DRAGON_RAYS -> dragonRaysPipeline;
+                case DRAGON_BEAM -> dragonBeamPipeline;
                 case ARMOR_GLINT -> armorGlintPipeline;
                 default -> null;
             };
@@ -1191,7 +1203,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case GLINT -> glintTexture;
                     case BUILT_IN_MODEL, SHADOW, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                            DRAGON_DISSOLVE_MASK, ARMOR_GLINT ->
+                            DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT ->
                             renderPearlTextures.get(model.texture);
                     default -> atlas;
                 };
@@ -1218,7 +1230,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             long modelPipeline = switch (model.material) {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, ARMOR_GLINT ->
+                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];
@@ -1234,7 +1246,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MODEL_BLEND -> modelBlendPipeline;
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
-                case DRAGON_BEAM -> dragonBeamPipeline;
                 case FISHING_LINE -> fishingLinePipeline;
                 case BLOCK_ENTITY_DAMAGE -> blockEntityDamagePipelines[model.cullMode];
                 case SIGN_GLYPH -> signGlyphPipelines[model.cullMode];
@@ -1263,7 +1274,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             }
             writeItemParameters(parameters, 0, model);
             vkCmdPushConstants(commands, layout, STAGES, VulkanFogState.BYTES, parameters);
-            if (model.material == Material.DRAGON_BEAM || model.material == Material.FISHING_LINE) {
+            if (model.material == Material.FISHING_LINE) {
                 int vertexCount = model.quads.length / WORDS_PER_VERTEX;
                 vkCmdDraw(commands, vertexCount, 1, firstVertex, instance++);
                 firstVertex += vertexCount;
@@ -1343,7 +1354,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         armorGlintPipeline.close();
         vkDestroyPipeline(device, texturedOpaquePipeline, null);
         dragonRaysPipeline.close();
-        vkDestroyPipeline(device, dragonBeamPipeline, null);
+        dragonBeamPipeline.close();
         vkDestroyPipeline(device, fishingLinePipeline, null);
         for (long pipeline : blockEntityDamagePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : signGlyphPipelines) vkDestroyPipeline(device, pipeline, null);
