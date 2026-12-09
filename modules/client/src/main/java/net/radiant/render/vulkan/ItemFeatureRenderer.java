@@ -46,7 +46,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
     private static final int UNIFORM_BYTES = Math.ceilDiv(CONSTANTS, 16) * 16;
 
-    private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
+    private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, CHEST_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
@@ -157,9 +157,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submitModel(batch, quads, material);
         }
 
-        void submitBlockEntityDamage(Batch batch, int[] quads) {
+        void submitCrumblingModel(Batch batch, int[] quads, boolean useRenderPearl) {
             transformTextureUv(quads);
-            submitModel(batch, quads, Material.BLOCK_ENTITY_DAMAGE);
+            submitModel(batch, quads, useRenderPearl ? Material.CHEST_CRUMBLING : Material.BLOCK_ENTITY_DAMAGE);
         }
 
         void submitDragonDissolveMask(Batch batch, int[] quads) {
@@ -559,7 +559,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     || material == Material.LIVING_ADDITIVE_EQUAL
                     || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
                     || material == Material.DRAGON_DISSOLVE_MASK
-                    || material == Material.BLOCK_ENTITY_DAMAGE || material == Material.SIGN_GLYPH
+                    || material == Material.BLOCK_ENTITY_DAMAGE || material == Material.CHEST_CRUMBLING
+                    || material == Material.SIGN_GLYPH
                     || material == Material.SIGN_DECORATION || material == Material.END_PORTAL_BASE
                     || material == Material.END_PORTAL_ADDITIVE || material == Material.BLOCK_MODEL
                     || material == Material.BLOCK_MODEL_FLASH || material == Material.BLOCK_MODEL_FLASH_OFFSET
@@ -588,6 +589,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline livingOpaqueEqualPipeline, livingOpaqueEqualUnculledPipeline;
     private final BackendRenderPipeline livingColorEqualPipeline, livingColorEqualUnculledPipeline;
     private final BackendRenderPipeline armorGlintPipeline;
+    private final BackendRenderPipeline chestCrumblingPipeline, chestCrumblingUnculledPipeline;
     private final long layout, specialPipeline, specialUnculledPipeline, texturedOpaquePipeline, footprintPipeline;
     private final BackendRenderPipeline dragonRaysPipeline, dragonBeamPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline;
@@ -699,10 +701,17 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     .replace("color.a = texel.a;", "");
             String atlasFragment = header + itemFragment;
             String solidHeader = header.replace("layout(push_constant)", "layout(std140, set=0, binding=3)");
+            boolean emulateDamageBias = VulkanGraphics.emulateD24Bias(depthFormat);
+            String crumblingFragment = emulateDamageBias ? itemFragment.replace(
+                    "color.rgb = applyFog(color.rgb, eyeZ);",
+                    "color.rgb = applyFog(color.rgb, eyeZ); gl_FragDepth = clamp(gl_FragCoord.z - 40.0 / 16777215.0, 0.0, 1.0);")
+                    : itemFragment;
             try (var solidVertex = VulkanGraphics.spirvModule(solidHeader + itemVertex,
                          ShaderType.VERTEX, shaderc_glsl_vertex_shader, "item.vert");
                  var solidFragment = VulkanGraphics.spirvModule(solidHeader + itemFragment,
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "item.frag");
+                 var crumblingSpirv = emulateDamageBias ? VulkanGraphics.spirvModule(solidHeader + crumblingFragment,
+                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "chest_crumbling.frag") : null;
                  var untexturedSolidFragment = VulkanGraphics.spirvModule(solidHeader + untexturedItemFragment,
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "item_untextured.frag");
                  var smoothVertex = VulkanGraphics.spirvModule(solidHeader + itemVertex.replace("flat out vec4 tint", "out vec4 tint"),
@@ -734,6 +743,16 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         CompareOp.LESS_THAN_OR_EQUAL, true, true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 opaqueUnculledLivingModelPipeline = compileFeaturePipeline("Opaque living model without culling", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                var crumblingShaders = crumblingSpirv == null ? shaders : List.of(
+                        new CreateInfo.Shader("Item vertex", "main", solidVertex),
+                        new CreateInfo.Shader("Chest crumbling fragment", "main", crumblingSpirv));
+                var crumblingColorTarget = new ColorTargetState(new BlendFunction(BlendFactor.DST_COLOR,
+                        BlendFactor.SRC_COLOR, BlendFactor.ONE, BlendFactor.ZERO));
+                var crumblingDepth = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true, -1, emulateDamageBias ? 0 : -10);
+                chestCrumblingPipeline = compileFeaturePipeline("Chest crumbling overlay", crumblingShaders,
+                        crumblingDepth, true, crumblingColorTarget, colorFormat, depthFormat, PrimitiveTopology.QUADS);
+                chestCrumblingUnculledPipeline = compileFeaturePipeline("Chest crumbling overlay without culling", crumblingShaders,
+                        crumblingDepth, false, crumblingColorTarget, colorFormat, depthFormat, PrimitiveTopology.QUADS);
                 var translucentModelTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA));
                 translucentLivingModelPipeline = compileFeaturePipeline("Translucent living model", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, false, true, translucentModelTarget, colorFormat, depthFormat);
@@ -883,11 +902,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             fishingLinePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_LINE_LIST, VulkanGraphics.Blend.OPAQUE, true, VulkanGraphics.RGBA,
                     lineRasterization, inputs, vertex, untexturedFragment);
-            boolean emulateDamageBias = VulkanGraphics.emulateD24Bias(depthFormat);
-            String damageFragment = emulateDamageBias ? separateTextureFragment.replace(
-                    "color.rgb = applyFog(color.rgb, eyeZ);",
-                    "color.rgb = applyFog(color.rgb, eyeZ); gl_FragDepth = clamp(gl_FragCoord.z - 40.0 / 16777215.0, 0.0, 1.0);")
-                    : separateTextureFragment;
+            String damageFragment = header + crumblingFragment.replace("layout(set=0,binding=0)", "layout(set=1,binding=0)");
             String offsetFlashFragment = emulateDamageBias ? untexturedFragment.replace(
                     "color.rgb = applyFog(color.rgb, eyeZ);",
                     "color.rgb = applyFog(color.rgb, eyeZ); gl_FragDepth = clamp(gl_FragCoord.z - 12.0 / 16777215.0, 0.0, 1.0);")
@@ -952,6 +967,13 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private BackendRenderPipeline compileFeaturePipeline(String name, List<CreateInfo.Shader> shaders, CompareOp depthTest,
                                                          boolean depthWrite, boolean cull, ColorTargetState colorTarget,
                                                          int colorFormat, int depthFormat, PrimitiveTopology topology) {
+        return compileFeaturePipeline(name, shaders, new DepthStencilState(depthTest, depthWrite), cull,
+                colorTarget, colorFormat, depthFormat, topology);
+    }
+
+    private BackendRenderPipeline compileFeaturePipeline(String name, List<CreateInfo.Shader> shaders, DepthStencilState depthStencil,
+                                                         boolean cull, ColorTargetState colorTarget,
+                                                         int colorFormat, int depthFormat, PrimitiveTopology topology) {
         var state = new CreateInfo(name, shaders,
                 List.of(new CreateInfo.VertexBuffer(0, WORDS_PER_VERTEX * Integer.BYTES, 0),
                         new CreateInfo.VertexBuffer(1, MODEL_COLOR_BYTES, 1)),
@@ -965,7 +987,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         new BindGroupLayout.UniformDescription("TerrainUniform", UniformType.UNIFORM_BUFFER),
                         new BindGroupLayout.UniformDescription("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER),
                         new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER)),
-                0, new DepthStencilState(depthTest, depthWrite), PolygonMode.FILL, cull,
+                0, depthStencil, PolygonMode.FILL, cull,
                 List.of(colorTarget), topology);
         return RenderPearlPlatform.compilePipeline(renderDevice, state, colorFormat, depthFormat);
     }
@@ -1141,6 +1163,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case LIVING_OPAQUE_EQUAL -> "Depth-equal dissolve body";
                     case DRAGON_DISSOLVE_MASK -> "Dragon dissolve mask";
                     case DRAGON_BEAM -> "Dragon healing beam";
+                    case CHEST_CRUMBLING -> "Chest crumbling overlay";
                     case ARMOR_GLINT -> "Armor glint";
                     default -> null;
                 };
@@ -1195,6 +1218,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? livingColorEqualUnculledPipeline : livingColorEqualPipeline;
                 case DRAGON_RAYS -> dragonRaysPipeline;
                 case DRAGON_BEAM -> dragonBeamPipeline;
+                case CHEST_CRUMBLING -> model.cullMode == VK_CULL_MODE_NONE
+                        ? chestCrumblingUnculledPipeline : chestCrumblingPipeline;
                 case ARMOR_GLINT -> armorGlintPipeline;
                 default -> null;
             };
@@ -1203,7 +1228,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case GLINT -> glintTexture;
                     case BUILT_IN_MODEL, SHADOW, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                            DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT ->
+                            DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, CHEST_CRUMBLING ->
                             renderPearlTextures.get(model.texture);
                     default -> atlas;
                 };
@@ -1211,7 +1236,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         && (model.material == Material.LIVING_ADDITIVE_EQUAL
                             || model.material == Material.LIVING_OPAQUE_EQUAL
                             || model.material == Material.LIVING_COLOR_EQUAL
-                            || model.material == Material.DRAGON_DISSOLVE_MASK)
+                            || model.material == Material.DRAGON_DISSOLVE_MASK
+                            || model.material == Material.CHEST_CRUMBLING)
                         ? reversedQuadIndices : indices;
                 drawFeature(pass, terrain, featureIndices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++);
                 firstVertex += model.quads.length / WORDS_PER_VERTEX;
@@ -1230,7 +1256,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             long modelPipeline = switch (model.material) {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT ->
+                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, CHEST_CRUMBLING ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];
@@ -1355,6 +1381,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         vkDestroyPipeline(device, texturedOpaquePipeline, null);
         dragonRaysPipeline.close();
         dragonBeamPipeline.close();
+        chestCrumblingPipeline.close();
+        chestCrumblingUnculledPipeline.close();
         vkDestroyPipeline(device, fishingLinePipeline, null);
         for (long pipeline : blockEntityDamagePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : signGlyphPipelines) vkDestroyPipeline(device, pipeline, null);
