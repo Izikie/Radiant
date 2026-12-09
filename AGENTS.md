@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port standing and wall sign text through RenderPearl.
-  Trace the 26.3 sign text submission. Verify both placements with production `check.py`
-  and the sign-text fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `c46bf3f9`, RenderPearl submitted standing and wall sign models and crumbling.
-  Production `check.py` matched 103/103 populated frames (`run-kvk2v82a`) and 40/40 after rebuilding production
-  classes (`run-2euc8ric`). The sign-model fixture matched 240/240 populated frames (`run-gtm5jv4o`).
+- **Next step.** Port the beacon beam through RenderPearl.
+  Trace the 26.3 beam submission. Verify the core and glow with production `check.py`
+  and a beacon fixture across all four terrain configurations.
+- **Last verified renderer commit.** At `a75d2b61`, RenderPearl submitted standing and wall sign text.
+  Production `check.py` matched 40/40 populated frames (`run-fcwjzvdk`) and 41/41 after rebuilding production
+  classes (`run-m3dgiirm`). The sign-text fixture matched 92/92 populated frames (`run-yp_6t75t`).
   All runs covered all four configurations with zero differing pixels and zero Vulkan validation errors.
-- **Remaining gap.** Sign text and other main-pass features still record native Vulkan draws.
+- **Remaining gap.** The beacon beam and other main-pass features still record native Vulkan draws.
   One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
   standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
   Sky shader compilation uses Radiant's shaderc path.
