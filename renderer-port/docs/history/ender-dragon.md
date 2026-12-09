@@ -1,7 +1,8 @@
 # Ender Dragon
 
 The dragon's depth-equal eyes, dissolve body, hurt overlay, dissolve mask, death rays and healing beam use
-RenderPearl. The End Crystal model still uses the native Vulkan model pipeline.
+RenderPearl. The End Crystal base and animated inner and outer parts use the RenderPearl opaque entity model
+pipeline. The intermittent one-level dragon eye difference remains open.
 
 ### Original model and eyes parity
 
@@ -170,3 +171,21 @@ Production `check.py` (`run-4v9eydd0`) matched 86/86 populated frames. The `drag
 (`run-wo1hgwql`) matched 302/302 populated frames, including 44/44 healing-beam frames. Both runs covered all
 four configurations with zero differing pixels and zero Vulkan validation errors. Paired captures show the
 beam partly occluded by the dragon in samples 64 (`list`), 72 (`list-regions`), 62 (`vbo`) and 64 (`vbo-regions`).
+
+### RenderPearl End Crystal model
+
+At `07b42394`, the End Crystal uses the existing RenderPearl opaque entity model submission. In 26.3,
+`EndCrystalRenderer.submit` queues the textured model with its copied pose, packed light and no overlay.
+`EndCrystalModel` sets base visibility and animates the nested glass and cube parts. `ModelFeatureRenderer`
+emits their quads in the solid phase with `entity_cutout`, which samples the lightmap, discards alpha below 0.1,
+disables culling, and writes depth using reversed greater-or-equal testing. The color target is opaque.
+
+Radiant supplies the 1.8.9 model part poses and order, texture and UVs, diffuse lighting, lightmap, fog, alpha
+test and cull state. Its pipeline writes depth with less-or-equal testing in Radiant's depth buffer. The model
+uses the same textured quad path as the opaque living models.
+
+Production `check.py` matched 98/98 populated frames before the fixture (`run-7xe5pas7`) and 90/90 after
+rebuilding production classes (`run-ljr8p7oi`). The `ender-crystal` fixture (`run-572x9fjb`) matched 305/305
+populated frames, including 45/45 crystal-phase frames. All runs covered all four configurations with zero
+differing pixels and zero Vulkan validation errors. Paired captures show the rotating crystal at the healing
+beam endpoint in samples 68 (`list`), 70 (`list-regions`), 66 (`vbo`) and 66 (`vbo-regions`).

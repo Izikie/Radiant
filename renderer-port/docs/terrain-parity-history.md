@@ -30,7 +30,7 @@
 - <a id="entity-effects"></a>[Entity shadows and fire](history/entity-effects.md) · `3c115be1`, `03c401fc`, `8e579d56` (567 exact RenderPearl shadow fixture frames and 430 exact RenderPearl fire fixture frames across all four configurations)
 - <a id="living-models"></a>[Base living-entity models](history/living-models.md) · `6fd23fc7`, `e40eb06b`, `4a49703d` (239 exact RenderPearl fixture frames across all four configurations, including 25 translucent-phase frames)
 - <a id="living-overlays"></a>[Living-entity tint, model layers, additive overlays and armor glint](history/living-overlays.md) · `d56f4722`, `e7b0c03f`, `2f41626f`, `9cef792a`, `2412ec76`, `e8cacc38` (105 exact opaque-layer, 68 exact additive-layer and 190 exact armor-glint fixture frames with RenderPearl across all four configurations)
-- <a id="ender-dragon"></a><a id="next-session-checks"></a>[Ender Dragon and End Crystal](history/ender-dragon.md) · `6842457e`, `5775030b`, `1505248c`, `229c60f0`, `caafd655`, `c69d45db`, `b4b2fe7c`, `34f1160d`, `f73227a9`, `de88cbaa` (302 exact dragon-effects fixture frames including 44 healing-beam frames across all four configurations)
+- <a id="ender-dragon"></a><a id="next-session-checks"></a>[Ender Dragon and End Crystal](history/ender-dragon.md) · `6842457e`, `5775030b`, `1505248c`, `229c60f0`, `caafd655`, `c69d45db`, `b4b2fe7c`, `34f1160d`, `f73227a9`, `de88cbaa`, `07b42394` (305 exact End Crystal fixture frames including 45 crystal-phase frames across all four configurations)
 - <a id="chests"></a>[Chest block entities](history/chests.md) · `f83466fa`
 - <a id="skulls"></a>[Skull block entities](history/skulls.md) · `8f7c147b`
 - <a id="enchanting-book"></a>[Enchanting table book](history/enchanting-book.md) · `6cd63688`
