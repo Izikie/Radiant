@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port first-person held items and their enchantment glint through RenderPearl. Trace the 26.3
-  hand and item feature submission and verify the plain-item and held-glint fixtures across all four configurations.
-- **Last verified renderer commit.** At `7f0663fc`, RenderPearl drew held and framed map surfaces and decorations.
-  Production `check.py` matched 114/114 populated frames (`run-5cq9uqg4`) and 106/106 after rebuilding production
-  classes (`run-dqp21yu_`). Held and framed map fixtures matched 240/240 (`run-73ecv6jf`) and
-  208/208 (`run-j5u1mnmz`). All four runs covered every configuration with zero differing RGB pixels and zero
-  Vulkan validation errors.
-- **Remaining gap.** Held-item, screen-effect, and other main-pass features still record native Vulkan draws.
+- **Next step.** Port first-person arm models through RenderPearl. Trace 26.3's arm submissions and verify the
+  empty hand and both arms in the held-map fixture across all four configurations.
+- **Last verified renderer commit.** At `1903fe02`, RenderPearl drew baked held items, built-in item models,
+  and both enchantment glint layers. The final production rebuild and `check.py` matched 105/105 populated frames
+  (`run-klkn94mr`). The plain-item fixture matched 146/146 (`run-xaoad3e9`), animated glint matched 301/301
+  (`run-blb0r_74`), and built-in items matched 73/73 (`run-nkh_rwhp`). Both glint layers were visible in 57 frames.
+  All four configurations matched with zero differing RGB pixels and zero Vulkan validation errors.
+- **Remaining gap.** First-person arm models, screen effects, and other main-pass features still record native Vulkan draws.
   The fishing line fallback without the line-rasterization extension remains unverified.
   One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
   standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
