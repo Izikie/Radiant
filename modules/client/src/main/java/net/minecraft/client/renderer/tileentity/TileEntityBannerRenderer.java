@@ -64,7 +64,7 @@ public class TileEntityBannerRenderer extends TileEntitySpecialRenderer<TileEnti
             this.bindTexture(resourcelocation);
             GlStateManager.pushMatrix();
             GlStateManager.scale(f, -f, -f);
-            VulkanTerrainPreview.withBlockEntityModel(false, this.bannerModel::renderBanner);
+            VulkanTerrainPreview.withRenderPearlBlockEntityModel(false, this.bannerModel::renderBanner);
             GlStateManager.popMatrix();
         }
 
