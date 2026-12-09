@@ -940,7 +940,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 waterScreenEffectPipeline = compileFeaturePipeline("Underwater screen effect", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, true, blended, colorFormat, depthFormat);
                 fireScreenEffectPipeline = compileFeaturePipeline("Fire screen effect", shaders,
-                        CompareOp.ALWAYS, false, true, blended, colorFormat, depthFormat);
+                        CompareOp.ALWAYS_PASS, false, true, blended, colorFormat, depthFormat);
             }
             specialPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true, inputs, vertex, separateTextureFragment);
