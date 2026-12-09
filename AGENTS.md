@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port first-person screen effects through RenderPearl. Trace 26.3's screen-effect submissions and
-  verify the opaque block, underwater overlay and both fire quads across all four configurations.
-- **Last verified renderer commit.** At `d23d0bf8`, RenderPearl drew first-person arm models in the hand pass.
-  The production rebuild and `check.py` matched 107/107 populated frames (`run-a6m0em4k`). The plain fixture
-  matched 141/141 (`run-351xyi5z`), and the held-map fixture matched 135/135 (`run-wtme9sd6`). The empty right arm
-  was visible in 33 matched frames, and both map arms were visible together in 33. All four configurations
-  matched with zero differing RGB pixels and zero Vulkan validation errors.
-- **Remaining gap.** Screen effects and other main-pass features still record native Vulkan draws. In the initial
+- **Next step.** Port layer 3 footprint quads through RenderPearl. Trace 26.3's translucent particle submissions and
+  verify footprint lighting, fade and expiry across all four configurations.
+- **Last verified renderer commit.** At `7c8dca54`, RenderPearl drew first-person screen effects after the hand.
+  The production rebuild and `check.py` matched 46/46 populated frames twice (`run-l4cn7ie0`, `run-owh8j1ha`).
+  The screen-effect fixture matched 56/56 (`run-ymhbohq3`), with the block overlay visible in 16 samples,
+  water in 17 and both fire quads in 19. All four configurations matched with zero differing RGB pixels and
+  zero Vulkan validation errors.
+- **Remaining gap.** Footprints and other main-pass features still record native Vulkan draws. In the initial
   production run (`run-dsqtsru4`, display lists, sample 10), 774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The fishing line fallback without the line-rasterization extension remains unverified.
