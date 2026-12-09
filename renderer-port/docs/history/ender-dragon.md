@@ -68,3 +68,24 @@ did not recur in this run.
 Production `check.py` matched 109/109 populated frames before the fixture (`run-97fairco`) and 116/116 after
 the production rebuild (`run-2_6fcz6o`). Both runs covered all four configurations with zero differing pixels
 and zero Vulkan validation errors.
+
+### RenderPearl depth-equal dissolve body
+
+At `c69d45db`, RenderPearl submits the textured body of the dying dragon. In 26.3,
+`EnderDragonRenderer.submit` uses `ENTITY_CUTOUT_DISSOLVE` for a single opaque, unculled model submission.
+The entity shader samples `Sampler0` for the body and compares `DissolveMaskSampler` alpha with the death
+progress encoded in vertex alpha. Surviving fragments use the default reversed-depth test with depth writes enabled.
+
+Radiant's 1.8.9 dissolve first draws the exploding texture at the `deathTicks / 200` alpha threshold
+with a less-or-equal depth test. The mask and the depth it writes determine where the body can appear.
+The RenderPearl body pipeline uses opaque color, depth equality and depth writes, with the captured texture,
+alpha reference, lighting and fog. Mirrored parts use the same reversed quad winding as the eyes to preserve
+front-face culling. The mask draw still uses the native Vulkan path.
+
+The `dragon-overlays` fixture (`run-i2mn9lqv`) matched 292/292 populated frames, including 50/50
+dissolve frames, across the four terrain configurations. Sample 66 shows matching dissolve cutouts on the
+body and wings in paired captures from all four modes. The run reported zero Vulkan validation errors.
+
+Production `check.py` matched 106/106 populated frames before the fixture (`run-gahwyfgr`) and 104/104
+after rebuilding production classes (`run-6i2_ho4u`). Both runs covered all four configurations with
+zero differing pixels and zero Vulkan validation errors.
