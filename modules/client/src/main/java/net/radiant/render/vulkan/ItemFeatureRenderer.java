@@ -603,8 +603,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline movingBlockPipeline, movingBlockUnculledPipeline;
     private final BackendRenderPipeline movingBlockOpaquePipeline, movingBlockOpaqueUnculledPipeline;
     private final long blockScreenEffectPipeline, waterScreenEffectPipeline, fireScreenEffectPipeline;
-    private final long[] endPortalBasePipelines = new long[3];
-    private final long[] endPortalAdditivePipelines = new long[3];
+    private final BackendRenderPipeline endPortalBasePipeline, endPortalBaseUnculledPipeline;
+    private final BackendRenderPipeline endPortalAdditivePipeline, endPortalAdditiveUnculledPipeline;
     private final long[] heldItemPipelines = new long[3];
     private final long specialCullFrontPipeline;
     private final long[] heldItemNoDepthWritePipelines = new long[3];
@@ -833,6 +833,31 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 beaconGlowPipeline = compileFeaturePipeline("Beacon glow", shaders, CompareOp.LESS_THAN_OR_EQUAL,
                         false, false, itemColorTarget, colorFormat, depthFormat);
             }
+            String endPortalVertex = itemVertex.replace("in float diffuse;", "in float projectiveQ;")
+                    .replace("out vec2 uv;", "out vec3 uv;").replace("uv = texCoord;", "uv = vec3(texCoord, projectiveQ);")
+                    .replace(" * diffuse", "");
+            String endPortalFragment = itemFragment.replace("in vec2 uv;", "in vec3 uv;")
+                    .replace("atlasMipLod(itemTexture, uv)", "atlasMipLod(itemTexture, uv.xy / uv.z)")
+                    .replace("textureLod(itemTexture, uv, lod)", "textureLod(itemTexture, uv.xy / uv.z, lod)");
+            try (var portalVertex = VulkanGraphics.spirvModule(solidHeader + endPortalVertex,
+                         ShaderType.VERTEX, shaderc_glsl_vertex_shader, "end-portal.vert");
+                 var portalFragment = VulkanGraphics.spirvModule(solidHeader + endPortalFragment,
+                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "end-portal.frag")) {
+                var shaders = List.of(new CreateInfo.Shader("End portal vertex", "main", portalVertex),
+                        new CreateInfo.Shader("End portal fragment", "main", portalFragment));
+                var base = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA,
+                        BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA));
+                var additive = new ColorTargetState(new BlendFunction(BlendFactor.ONE, BlendFactor.ONE,
+                        BlendFactor.ONE, BlendFactor.ONE));
+                endPortalBasePipeline = compileFeaturePipeline("End portal sky", shaders, CompareOp.LESS_THAN_OR_EQUAL,
+                        true, true, base, colorFormat, depthFormat);
+                endPortalBaseUnculledPipeline = compileFeaturePipeline("End portal sky without culling", shaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, true, false, base, colorFormat, depthFormat);
+                endPortalAdditivePipeline = compileFeaturePipeline("End portal layers", shaders, CompareOp.LESS_THAN_OR_EQUAL,
+                        true, true, additive, colorFormat, depthFormat);
+                endPortalAdditiveUnculledPipeline = compileFeaturePipeline("End portal layers without culling", shaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, true, false, additive, colorFormat, depthFormat);
+            }
             String movingBlockVertex = solidHeader + VulkanParticleVertices.SHADER.replace("flat out vec4 tint", "out vec4 tint");
             String movingBlockFragment = solidHeader + VulkanFogState.FRAGMENT_FOG + VulkanTerrainPipeline.FRAME_UNIFORMS
                     + VulkanTerrainPipeline.ATLAS_MIP_LOD + """
@@ -913,12 +938,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
             fireScreenEffectPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, false, VulkanGraphics.RGBA,
                     screenRasterization, VK_COMPARE_OP_ALWAYS, screenEffectInputs, screenEffectVertex, atlasScreenEffect);
-            String endPortalVertex = vertex.replace("in float diffuse;", "in float projectiveQ;")
-                    .replace("out vec2 uv;", "out vec3 uv;").replace("uv = texCoord;", "uv = vec3(texCoord, projectiveQ);")
-                    .replace(" * diffuse", "");
-            String endPortalFragment = separateTextureFragment.replace("in vec2 uv;", "in vec3 uv;")
-                    .replace("atlasMipLod(itemTexture, uv)", "atlasMipLod(itemTexture, uv.xy / uv.z)")
-                    .replace("textureLod(itemTexture, uv, lod)", "textureLod(itemTexture, uv.xy / uv.z, lod)");
             specialPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true, inputs, vertex, separateTextureFragment);
             specialUnculledPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
@@ -953,12 +972,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 mapPixelsPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PREMULTIPLIED, true,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
-                endPortalBasePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true,
-                        cullMode, VulkanGraphics.RGBA, inputs, endPortalVertex, endPortalFragment);
-                endPortalAdditivePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ONE_ONE, true,
-                        cullMode, VulkanGraphics.RGBA, inputs, endPortalVertex, endPortalFragment);
                 opaqueModelPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
@@ -1188,6 +1201,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case BLOCK_ENTITY_CRUMBLING -> "Block entity crumbling overlay";
                     case SIGN_GLYPH -> "Sign glyph atlas";
                     case BEACON_CORE, BEACON_GLOW -> "Beacon beam";
+                    case END_PORTAL_BASE -> "End portal sky";
+                    case END_PORTAL_ADDITIVE -> "End portal layers";
                     case ARMOR_GLINT -> "Armor glint";
                     default -> null;
                 };
@@ -1250,6 +1265,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? signDecorationUnculledPipeline : signDecorationPipeline;
                 case BEACON_CORE -> beaconCorePipeline;
                 case BEACON_GLOW -> beaconGlowPipeline;
+                case END_PORTAL_BASE -> model.cullMode == VK_CULL_MODE_NONE
+                        ? endPortalBaseUnculledPipeline : endPortalBasePipeline;
+                case END_PORTAL_ADDITIVE -> model.cullMode == VK_CULL_MODE_NONE
+                        ? endPortalAdditiveUnculledPipeline : endPortalAdditivePipeline;
                 case MOVING_BLOCK -> model.cullMode == VK_CULL_MODE_NONE ? movingBlockUnculledPipeline : movingBlockPipeline;
                 case MOVING_BLOCK_OPAQUE -> model.cullMode == VK_CULL_MODE_NONE
                         ? movingBlockOpaqueUnculledPipeline : movingBlockOpaquePipeline;
@@ -1267,7 +1286,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case BUILT_IN_MODEL, SHADOW, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                             DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
-                            BEACON_CORE, BEACON_GLOW, OPAQUE_CUSTOM_GEOMETRY ->
+                            BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE, OPAQUE_CUSTOM_GEOMETRY ->
                             renderPearlTextures.get(model.texture);
                     default -> atlas;
                 };
@@ -1279,6 +1298,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             || model.material == Material.OPAQUE_CUSTOM_GEOMETRY
                             || model.material == Material.SIGN_GLYPH
                             || model.material == Material.SIGN_DECORATION
+                            || model.material == Material.END_PORTAL_BASE
+                            || model.material == Material.END_PORTAL_ADDITIVE
                             || model.material == Material.MOVING_BLOCK
                             || model.material == Material.MOVING_BLOCK_OPAQUE
                             || model.material == Material.BLOCK_MODEL
@@ -1304,7 +1325,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE,
-                        BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW,
+                        BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE,
                         MOVING_BLOCK, MOVING_BLOCK_OPAQUE, BLOCK_MODEL, BLOCK_MODEL_FLASH, BLOCK_MODEL_FLASH_OFFSET ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
@@ -1321,8 +1342,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MODEL_BLEND -> modelBlendPipeline;
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
-                case END_PORTAL_BASE -> endPortalBasePipelines[model.cullMode];
-                case END_PORTAL_ADDITIVE -> endPortalAdditivePipelines[model.cullMode];
                 case FOOTPRINT -> footprintPipeline;
                 case TEXTURED_OPAQUE -> texturedOpaquePipeline;
             };
@@ -1441,8 +1460,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
         blockModelFlashUnculledPipeline.close();
         blockModelFlashOffsetPipeline.close();
         blockModelFlashOffsetUnculledPipeline.close();
-        for (long pipeline : endPortalBasePipelines) vkDestroyPipeline(device, pipeline, null);
-        for (long pipeline : endPortalAdditivePipelines) vkDestroyPipeline(device, pipeline, null);
+        endPortalBasePipeline.close();
+        endPortalBaseUnculledPipeline.close();
+        endPortalAdditivePipeline.close();
+        endPortalAdditiveUnculledPipeline.close();
         vkDestroyPipeline(device, livingTranslucentPipeline, null);
         for (long pipeline : opaqueModelPipelines) vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipeline(device, modelBlendPipeline, null);
