@@ -1,7 +1,7 @@
 # Ender Dragon
 
-The dragon's depth-equal eyes, dissolve body, hurt overlay and dissolve mask use RenderPearl. The
-death rays and healing beam still record native Vulkan draws.
+The dragon's depth-equal eyes, dissolve body, hurt overlay, dissolve mask and death rays use RenderPearl.
+The healing beam still records native Vulkan draws.
 
 ### Original model and eyes parity
 
@@ -131,3 +131,24 @@ frames at `deathTicks = 86`. Paired RGB captures show matching cutouts on the bo
 for VBOs without render regions and sample 66 for the other three configurations. Production `check.py` matched
 94/94 populated frames before the fixture (`run-9aglcg89`) and 94/94 after rebuilding production classes
 (`run-ngnfxatr`). All runs covered all four configurations with zero Vulkan validation errors.
+
+### RenderPearl death rays
+
+At `f73227a9`, the death rays use a RenderPearl triangle-list pipeline. In 26.3, `EnderDragonRenderer`
+submits custom geometry with a copied pose and the `dragon_rays` render type. The custom feature renderer
+emits three position-color triangles per ray. The direct pipeline uses source-alpha-plus-one blending and a
+reversed-depth greater-or-equal test with depth writes enabled. The render type also supplies an additive OIT pipeline.
+
+Radiant expands the captured 1.8.9 fans into three triangles each and submits them in the existing entity draw
+order. It preserves the accumulated per-ray pose, generated positions, smooth white-to-magenta vertex colors,
+lightmap and fog inputs, back-face culling and source-alpha-plus-one blending. The pipeline tests less-or-equal
+against Radiant's depth buffer with depth writes disabled so overlapping rays and terrain occlusion match OpenGL.
+
+The `dragon-effects` fixture (`run-riqmb15u`) matched 282/282 populated frames with zero Vulkan validation
+errors, including 39/39 frames in the death-ray phase at `deathTicks = 86`. The paired RGB captures show the
+white-to-magenta rays overlapping the dragon and clipped by foreground terrain. Sample 50 verifies this in
+both display-list modes and in VBOs without render regions. Sample 56 verifies it in VBOs with render regions.
+
+Production `check.py` matched 95/95 populated frames before the fixture (`run-fm_gqfyl`) and 88/88 after
+rebuilding production classes (`run-xqdyfzwp`). Both runs covered all four configurations with zero differing
+pixels and zero Vulkan validation errors.
