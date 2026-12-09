@@ -36,3 +36,30 @@ validation errors.
 
 Reproduce the fixture with
 `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/fishing.init.gradle --warmup 2 --seconds 4`.
+
+## RenderPearl submission
+
+At `994acf2b`, the bobber uses the shared RenderPearl opaque entity pipeline with the
+legacy particle sheet and lightmap coordinates. The line uses a RenderPearl line-list
+pipeline and an unindexed draw with the same 16 segment pairs. The 26.3 fishing line uses
+shader-expanded triangles and a view offset. Radiant selects RenderPearl's hardware line
+topology with one-pixel Bresenham rasterization where supported and keeps the unshifted
+depth to match the coverage and occlusion of the OpenGL line strip. The fallback without
+the line-rasterization extension remains unverified.
+
+The fishing fixture (`run-00kpig8e`) matched all 71 populated frames with zero differing
+RGB pixels and zero Vulkan validation errors. The OpenGL reference measured positive
+pixel contributions from both bobbers and both lines in 70 frames. The first populated
+VBO-with-regions frame (sample 7) showed only the local hook and also matched exactly.
+
+| Terrain configuration | Exact/populated frames | Frames showing both bobbers and lines |
+| --- | ---: | ---: |
+| Display lists | 17/17 | 17 |
+| Display lists with render regions | 18/18 | 18 |
+| VBOs | 18/18 | 18 |
+| VBOs with render regions | 18/18 | 17 |
+
+Production `check.py` matched 97/97 populated frames before the fixture
+(`run-ilym79dp`) and 101/101 after rebuilding production classes (`run-a_l_c1oy`).
+Both runs covered all four configurations with zero differing RGB pixels and zero
+Vulkan validation errors.
