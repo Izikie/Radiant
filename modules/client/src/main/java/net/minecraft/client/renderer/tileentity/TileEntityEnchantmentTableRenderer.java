@@ -55,7 +55,7 @@ public class TileEntityEnchantmentTableRenderer extends TileEntitySpecialRendere
         float leftPage = f3;
         float rightPage = f4;
         GlStateManager.enableCull();
-        VulkanTerrainPreview.withBlockEntityModel(false,
+        VulkanTerrainPreview.withRenderPearlBlockEntityModel(false,
                 () -> this.field_147541_c.render(null, f, leftPage, rightPage, f5, 0.0F, 0.0625F));
         GlStateManager.popMatrix();
     }
