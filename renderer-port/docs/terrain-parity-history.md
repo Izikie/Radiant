@@ -36,7 +36,7 @@
 - <a id="enchanting-book"></a>[Enchanting table book](history/enchanting-book.md) · `6cd63688`, `0d52e151` (253 exact RenderPearl fixture frames across all four configurations)
 - <a id="banners"></a>[Standing and wall banners](history/banners.md) · `d12d3637`, `56064721` (213 exact RenderPearl fixture frames across all four configurations, with an earlier one-level VBO difference that did not recur)
 - <a id="signs"></a>[Standing and wall signs](history/signs.md) · `94749800`, `694e2f33`, `c46bf3f9`, `a75d2b61` (240 exact RenderPearl model and crumbling fixture frames and 92 exact text fixture frames across all four configurations)
-- <a id="beacon"></a>[Beacon beam](history/beacon.md) · `d1c13995`
+- <a id="beacon"></a>[Beacon beam](history/beacon.md) · `d1c13995`, `cd11a35e` (72 exact RenderPearl fixture frames with core and glow across all four configurations)
 - <a id="pistons"></a>[Moving piston blocks](history/pistons.md) · `093a91a0`
 - <a id="falling-blocks"></a>[Falling-block entities](history/falling-blocks.md) · `1ddbdace` (71 exact frames across all four configurations, with all four models visible in 70 frames)
 - <a id="primed-tnt"></a>[Primed TNT geometry and fuse flash](history/primed-tnt.md) · `2953da29` (58 exact frames across all four configurations, with all four models and both flashes visible in 57 frames)
