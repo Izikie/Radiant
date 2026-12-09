@@ -1,9 +1,9 @@
 # First-person hands, items and screen effects
 
-**Current state.** Vulkan submits first-person hands, held items and maps after the world draws. At `1c0eb3b2`, opaque-block,
-water and fire screen effects follow the hand and match same-frame Radiant OpenGL across display lists and VBOs with render
-regions on and off. Each effect matched 48/48 populated frames (`run-qxxl5t5i`). The production check passed 113/113
-populated frames at the same commit (`run-vuo_4kg8`).
+**Current state.** At `1903fe02`, RenderPearl draws baked held items, built-in item models, and both glint layers
+in the hand pass after the world. The plain and animated glint fixtures matched 146/146 and 301/301 populated
+frames across display lists and VBOs with render regions on and off. Both glint layers contributed in 57 matched
+frames. The hand clears HUD depth, and screen effects load that depth in a separate pass.
 
 - Hand and items (`aac3301f`, `a7312800`): both backends clear depth before the arm. Held items share the hand pass and
   use the captured culling and depth-write state.
@@ -57,3 +57,56 @@ display lists and VBOs with render regions on and off. Both fuse flashes and all
 models contributed visible pixels in 57 samples. The production rebuild passed 113/113 populated
 frames with zero differing pixels and zero Vulkan validation errors. The fixture and run details
 are in [the primed TNT history](primed-tnt.md).
+
+## RenderPearl held items and glint
+
+In 26.3, `GameRenderer.render3dHud` clears HUD depth after level rendering.
+`FirstPersonHandsAndItemsRenderer` submits the transformed `ItemStackRenderState` with the player's packed light.
+Its baked layers submit quads to `ItemFeatureRenderer`, which selects a render type from the quad material and foil type.
+Special item renderers submit their own geometry. `GameRenderer.renderItemInHand` dispatches the prepared features
+into the existing color target and the cleared HUD depth, then screen effects use the same attachments.
+
+Radiant's frame graph records the hand after the world, clears depth on the first HUD pass, and loads that depth
+for the subsequent screen effects. Baked items and built-in models use RenderPearl's indexed item feature path.
+It carries Radiant's captured light, alpha test, and culling state, including the depth-write toggle for translucent
+held blocks. Front culling uses reversed indices with the same quad diagonal. Radiant retains the two legacy
+glint draws, their animated texture coordinates, and source-color additive blending with an equal-depth test
+and depth writes disabled. This reproduces 1.8.9's glint where 26.3 attaches foil to the item's material render type.
+
+At `1903fe02`, production `check.py` matched 104/104 populated frames (`run-6t4p54a1`). The plain fixture matched
+146/146 populated frames (`run-xaoad3e9`), including 98 frames with a visible held model. The iron sword, stone and
+translucent ice were visible in each configuration. The fixture's 75 saved OpenGL and Vulkan PNG pairs matched in RGB.
+
+The animated glint fixture matched 301/301 populated frames (`run-blb0r_74`), including 57 frames where both
+glint draws changed the OpenGL reference. All 154 saved RGB pairs matched. The fixture used the production
+glint timing and shaders. It measured visibility by reading the OpenGL reference around each held-item draw.
+
+| Terrain configuration | Plain fixture | Animated glint fixture | Frames with both glint layers |
+| --- | ---: | ---: | ---: |
+| Display lists | 35/35 | 79/79 | 14 |
+| Display lists with render regions | 40/40 | 74/74 | 14 |
+| VBOs | 36/36 | 74/74 | 15 |
+| VBOs with render regions | 35/35 | 74/74 | 14 |
+
+Run the ignored `first-person-visibility.init.gradle` fixture with `--warmup 2 --seconds 1` for the plain
+fixture. Set `RADIANT_HELD_FIXTURE=first-person-items` and use `--warmup 2 --seconds 3` for animated glint.
+Shader packs, antialiasing and anisotropic filtering were off, and Vulkan validation reported zero errors.
+
+The screen-effect regression matched 156/156 populated frames (`run-_w835q5x`). The opaque block changed visible
+pixels in 47 frames, water in 48, and both fire quads in 48. This exercised both the screen-only depth clear
+and the fire overlay over a held sword across all four configurations.
+
+The full item-frame regression matched 131/131 populated frames (`run-_9uh8ney`). Its baked items share the
+RenderPearl pipelines used by the hand. Both framed-sword glint layers were visible in every populated frame,
+and all 68 saved RGB pairs matched.
+
+The initial built-in fixture (`run-a_6fb8wk`) replayed the models into the main OpenGL framebuffer and omitted
+them from the comparison image. The corrected fixture measures the chest and skull through the comparison
+framebuffer's normal display-list replay. It matched 73/73 populated frames (`run-nkh_rwhp`), with the Ender Chest
+and skeleton skull each visible in all four configurations. The models contributed pixels in 62 matched frames,
+and all 38 saved RGB pairs matched. Run the ignored `first-person-built-in-visibility.init.gradle` fixture with
+`RADIANT_HELD_FIXTURE=first-person-built-in` and `--warmup 2 --seconds 1`.
+
+Production `check.py` matched 114/114 populated frames after rebuilding from the item-frame regression
+(`run-7ydduxxh`) and 105/105 after rebuilding from the corrected built-in fixture (`run-klkn94mr`).
+Both rebuilds ran at `1903fe02` with zero differing RGB pixels and zero Vulkan validation errors.
