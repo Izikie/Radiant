@@ -18,8 +18,8 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Diagnose the intermittent framed-item glint difference. Start with display lists and render regions
-  and verify the full item-frame fixture across all four terrain configurations.
+- **Next step.** Port first-person held items and their enchantment glint through RenderPearl. Trace the 26.3
+  hand and item feature submission and verify the plain-item and held-glint fixtures across all four configurations.
 - **Last verified renderer commit.** At `7f0663fc`, RenderPearl drew held and framed map surfaces and decorations.
   Production `check.py` matched 114/114 populated frames (`run-5cq9uqg4`) and 106/106 after rebuilding production
   classes (`run-dqp21yu_`). Held and framed map fixtures matched 240/240 (`run-73ecv6jf`) and
@@ -32,8 +32,9 @@ ordered section submissions, including translucent order.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. At `7f0663fc`, the full item-frame fixture differed by one red-channel
-  level on one enchanted sword pixel (`run-wh1oi4h7`, display lists with render regions, sample 19). The full
-  item-frame parity write-up is pending. Other entity and block-entity draws, remaining frame composition, and an
+  level on one enchanted sword pixel (`run-wh1oi4h7`, display lists with render regions, sample 19). The difference
+  did not recur in the 91/91 targeted or 219/219 full item-frame reruns. Its cause remains open. Other entity and
+  block-entity draws, remaining frame composition, and an
   intermittent one-level dragon eye difference need parity. The initial `living-overlays`
   run also showed a one-level red difference on one hurt warmup frame. One production rerun
   (`run-swdyiwm8`) differed on one block-gallery pixel. The causes remain open.
