@@ -1,9 +1,11 @@
 # First-person hands, items and screen effects
 
-**Current state.** At `1903fe02`, RenderPearl draws baked held items, built-in item models, and both glint layers
-in the hand pass after the world. The plain and animated glint fixtures matched 146/146 and 301/301 populated
-frames across display lists and VBOs with render regions on and off. Both glint layers contributed in 57 matched
-frames. The hand clears HUD depth, and screen effects load that depth in a separate pass.
+**Current state.** At `d23d0bf8`, the hand pass draws first-person arm models, baked held items, built-in item
+models and both glint layers through RenderPearl. The arm fixtures matched 141/141 plain and 135/135 held-map
+frames across display lists and VBOs with render regions on and off. The empty right arm and both map arms
+were each visible in 33 matched frames. At `1903fe02`, the plain and animated glint fixtures matched 146/146
+and 301/301 populated frames, with both glint layers visible in 57 frames. The hand pass clears HUD depth,
+and screen effects load that depth in a separate pass.
 
 - Hand and items (`aac3301f`, `a7312800`): both backends clear depth before the arm. Held items share the hand pass and
   use the captured culling and depth-write state.
@@ -110,3 +112,41 @@ and all 38 saved RGB pairs matched. Run the ignored `first-person-built-in-visib
 Production `check.py` matched 114/114 populated frames after rebuilding from the item-frame regression
 (`run-7ydduxxh`) and 105/105 after rebuilding from the corrected built-in fixture (`run-klkn94mr`).
 Both rebuilds ran at `1903fe02` with zero differing RGB pixels and zero Vulkan validation errors.
+
+## RenderPearl arm models
+
+In 26.3, `FirstPersonHandsAndItemsRenderer` poses the empty hand and the two map hands.
+`AvatarRenderer.renderHand` sets sleeve visibility and submits the arm model part with the player's skin
+and packed light. `OrderedSubmitNodeCollector.submitModelPart` wraps the part in a model submission, and
+`ModelFeatureRenderer` prepares its geometry for `entityTranslucent` in the item-in-hand pass. That render
+type uses alpha cutout and source-alpha blending.
+
+At `d23d0bf8`, Radiant submits the arm and sleeve model parts through the existing RenderPearl living-model
+path in the item-in-hand pass. The capture preserves the 1.8.9 pose and draw order and supplies the bound
+skin, fixed-function lighting and alpha reference. It selects the unculled, unblended pipeline with LEQUAL
+depth testing and depth writes to reproduce the legacy cutout state.
+
+Run the ignored `first-person-arms.init.gradle` fixture with `--warmup 2 --seconds 1` for the plain
+item scene. Set `RADIANT_ARM_FIXTURE=first-person-map` and use `--warmup 2 --seconds 2` for the
+three held-map poses. The fixture measures pixels changed by the OpenGL arm model parts that remain
+visible in the final comparison image. Both map arms contributed in the steep pose. The default skin's
+sleeve draws contributed no visible pixels.
+
+| Terrain configuration | Plain fixture | Empty right arm visible | Held-map fixture | Both map arms visible |
+| --- | ---: | ---: | ---: | ---: |
+| Display lists | 35/35 | 8 | 35/35 | 8 |
+| Display lists with render regions | 35/35 | 8 | 35/35 | 8 |
+| VBOs | 35/35 | 8 | 34/34 | 8 |
+| VBOs with render regions | 36/36 | 9 | 31/31 | 9 |
+
+The plain fixture matched 141/141 populated frames (`run-351xyi5z`), and the held-map fixture matched
+135/135 (`run-wtme9sd6`). Independent PNG comparisons matched all 73 plain and 69 held-map RGB pairs.
+Both fixtures ran with shader packs, antialiasing and anisotropic filtering off and reported zero
+Vulkan validation errors.
+
+The initial production `check.py` matched 105/105 populated frames (`run-dsqtsru4`). In display-list
+sample 10, before terrain became visible, 774 arm pixels had a green channel one level below OpenGL.
+The difference was confined to the rectangle from (626, 391) to (647, 441) in the 854 × 480 capture.
+The production rebuild after the fixtures passed 107/107 populated frames at `d23d0bf8` (`run-a6m0em4k`).
+The startup difference did not recur. The rerun reported zero differing RGB pixels and zero Vulkan
+validation errors.
