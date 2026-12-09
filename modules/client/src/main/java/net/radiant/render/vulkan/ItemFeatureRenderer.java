@@ -609,8 +609,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long[] blockModelPipelines = new long[3];
     private final long[] blockModelFlashPipelines = new long[3];
     private final long[] blockModelFlashOffsetPipelines = new long[3];
-    private final long[] signGlyphPipelines = new long[3];
-    private final long[] signDecorationPipelines = new long[3];
+    private final BackendRenderPipeline signGlyphPipeline;
+    private final BackendRenderPipeline signGlyphUnculledPipeline;
+    private final BackendRenderPipeline signDecorationPipeline;
+    private final BackendRenderPipeline signDecorationUnculledPipeline;
     private final long[] opaqueModelPipelines = new long[3];
     private final VulkanTextureBindings textures;
     private final Map<VulkanTextureBindings.Image, VulkanTextureBindings> modelTextures = new IdentityHashMap<>();
@@ -772,6 +774,15 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         CompareOp.EQUAL, true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 var untexturedShaders = List.of(new CreateInfo.Shader("Item vertex", "main", solidVertex),
                         new CreateInfo.Shader("Untextured item fragment", "main", untexturedSolidFragment));
+                var signTextDepth = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false);
+                signGlyphPipeline = compileFeaturePipeline("Sign glyph", shaders, signTextDepth, true,
+                        ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
+                signGlyphUnculledPipeline = compileFeaturePipeline("Sign glyph without culling", shaders, signTextDepth, false,
+                        ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
+                signDecorationPipeline = compileFeaturePipeline("Sign decoration", untexturedShaders, signTextDepth, true,
+                        ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
+                signDecorationUnculledPipeline = compileFeaturePipeline("Sign decoration without culling", untexturedShaders,
+                        signTextDepth, false, ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
                 var hurtOverlayTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA,
                         BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA));
                 livingColorEqualPipeline = compileFeaturePipeline("Depth-equal hurt overlay", untexturedShaders,
@@ -936,12 +947,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 endPortalAdditivePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.ONE_ONE, true,
                         cullMode, VulkanGraphics.RGBA, inputs, endPortalVertex, endPortalFragment);
-                signGlyphPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, false,
-                        cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
-                signDecorationPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, false,
-                        cullMode, VulkanGraphics.RGBA, inputs, vertex, untexturedFragment);
                 opaqueModelPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
@@ -1159,6 +1164,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case DRAGON_DISSOLVE_MASK -> "Dragon dissolve mask";
                     case DRAGON_BEAM -> "Dragon healing beam";
                     case BLOCK_ENTITY_CRUMBLING -> "Block entity crumbling overlay";
+                    case SIGN_GLYPH -> "Sign glyph atlas";
                     case ARMOR_GLINT -> "Armor glint";
                     default -> null;
                 };
@@ -1215,6 +1221,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case DRAGON_BEAM -> dragonBeamPipeline;
                 case BLOCK_ENTITY_CRUMBLING -> model.cullMode == VK_CULL_MODE_NONE
                         ? blockEntityCrumblingUnculledPipeline : blockEntityCrumblingPipeline;
+                case SIGN_GLYPH -> model.cullMode == VK_CULL_MODE_NONE ? signGlyphUnculledPipeline : signGlyphPipeline;
+                case SIGN_DECORATION -> model.cullMode == VK_CULL_MODE_NONE
+                        ? signDecorationUnculledPipeline : signDecorationPipeline;
                 case ARMOR_GLINT -> armorGlintPipeline;
                 default -> null;
             };
@@ -1223,7 +1232,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case GLINT -> glintTexture;
                     case BUILT_IN_MODEL, SHADOW, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                            DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING ->
+                            DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH ->
                             renderPearlTextures.get(model.texture);
                     default -> atlas;
                 };
@@ -1232,6 +1241,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             || model.material == Material.LIVING_OPAQUE_EQUAL
                             || model.material == Material.LIVING_COLOR_EQUAL
                             || model.material == Material.DRAGON_DISSOLVE_MASK
+                            || model.material == Material.SIGN_GLYPH
+                            || model.material == Material.SIGN_DECORATION
                             || model.material == Material.BLOCK_ENTITY_CRUMBLING)
                         ? reversedQuadIndices : indices;
                 drawFeature(pass, terrain, featureIndices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++);
@@ -1251,7 +1262,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
             long modelPipeline = switch (model.material) {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING ->
+                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT,
+                        BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];
@@ -1268,8 +1280,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
                 case FISHING_LINE -> fishingLinePipeline;
-                case SIGN_GLYPH -> signGlyphPipelines[model.cullMode];
-                case SIGN_DECORATION -> signDecorationPipelines[model.cullMode];
                 case BEACON_CORE -> beaconCorePipeline;
                 case BEACON_GLOW -> beaconGlowPipeline;
                 case MOVING_BLOCK -> movingBlockPipelines[model.cullMode];
@@ -1378,8 +1388,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
         blockEntityCrumblingPipeline.close();
         blockEntityCrumblingUnculledPipeline.close();
         vkDestroyPipeline(device, fishingLinePipeline, null);
-        for (long pipeline : signGlyphPipelines) vkDestroyPipeline(device, pipeline, null);
-        for (long pipeline : signDecorationPipelines) vkDestroyPipeline(device, pipeline, null);
+        signGlyphPipeline.close();
+        signGlyphUnculledPipeline.close();
+        signDecorationPipeline.close();
+        signDecorationUnculledPipeline.close();
         vkDestroyPipeline(device, beaconCorePipeline, null);
         vkDestroyPipeline(device, beaconGlowPipeline, null);
         for (long pipeline : movingBlockPipelines) vkDestroyPipeline(device, pipeline, null);
