@@ -45,6 +45,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
     private static final int UNIFORM_BYTES = Math.ceilDiv(CONSTANTS, 16) * 16;
+    private static final List<BindGroupLayout.UniformDescription> FEATURE_UNIFORMS = List.of(
+            new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER),
+            new BindGroupLayout.UniformDescription("TerrainUniform", UniformType.UNIFORM_BUFFER),
+            new BindGroupLayout.UniformDescription("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER),
+            new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER));
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK }
@@ -595,8 +600,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long modelBlendPipeline, livingTranslucentPipeline;
     private final long fishingLinePipeline;
     private final BackendRenderPipeline beaconCorePipeline, beaconGlowPipeline;
-    private final long[] movingBlockPipelines = new long[3];
-    private final long[] movingBlockOpaquePipelines = new long[3];
+    private final BackendRenderPipeline movingBlockPipeline, movingBlockUnculledPipeline;
+    private final BackendRenderPipeline movingBlockOpaquePipeline, movingBlockOpaqueUnculledPipeline;
     private final long blockScreenEffectPipeline, waterScreenEffectPipeline, fireScreenEffectPipeline;
     private final long[] endPortalBasePipelines = new long[3];
     private final long[] endPortalAdditivePipelines = new long[3];
@@ -803,8 +808,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 beaconGlowPipeline = compileFeaturePipeline("Beacon glow", shaders, CompareOp.LESS_THAN_OR_EQUAL,
                         false, false, itemColorTarget, colorFormat, depthFormat);
             }
-            String movingBlockVertex = header + VulkanParticleVertices.SHADER.replace("flat out vec4 tint", "out vec4 tint");
-            String movingBlockFragment = header + VulkanFogState.FRAGMENT_FOG + VulkanTerrainPipeline.FRAME_UNIFORMS
+            String movingBlockVertex = solidHeader + VulkanParticleVertices.SHADER.replace("flat out vec4 tint", "out vec4 tint");
+            String movingBlockFragment = solidHeader + VulkanFogState.FRAGMENT_FOG + VulkanTerrainPipeline.FRAME_UNIFORMS
                     + VulkanTerrainPipeline.ATLAS_MIP_LOD + """
                     layout(set=0,binding=0) uniform sampler2D atlas;
                     layout(set=0,binding=2) uniform sampler2D lightmap;
@@ -820,16 +825,22 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         color.rgb = applyFog(color.rgb * texture(lightmap, lightCoord).rgb, eyeZ);
                     }
                     """;
-            var movingBlockInputs = VulkanParticleVertices.input(stack);
-            for (int cullMode : new int[]{VK_CULL_MODE_NONE, VK_CULL_MODE_FRONT_BIT, VK_CULL_MODE_BACK_BIT}) {
-                try (MemoryStack pipelineStack = MemoryStack.stackPush()) {
-                    movingBlockPipelines[cullMode] = VulkanGraphics.pipeline(pipelineStack, device, layout, colorFormat, depthFormat,
-                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true,
-                            cullMode, VulkanGraphics.RGBA, movingBlockInputs, movingBlockVertex, movingBlockFragment);
-                    movingBlockOpaquePipelines[cullMode] = VulkanGraphics.pipeline(pipelineStack, device, layout, colorFormat, depthFormat,
-                            VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
-                            cullMode, VulkanGraphics.RGBA, movingBlockInputs, movingBlockVertex, movingBlockFragment);
-                }
+            try (var blockVertex = VulkanGraphics.spirvModule(movingBlockVertex,
+                         ShaderType.VERTEX, shaderc_glsl_vertex_shader, "moving-block.vert");
+                 var blockFragment = VulkanGraphics.spirvModule(movingBlockFragment,
+                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "moving-block.frag")) {
+                var shaders = List.of(new CreateInfo.Shader("Moving block vertex", "main", blockVertex),
+                        new CreateInfo.Shader("Moving block fragment", "main", blockFragment));
+                var blend = new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA,
+                        BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA);
+                var target = new ColorTargetState(blend);
+                movingBlockPipeline = compileMovingBlockPipeline("Blended moving block", shaders, true, target, colorFormat, depthFormat);
+                movingBlockUnculledPipeline = compileMovingBlockPipeline("Blended moving block without culling", shaders,
+                        false, target, colorFormat, depthFormat);
+                movingBlockOpaquePipeline = compileMovingBlockPipeline("Opaque moving block", shaders,
+                        true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                movingBlockOpaqueUnculledPipeline = compileMovingBlockPipeline("Opaque moving block without culling", shaders,
+                        false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
             }
             String separateTextureFragment = header + "layout(set=1,binding=0) uniform sampler2D itemTexture;\n" + fragment;
             String screenEffectVertex = header + """
@@ -981,12 +992,21 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         new CreateInfo.AttribBinding(0, 3, 24, GpuFormat.R32_FLOAT),
                         new CreateInfo.AttribBinding(1, 4, 0, GpuFormat.RGBA32_FLOAT),
                         new CreateInfo.AttribBinding(1, 5, 16, GpuFormat.RGBA32_FLOAT)),
-                List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER),
-                        new BindGroupLayout.UniformDescription("TerrainUniform", UniformType.UNIFORM_BUFFER),
-                        new BindGroupLayout.UniformDescription("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER),
-                        new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER)),
-                0, depthStencil, PolygonMode.FILL, cull,
-                List.of(colorTarget), topology);
+                FEATURE_UNIFORMS, 0, depthStencil, PolygonMode.FILL, cull, List.of(colorTarget), topology);
+        return RenderPearlPlatform.compilePipeline(renderDevice, state, colorFormat, depthFormat);
+    }
+
+    private BackendRenderPipeline compileMovingBlockPipeline(String name, List<CreateInfo.Shader> shaders,
+                                                             boolean cull, ColorTargetState colorTarget,
+                                                             int colorFormat, int depthFormat) {
+        var state = new CreateInfo(name, shaders,
+                List.of(new CreateInfo.VertexBuffer(0, VulkanParticleVertices.STRIDE, 0)),
+                List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RGB32_FLOAT),
+                        new CreateInfo.AttribBinding(0, 1, 12, GpuFormat.RG32_FLOAT),
+                        new CreateInfo.AttribBinding(0, 2, 20, GpuFormat.RGBA8_UNORM),
+                        new CreateInfo.AttribBinding(0, 3, 24, GpuFormat.RG16_SINT)),
+                FEATURE_UNIFORMS, 0, new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true),
+                PolygonMode.FILL, cull, List.of(colorTarget), PrimitiveTopology.QUADS);
         return RenderPearlPlatform.compilePipeline(renderDevice, state, colorFormat, depthFormat);
     }
 
@@ -1225,6 +1245,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? signDecorationUnculledPipeline : signDecorationPipeline;
                 case BEACON_CORE -> beaconCorePipeline;
                 case BEACON_GLOW -> beaconGlowPipeline;
+                case MOVING_BLOCK -> model.cullMode == VK_CULL_MODE_NONE ? movingBlockUnculledPipeline : movingBlockPipeline;
+                case MOVING_BLOCK_OPAQUE -> model.cullMode == VK_CULL_MODE_NONE
+                        ? movingBlockOpaqueUnculledPipeline : movingBlockOpaquePipeline;
                 case ARMOR_GLINT -> armorGlintPipeline;
                 default -> null;
             };
@@ -1245,6 +1268,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             || model.material == Material.DRAGON_DISSOLVE_MASK
                             || model.material == Material.SIGN_GLYPH
                             || model.material == Material.SIGN_DECORATION
+                            || model.material == Material.MOVING_BLOCK
+                            || model.material == Material.MOVING_BLOCK_OPAQUE
                             || model.material == Material.BLOCK_ENTITY_CRUMBLING)
                         ? reversedQuadIndices : indices;
                 drawFeature(pass, terrain, featureIndices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++);
@@ -1265,7 +1290,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT,
-                        BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW ->
+                        BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW,
+                        MOVING_BLOCK, MOVING_BLOCK_OPAQUE ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];
@@ -1282,8 +1308,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
                 case FISHING_LINE -> fishingLinePipeline;
-                case MOVING_BLOCK -> movingBlockPipelines[model.cullMode];
-                case MOVING_BLOCK_OPAQUE -> movingBlockOpaquePipelines[model.cullMode];
                 case BLOCK_MODEL -> blockModelPipelines[model.cullMode];
                 case BLOCK_MODEL_FLASH -> blockModelFlashPipelines[model.cullMode];
                 case BLOCK_MODEL_FLASH_OFFSET -> blockModelFlashOffsetPipelines[model.cullMode];
@@ -1394,8 +1418,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
         signDecorationUnculledPipeline.close();
         beaconCorePipeline.close();
         beaconGlowPipeline.close();
-        for (long pipeline : movingBlockPipelines) vkDestroyPipeline(device, pipeline, null);
-        for (long pipeline : movingBlockOpaquePipelines) vkDestroyPipeline(device, pipeline, null);
+        movingBlockPipeline.close();
+        movingBlockUnculledPipeline.close();
+        movingBlockOpaquePipeline.close();
+        movingBlockOpaqueUnculledPipeline.close();
         vkDestroyPipeline(device, blockScreenEffectPipeline, null);
         vkDestroyPipeline(device, waterScreenEffectPipeline, null);
         vkDestroyPipeline(device, fireScreenEffectPipeline, null);
