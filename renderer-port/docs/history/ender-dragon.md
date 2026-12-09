@@ -1,7 +1,7 @@
 # Ender Dragon
 
-The dragon's depth-equal eyes, dissolve body, hurt overlay, dissolve mask and death rays use RenderPearl.
-The healing beam still records native Vulkan draws.
+The dragon's depth-equal eyes, dissolve body, hurt overlay, dissolve mask, death rays and healing beam use
+RenderPearl. The End Crystal model still uses the native Vulkan model pipeline.
 
 ### Original model and eyes parity
 
@@ -152,3 +152,21 @@ both display-list modes and in VBOs without render regions. Sample 56 verifies i
 Production `check.py` matched 95/95 populated frames before the fixture (`run-fm_gqfyl`) and 88/88 after
 rebuilding production classes (`run-xqdyfzwp`). Both runs covered all four configurations with zero differing
 pixels and zero Vulkan validation errors.
+
+### RenderPearl healing beam
+
+At `de88cbaa`, the healing beam uses the RenderPearl textured entity quad pipeline. In 26.3,
+`EnderDragonRenderer.submitCrystalBeams` queues custom geometry with a copied pose and the `end_crystal_beam`
+render type. It emits eight tapered quads with a black near ring, a white far ring, U from 0 to 1 and V scrolling
+at 0.01 per tick. The pipeline uses the lightmap, an alpha cutoff, opaque color output, no culling and reversed
+depth with writes enabled.
+
+Radiant converts the eight segments of the 1.8.9 strip into quads with the original triangle diagonals.
+The submission preserves the legacy pose, positions, U seam reset, V direction and scroll, smooth vertex
+colors, texture sampling, lightmap, fog and alpha reference. The pipeline tests less-or-equal and writes depth
+in Radiant's depth buffer.
+
+Production `check.py` (`run-4v9eydd0`) matched 86/86 populated frames. The `dragon-effects` fixture
+(`run-wo1hgwql`) matched 302/302 populated frames, including 44/44 healing-beam frames. Both runs covered all
+four configurations with zero differing pixels and zero Vulkan validation errors. Paired captures show the
+beam partly occluded by the dragon in samples 64 (`list`), 72 (`list-regions`), 62 (`vbo`) and 64 (`vbo-regions`).
