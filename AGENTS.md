@@ -18,15 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port fishing bobbers and lines through RenderPearl.
-  Trace the 26.3 fishing hook submission. Verify both draws with production `check.py` and the fishing fixture
+- **Next step.** Port the End portal surface through RenderPearl.
+  Trace the 26.3 portal submission and verify the surface with production `check.py` and the End portal fixture
   across all four terrain configurations.
-- **Last verified renderer commit.** At `c730fd98`, RenderPearl drew painting tiles through the shared opaque
-  entity pipeline with per-tile lightmap coordinates. Production `check.py` matched 107/107 populated frames
-  (`run-4lpjw4dm`) and 106/106 after rebuilding production classes (`run-5vkdlezr`). The painting fixture
-  matched 64/64 (`run-x2iqnkx1`), with all 17 tiles visible in every populated fixture frame. All runs covered
+- **Last verified renderer commit.** At `994acf2b`, RenderPearl drew fishing bobbers through the shared opaque
+  entity pipeline and lines through a one-pixel line-list pipeline. Production `check.py` matched 97/97 populated
+  frames (`run-ilym79dp`) and 101/101 after rebuilding production classes (`run-a_l_c1oy`). The fishing fixture
+  matched 71/71 (`run-00kpig8e`), with both bobbers and both lines visible in 70 frames. All runs covered
   all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
-- **Remaining gap.** Fishing bobbers and lines and other main-pass features still record native Vulkan draws.
+- **Remaining gap.** The End portal surface and other main-pass features still record native Vulkan draws.
+  The fishing line fallback without the line-rasterization extension remains unverified.
   One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
   standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
   Sky shader compilation uses Radiant's shaderc path.
