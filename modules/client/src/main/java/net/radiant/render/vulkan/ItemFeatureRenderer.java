@@ -594,7 +594,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline dragonRaysPipeline, dragonBeamPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline;
     private final long fishingLinePipeline;
-    private final long beaconCorePipeline, beaconGlowPipeline;
+    private final BackendRenderPipeline beaconCorePipeline, beaconGlowPipeline;
     private final long[] movingBlockPipelines = new long[3];
     private final long[] movingBlockOpaquePipelines = new long[3];
     private final long blockScreenEffectPipeline, waterScreenEffectPipeline, fireScreenEffectPipeline;
@@ -798,6 +798,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         new CreateInfo.Shader("Dragon beam fragment", "main", beamFragment));
                 dragonBeamPipeline = compileFeaturePipeline("Dragon healing beam", beamShaders, CompareOp.LESS_THAN_OR_EQUAL,
                         true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                beaconCorePipeline = compileFeaturePipeline("Beacon core", shaders, CompareOp.LESS_THAN_OR_EQUAL,
+                        true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                beaconGlowPipeline = compileFeaturePipeline("Beacon glow", shaders, CompareOp.LESS_THAN_OR_EQUAL,
+                        false, false, itemColorTarget, colorFormat, depthFormat);
             }
             String movingBlockVertex = header + VulkanParticleVertices.SHADER.replace("flat out vec4 tint", "out vec4 tint");
             String movingBlockFragment = header + VulkanFogState.FRAGMENT_FOG + VulkanTerrainPipeline.FRAME_UNIFORMS
@@ -879,12 +883,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
             String endPortalFragment = separateTextureFragment.replace("in vec2 uv;", "in vec3 uv;")
                     .replace("atlasMipLod(itemTexture, uv)", "atlasMipLod(itemTexture, uv.xy / uv.z)")
                     .replace("textureLod(itemTexture, uv, lod)", "textureLod(itemTexture, uv.xy / uv.z, lod)");
-            beaconCorePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
-                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
-            beaconGlowPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, false,
-                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
             specialPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true, inputs, vertex, separateTextureFragment);
             specialUnculledPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
@@ -1165,6 +1163,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case DRAGON_BEAM -> "Dragon healing beam";
                     case BLOCK_ENTITY_CRUMBLING -> "Block entity crumbling overlay";
                     case SIGN_GLYPH -> "Sign glyph atlas";
+                    case BEACON_CORE, BEACON_GLOW -> "Beacon beam";
                     case ARMOR_GLINT -> "Armor glint";
                     default -> null;
                 };
@@ -1224,6 +1223,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case SIGN_GLYPH -> model.cullMode == VK_CULL_MODE_NONE ? signGlyphUnculledPipeline : signGlyphPipeline;
                 case SIGN_DECORATION -> model.cullMode == VK_CULL_MODE_NONE
                         ? signDecorationUnculledPipeline : signDecorationPipeline;
+                case BEACON_CORE -> beaconCorePipeline;
+                case BEACON_GLOW -> beaconGlowPipeline;
                 case ARMOR_GLINT -> armorGlintPipeline;
                 default -> null;
             };
@@ -1232,7 +1233,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case GLINT -> glintTexture;
                     case BUILT_IN_MODEL, SHADOW, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                            DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH ->
+                            DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
+                            BEACON_CORE, BEACON_GLOW ->
                             renderPearlTextures.get(model.texture);
                     default -> atlas;
                 };
@@ -1263,7 +1265,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT,
-                        BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION ->
+                        BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
                 case HELD_ITEM -> heldItemPipelines[model.cullMode];
                 case HELD_ITEM_NO_DEPTH_WRITE -> heldItemNoDepthWritePipelines[model.cullMode];
@@ -1280,8 +1282,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
                 case FISHING_LINE -> fishingLinePipeline;
-                case BEACON_CORE -> beaconCorePipeline;
-                case BEACON_GLOW -> beaconGlowPipeline;
                 case MOVING_BLOCK -> movingBlockPipelines[model.cullMode];
                 case MOVING_BLOCK_OPAQUE -> movingBlockOpaquePipelines[model.cullMode];
                 case BLOCK_MODEL -> blockModelPipelines[model.cullMode];
@@ -1392,8 +1392,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         signGlyphUnculledPipeline.close();
         signDecorationPipeline.close();
         signDecorationUnculledPipeline.close();
-        vkDestroyPipeline(device, beaconCorePipeline, null);
-        vkDestroyPipeline(device, beaconGlowPipeline, null);
+        beaconCorePipeline.close();
+        beaconGlowPipeline.close();
         for (long pipeline : movingBlockPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : movingBlockOpaquePipelines) vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipeline(device, blockScreenEffectPipeline, null);
