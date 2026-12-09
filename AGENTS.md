@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port chest block entities through RenderPearl.
-  Trace the 26.3 chest model and breaking-overlay submission. Verify single and double chests, lid motion
-  and breaking overlays with production `check.py` and a chest fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `07b42394`, RenderPearl submitted the End Crystal model.
-  Production `check.py` matched 98/98 populated frames (`run-7xe5pas7`) and 90/90 after the fixture rebuild
-  (`run-ljr8p7oi`). The `ender-crystal` fixture matched 305/305 populated frames (`run-572x9fjb`), including
-  45 crystal-phase frames. All runs covered all four configurations with zero Vulkan validation errors.
-- **Remaining gap.** Chest models and other main-pass features still record native Vulkan draws.
+- **Next step.** Port skull block entities through RenderPearl.
+  Trace the 26.3 skull model and crumbling submission. Verify skull variants and breaking overlays
+  with production `check.py` and a skull fixture across all four terrain configurations.
+- **Last verified renderer commit.** At `a085e440`, RenderPearl submitted chest models and their crumbling overlays.
+  Production `check.py` matched 108/108 populated frames (`run-wkh1ejx7`) and 102/102 after the fixture rebuild
+  (`run-j5qzmhpc`). The chest fixture matched 225/225 populated frames (`run-c5_ybp7p`), including 136 during
+  breaking. All runs covered all four configurations with zero differing pixels and zero Vulkan validation errors.
+- **Remaining gap.** Skull models and other main-pass features still record native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
