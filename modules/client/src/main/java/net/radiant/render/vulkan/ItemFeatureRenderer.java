@@ -604,7 +604,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline beaconCorePipeline, beaconGlowPipeline;
     private final BackendRenderPipeline movingBlockPipeline, movingBlockUnculledPipeline;
     private final BackendRenderPipeline movingBlockOpaquePipeline, movingBlockOpaqueUnculledPipeline;
-    private final long blockScreenEffectPipeline, waterScreenEffectPipeline, fireScreenEffectPipeline;
+    private final BackendRenderPipeline blockScreenEffectPipeline, waterScreenEffectPipeline, fireScreenEffectPipeline;
     private final BackendRenderPipeline endPortalBasePipeline, endPortalBaseUnculledPipeline;
     private final BackendRenderPipeline endPortalAdditivePipeline, endPortalAdditiveUnculledPipeline;
     private final long specialCullFrontPipeline;
@@ -900,7 +900,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
             }
             String separateTextureFragment = header + "layout(set=1,binding=0) uniform sampler2D itemTexture;\n" + fragment;
-            String screenEffectVertex = header + """
+            String screenEffectVertex = solidHeader + """
                     layout(location=0) in vec3 position;
                     layout(location=2) in vec2 texCoord;
                     layout(location=4) in vec4 modelTint;
@@ -916,35 +916,32 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         gl_Position = clip;
                     }
                     """;
-            String screenEffectFragment = """
+            String screenEffectFragment = solidHeader + VulkanTerrainPipeline.FRAME_UNIFORMS
+                    + VulkanTerrainPipeline.ATLAS_MIP_LOD + """
                     layout(binding=0) uniform sampler2D screenTexture;
                     layout(location=0) in vec2 uv;
                     layout(location=1) flat in vec4 tint;
                     layout(location=0) out vec4 color;
                     void main() {
-                        color = textureLod(screenTexture, uv, 0.0) * tint;
+                        float lod = draw.mipmapped != 0 ? atlasMipLod(screenTexture, uv) : 0.0;
+                        color = textureLod(screenTexture, uv, lod) * tint;
                     }
                     """;
-            var screenEffectAttrs = VkVertexInputAttributeDescription.calloc(3, stack);
-            screenEffectAttrs.get(0).set(attrs.get(0));
-            screenEffectAttrs.get(1).set(attrs.get(2));
-            screenEffectAttrs.get(2).set(attrs.get(4));
-            var screenEffectInputs = VkPipelineVertexInputStateCreateInfo.calloc(stack).sType$Default()
-                    .pVertexBindingDescriptions(stream).pVertexAttributeDescriptions(screenEffectAttrs);
-            String atlasScreenEffect = header + VulkanTerrainPipeline.FRAME_UNIFORMS + VulkanTerrainPipeline.ATLAS_MIP_LOD
-                    + screenEffectFragment.replace("uv, 0.0", "uv, draw.mipmapped != 0 ? atlasMipLod(screenTexture, uv) : 0.0");
-            blockScreenEffectPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
-                    screenEffectInputs, screenEffectVertex, atlasScreenEffect);
-            waterScreenEffectPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true,
-                    screenEffectInputs, screenEffectVertex,
-                    "#version 450\n" + screenEffectFragment.replace("layout(binding=0)", "layout(set=1,binding=0)"));
-            var screenRasterization = VkPipelineRasterizationStateCreateInfo.calloc(stack).sType$Default()
-                    .cullMode(VK_CULL_MODE_BACK_BIT).frontFace(VK_FRONT_FACE_CLOCKWISE).lineWidth(1);
-            fireScreenEffectPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, false, VulkanGraphics.RGBA,
-                    screenRasterization, VK_COMPARE_OP_ALWAYS, screenEffectInputs, screenEffectVertex, atlasScreenEffect);
+            try (var effectVertex = VulkanGraphics.spirvModule(screenEffectVertex,
+                         ShaderType.VERTEX, shaderc_glsl_vertex_shader, "screen_effect.vert");
+                 var effectFragment = VulkanGraphics.spirvModule(screenEffectFragment,
+                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "screen_effect.frag")) {
+                var shaders = List.of(new CreateInfo.Shader("Screen effect vertex", "main", effectVertex),
+                        new CreateInfo.Shader("Screen effect fragment", "main", effectFragment));
+                var blended = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA,
+                        BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO));
+                blockScreenEffectPipeline = compileFeaturePipeline("Opaque block screen effect", shaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, true, true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                waterScreenEffectPipeline = compileFeaturePipeline("Underwater screen effect", shaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, true, true, blended, colorFormat, depthFormat);
+                fireScreenEffectPipeline = compileFeaturePipeline("Fire screen effect", shaders,
+                        CompareOp.ALWAYS, false, true, blended, colorFormat, depthFormat);
+            }
             specialPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.TRANSLUCENT, true, inputs, vertex, separateTextureFragment);
             specialUnculledPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
@@ -1193,6 +1190,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case SIGN_GLYPH -> "Sign glyph atlas";
                     case MAP_OPAQUE -> "Map background or decoration atlas";
                     case MAP_PIXELS -> "Map pixels";
+                    case WATER_SCREEN_EFFECT -> "Underwater overlay";
                     case BEACON_CORE, BEACON_GLOW -> "Beacon beam";
                     case END_PORTAL_BASE -> "End portal sky";
                     case END_PORTAL_ADDITIVE -> "End portal layers";
@@ -1278,6 +1276,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MAP_OPAQUE -> model.cullMode == VK_CULL_MODE_NONE
                         ? opaqueUnculledLivingModelPipeline : opaqueLivingModelPipeline;
                 case MAP_PIXELS -> model.cullMode == VK_CULL_MODE_NONE ? mapPixelsUnculledPipeline : mapPixelsPipeline;
+                case BLOCK_SCREEN_EFFECT -> blockScreenEffectPipeline;
+                case WATER_SCREEN_EFFECT -> waterScreenEffectPipeline;
+                case FIRE_SCREEN_EFFECT -> fireScreenEffectPipeline;
                 default -> null;
             };
             if (featurePipeline != null) {
@@ -1287,7 +1288,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                             DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
                             BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE, OPAQUE_CUSTOM_GEOMETRY,
-                            MAP_OPAQUE, MAP_PIXELS ->
+                            MAP_OPAQUE, MAP_PIXELS, WATER_SCREEN_EFFECT ->
                             renderPearlTextures.get(model.texture);
                     default -> atlas;
                 };
@@ -1333,11 +1334,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE,
                         MOVING_BLOCK, MOVING_BLOCK_OPAQUE, BLOCK_MODEL, BLOCK_MODEL_FLASH, BLOCK_MODEL_FLASH_OFFSET,
-                        MAP_OPAQUE, MAP_PIXELS, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT ->
+                        MAP_OPAQUE, MAP_PIXELS, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT,
+                        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
-                case BLOCK_SCREEN_EFFECT -> blockScreenEffectPipeline;
-                case WATER_SCREEN_EFFECT -> waterScreenEffectPipeline;
-                case FIRE_SCREEN_EFFECT -> fireScreenEffectPipeline;
                 case SPECIAL -> specialPipeline;
                 case SPECIAL_UNCULLED -> specialUnculledPipeline;
                 case SPECIAL_CULL_FRONT -> specialCullFrontPipeline;
@@ -1447,9 +1446,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
         movingBlockUnculledPipeline.close();
         movingBlockOpaquePipeline.close();
         movingBlockOpaqueUnculledPipeline.close();
-        vkDestroyPipeline(device, blockScreenEffectPipeline, null);
-        vkDestroyPipeline(device, waterScreenEffectPipeline, null);
-        vkDestroyPipeline(device, fireScreenEffectPipeline, null);
+        blockScreenEffectPipeline.close();
+        waterScreenEffectPipeline.close();
+        fireScreenEffectPipeline.close();
         vkDestroyPipeline(device, specialCullFrontPipeline, null);
         mapPixelsPipeline.close();
         mapPixelsUnculledPipeline.close();
