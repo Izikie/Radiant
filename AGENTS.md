@@ -18,14 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port layer 3 footprint quads through RenderPearl. Trace 26.3's translucent particle submissions and
-  verify footprint lighting, fade and expiry across all four configurations.
-- **Last verified renderer commit.** At `7c8dca54`, RenderPearl drew first-person screen effects after the hand.
-  The production rebuild and `check.py` matched 46/46 populated frames twice (`run-l4cn7ie0`, `run-owh8j1ha`).
-  The screen-effect fixture matched 56/56 (`run-ymhbohq3`), with the block overlay visible in 16 samples,
-  water in 17 and both fire quads in 19. All four configurations matched with zero differing RGB pixels and
-  zero Vulkan validation errors.
-- **Remaining gap.** Footprints and other main-pass features still record native Vulkan draws. In the initial
+- **Next step.** Port layer 3 explosion billboards through RenderPearl. Verify the animated texture, lightmap,
+  alpha test and expiry across all four configurations.
+- **Last verified renderer commit.** At `0e4c9c42`, RenderPearl drew layer 3 footprints. The production rebuild
+  and `check.py` matched 44/44 populated frames (`run-nplnbs2b`). The footprint fixture matched 68/68
+  (`run-5ivjfl49`) and showed all three light levels, fade and expiry. Both runs covered all four configurations
+  with zero differing RGB pixels and zero Vulkan validation errors.
+- **Remaining gap.** Layer 3 explosion billboards and other main-pass features still record native Vulkan draws. In the initial
   production run (`run-dsqtsru4`, display lists, sample 10), 774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The fishing line fallback without the line-rasterization extension remains unverified.
