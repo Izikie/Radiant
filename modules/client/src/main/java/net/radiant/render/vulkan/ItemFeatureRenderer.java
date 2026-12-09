@@ -46,7 +46,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
     private static final int UNIFORM_BYTES = Math.ceilDiv(CONSTANTS, 16) * 16;
 
-    private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_DAMAGE, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
+    private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
@@ -157,9 +157,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submitModel(batch, quads, material);
         }
 
-        void submitCrumblingModel(Batch batch, int[] quads, boolean useRenderPearl) {
+        void submitCrumblingModel(Batch batch, int[] quads) {
             transformTextureUv(quads);
-            submitModel(batch, quads, useRenderPearl ? Material.BLOCK_ENTITY_CRUMBLING : Material.BLOCK_ENTITY_DAMAGE);
+            submitModel(batch, quads, Material.BLOCK_ENTITY_CRUMBLING);
         }
 
         void submitDragonDissolveMask(Batch batch, int[] quads) {
@@ -559,7 +559,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     || material == Material.LIVING_ADDITIVE_EQUAL
                     || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
                     || material == Material.DRAGON_DISSOLVE_MASK
-                    || material == Material.BLOCK_ENTITY_DAMAGE || material == Material.BLOCK_ENTITY_CRUMBLING
+                    || material == Material.BLOCK_ENTITY_CRUMBLING
                     || material == Material.SIGN_GLYPH
                     || material == Material.SIGN_DECORATION || material == Material.END_PORTAL_BASE
                     || material == Material.END_PORTAL_ADDITIVE || material == Material.BLOCK_MODEL
@@ -612,7 +612,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final long[] signGlyphPipelines = new long[3];
     private final long[] signDecorationPipelines = new long[3];
     private final long[] opaqueModelPipelines = new long[3];
-    private final long[] blockEntityDamagePipelines = new long[3];
     private final VulkanTextureBindings textures;
     private final Map<VulkanTextureBindings.Image, VulkanTextureBindings> modelTextures = new IdentityHashMap<>();
     private final Map<VulkanTextureBindings.Image, VulkanTexture> renderPearlTextures = new IdentityHashMap<>();
@@ -902,7 +901,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
             fishingLinePipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_LINE_LIST, VulkanGraphics.Blend.OPAQUE, true, VulkanGraphics.RGBA,
                     lineRasterization, inputs, vertex, untexturedFragment);
-            String damageFragment = header + crumblingFragment.replace("layout(set=0,binding=0)", "layout(set=1,binding=0)");
             String offsetFlashFragment = emulateDamageBias ? untexturedFragment.replace(
                     "color.rgb = applyFog(color.rgb, eyeZ);",
                     "color.rgb = applyFog(color.rgb, eyeZ); gl_FragDepth = clamp(gl_FragCoord.z - 12.0 / 16777215.0, 0.0, 1.0);")
@@ -947,9 +945,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 opaqueModelPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                         VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
                         cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
-                blockEntityDamagePipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.BLOCK_DAMAGE, true,
-                        cullMode, VulkanGraphics.RGBA, -1, emulateDamageBias ? 0 : -10, inputs, vertex, damageFragment);
             }
             footprintPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
                     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true, inputs, vertex, separateTextureFragment);
@@ -1273,7 +1268,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
                 case FISHING_LINE -> fishingLinePipeline;
-                case BLOCK_ENTITY_DAMAGE -> blockEntityDamagePipelines[model.cullMode];
                 case SIGN_GLYPH -> signGlyphPipelines[model.cullMode];
                 case SIGN_DECORATION -> signDecorationPipelines[model.cullMode];
                 case BEACON_CORE -> beaconCorePipeline;
@@ -1384,7 +1378,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
         blockEntityCrumblingPipeline.close();
         blockEntityCrumblingUnculledPipeline.close();
         vkDestroyPipeline(device, fishingLinePipeline, null);
-        for (long pipeline : blockEntityDamagePipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : signGlyphPipelines) vkDestroyPipeline(device, pipeline, null);
         for (long pipeline : signDecorationPipelines) vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipeline(device, beaconCorePipeline, null);

@@ -72,7 +72,7 @@ public class TileEntitySignRenderer extends TileEntitySpecialRenderer<TileEntity
         GlStateManager.enableRescaleNormal();
         GlStateManager.pushMatrix();
         GlStateManager.scale(f, -f, -f);
-        VulkanTerrainPreview.withBlockEntityModel(destroyStage >= 0, this.model::renderSign);
+        VulkanTerrainPreview.withRenderPearlBlockEntityModel(destroyStage >= 0, this.model::renderSign);
         GlStateManager.popMatrix();
 
         if (isRenderText(te)) {
