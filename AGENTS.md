@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the Ender Dragon's death rays through RenderPearl.
-  Trace the 26.3 custom geometry submission, blend and depth state. Verify with production `check.py` and the
-  `dragon-effects` fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `34f1160d`, RenderPearl submitted the dragon's dissolve mask.
-  Production `check.py` matched 94/94 populated frames after rebuilding production classes (`run-ngnfxatr`).
-  The `dragon-overlays` fixture matched 286/286 populated frames (`run-u7lhpxda`), including 48 dissolve samples.
+- **Next step.** Port the Ender Dragon's healing beam through RenderPearl.
+  Trace the 26.3 crystal beam submission, texture coordinates and draw state. Verify with production `check.py`
+  and the `dragon-effects` fixture across all four terrain configurations.
+- **Last verified renderer commit.** At `f73227a9`, RenderPearl submitted the dragon's death rays.
+  Production `check.py` matched 88/88 populated frames after rebuilding production classes (`run-xqdyfzwp`).
+  The `dragon-effects` fixture matched 282/282 populated frames (`run-riqmb15u`), including 39 death-ray samples.
   Both runs covered all four configurations with zero Vulkan validation errors.
-- **Remaining gap.** The dragon death rays, healing beam and other main-pass features still record
+- **Remaining gap.** The dragon healing beam and other main-pass features still record
   native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
