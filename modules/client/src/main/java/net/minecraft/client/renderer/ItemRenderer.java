@@ -117,7 +117,7 @@ public class ItemRenderer {
         GlStateManager.rotate(64.0F, 1.0F, 0.0F, 0.0F);
         GlStateManager.rotate(-62.0F, 0.0F, 0.0F, 1.0F);
         GlStateManager.translate(0.25F, -0.85F, 0.75F);
-        VulkanTerrainPreview.withLivingLayer(() -> renderPlayerIn.renderRightArm(this.mc.player));
+        VulkanTerrainPreview.withLivingModelLayer(() -> renderPlayerIn.renderRightArm(this.mc.player));
         GlStateManager.popMatrix();
     }
 
@@ -127,7 +127,7 @@ public class ItemRenderer {
         GlStateManager.rotate(45.0F, 1.0F, 0.0F, 0.0F);
         GlStateManager.rotate(41.0F, 0.0F, 0.0F, 1.0F);
         GlStateManager.translate(-0.3F, -1.1F, 0.45F);
-        VulkanTerrainPreview.withLivingLayer(() -> renderPlayerIn.renderLeftArm(this.mc.player));
+        VulkanTerrainPreview.withLivingModelLayer(() -> renderPlayerIn.renderLeftArm(this.mc.player));
         GlStateManager.popMatrix();
     }
 
@@ -208,7 +208,7 @@ public class ItemRenderer {
         Render<AbstractClientPlayer> render = this.renderManager.getEntityRenderObject(this.mc.player);
         GlStateManager.disableCull();
         RenderPlayer renderplayer = (RenderPlayer) render;
-        VulkanTerrainPreview.withLivingLayer(() -> renderplayer.renderRightArm(this.mc.player));
+        VulkanTerrainPreview.withLivingModelLayer(() -> renderplayer.renderRightArm(this.mc.player));
         GlStateManager.enableCull();
     }
 
