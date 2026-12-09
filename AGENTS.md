@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port textured quad particles from `VulkanParticlePipeline` through RenderPearl. Verify particle-sheet
-  and block-atlas textures, per-vertex lightmap coordinates, and both depth-write modes across all four configurations.
-- **Last verified renderer commit.** At `1fd4a73c`, RenderPearl drew layer 3 explosion billboards. The production
-  `check.py` matched 102/102 populated frames (`run-xuv_4o18`). The daylight and controlled lightmap fixtures matched
-  200/200 (`run-0axtk5fj`, `run-poromg89`), including 71 with visible explosions. They exercised animation, lightmap
-  tint, alpha cutouts, blending and expiry. All three runs covered all four configurations with zero differing RGB
-  pixels and zero Vulkan validation errors.
-- **Remaining gap.** Textured quad particles and other main-pass features still record native Vulkan draws. In the initial
+- **Next step.** Port rain and snow from `VulkanWeatherPipeline` through RenderPearl. Verify both precipitation
+  textures, animation, lightmap tint, blending and terrain occlusion across all four configurations.
+- **Last verified renderer commit.** At `35b340b0`, RenderPearl drew textured quad particles. The production
+  `check.py` matched 104/104 and 106/106 populated frames (`run-yvhzto55`, `run-kkp235rd`). The gradient fixture
+  matched 301/301 (`run-gb9j37t8`), including 76 measured frames with visible particles. It exercised both textures,
+  per-vertex lightmap interpolation, both depth-write settings and expiry. All runs covered all four configurations
+  with zero differing RGB pixels and zero Vulkan validation errors.
+- **Remaining gap.** Precipitation and other main-pass features still record native Vulkan draws. In the initial
   production run (`run-dsqtsru4`, display lists, sample 10), 774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The fishing line fallback without the line-rasterization extension remains unverified.
