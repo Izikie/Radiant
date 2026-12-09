@@ -18,15 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the End Crystal model through RenderPearl.
-  Trace the 26.3 model submission and draw state. Verify with production `check.py`
-  and the `ender-crystal` fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `de88cbaa`, RenderPearl submitted the dragon's healing beam.
-  Production `check.py` matched 86/86 populated frames (`run-4v9eydd0`).
-  The `dragon-effects` fixture matched 302/302 populated frames (`run-wo1hgwql`), including 44 healing-beam frames.
-  Both runs covered all four configurations with zero Vulkan validation errors.
-- **Remaining gap.** The End Crystal model and other main-pass features still record
-  native Vulkan draws.
+- **Next step.** Port chest block entities through RenderPearl.
+  Trace the 26.3 chest model and breaking-overlay submission. Verify single and double chests, lid motion
+  and breaking overlays with production `check.py` and a chest fixture across all four terrain configurations.
+- **Last verified renderer commit.** At `07b42394`, RenderPearl submitted the End Crystal model.
+  Production `check.py` matched 98/98 populated frames (`run-7xe5pas7`) and 90/90 after the fixture rebuild
+  (`run-ljr8p7oi`). The `ender-crystal` fixture matched 305/305 populated frames (`run-572x9fjb`), including
+  45 crystal-phase frames. All runs covered all four configurations with zero Vulkan validation errors.
+- **Remaining gap.** Chest models and other main-pass features still record native Vulkan draws.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
