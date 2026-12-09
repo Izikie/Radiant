@@ -38,3 +38,20 @@ and zero Vulkan validation errors.
 
 Reproduce the fixture with
 `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/paintings.init.gradle --warmup 2 --seconds 4`.
+
+## RenderPearl custom geometry submission
+
+At `c730fd98`, painting tiles submit ordered custom geometry through the shared opaque
+RenderPearl entity pipeline. The painting sheet is bound as a RenderPearl texture, and each
+tile carries the lightmap coordinates sampled by `RenderPainting`. The submissions retain
+the 1.8.9 poses, six faces per tile, UVs and normals described above. Depth testing and
+writes use the original unshifted pose for parity where the 26.3 render type applies
+a forward view offset.
+
+Production `check.py` passed 107/107 populated frames in `run-4lpjw4dm` and 106/106
+after rebuilding production classes in `run-5vkdlezr`, both across all four terrain configurations.
+The painting fixture passed 64/64 in `run-x2iqnkx1`, with 16/16 in each terrain configuration.
+All 17 tiles were visible in every populated fixture frame. The block light coordinates
+were 0, 32, 96, 160 and 224, and each tile changed 676–1,148 OpenGL RGB pixels. All 36 saved
+PNG pairs also matched in a separate RGB comparison. All three runs reported zero differing RGB
+pixels and zero Vulkan validation errors.
