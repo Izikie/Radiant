@@ -44,6 +44,7 @@
 - <a id="fishing"></a>[Fishing bobber and line](history/fishing.md) · `5290fee8`, `994acf2b` (71 exact RenderPearl fixture frames across all four configurations, with both bobbers and lines visible in 70 frames)
 - <a id="end-portal"></a>[End portal surface](history/end-portal.md) · `8df96a55`, `ee793d0a`, `a559d721`, `f6621fdd` (343 exact RenderPearl fixture frames across all four configurations, with all four tiles submitted in 329 frames)
 - <a id="maps"></a>[Held and framed maps](history/maps.md) · `7f0663fc` (240 exact held-map and 208 exact framed-map fixture frames with RenderPearl across all four configurations)
+- <a id="item-frames"></a>[Item frames and their contents](history/item-frames.md) · `3758ba95`, `ebc1818e`, `e0e18725`, `7f0663fc` (219 exact full-fixture frames across all four configurations, with the earlier sword pixel difference unreproduced)
 - <a id="spawners"></a>[Mob spawner previews](history/spawners.md)
 - <a id="vehicle-skull"></a>[Boat hull, minecart body and display blocks, and wither skull models](history/vehicle-skull.md) · `792b5c89`, `4fcbca08`, `62900a09`
 - <a id="first-person"></a>[First-person hands, items and screen effects](history/first-person.md) · `aac3301f`, `a7312800`, `758c9f8a`, `fa5a8fab`, `3080ceea`, `1c0eb3b2` (233 exact glint frames and 144 exact overlay frames across all four configurations)
