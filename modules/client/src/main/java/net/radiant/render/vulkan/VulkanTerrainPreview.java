@@ -484,6 +484,14 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void submitOpaqueEntityGeometry(WorldRenderer mesh) {
+        submitOpaqueEntityGeometry(mesh, false);
+    }
+
+    public static void submitPaintingSegment(WorldRenderer mesh) {
+        submitOpaqueEntityGeometry(mesh, true);
+    }
+
+    private static void submitOpaqueEntityGeometry(WorldRenderer mesh, boolean painting) {
         VulkanTerrainPreview preview = active;
         if (preview == null || preview.itemBatch == null || mesh.getVertexCount() == 0) return;
         preview.ensureAtlas(Minecraft.get());
@@ -491,7 +499,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_TEX_NORMAL);
         }
-        preview.terrain.items.submitOpaqueEntityGeometry(preview.itemBatch, vertices);
+        preview.terrain.items.submitOpaqueEntityGeometry(preview.itemBatch, vertices, painting);
     }
 
     public static void submitFishingLine(WorldRenderer mesh) {

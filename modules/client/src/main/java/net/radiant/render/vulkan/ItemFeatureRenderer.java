@@ -52,7 +52,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER));
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
-        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK }
+        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -316,7 +316,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submit(batch, expandPositionTex(vertices), material, boundTexture(), false, true);
         }
 
-        void submitOpaqueEntityGeometry(Batch batch, int[] vertices) {
+        void submitOpaqueEntityGeometry(Batch batch, int[] vertices, boolean painting) {
             // POSITION_TEX_NORMAL has no color field. Insert opaque white before UV and normal.
             int[] quads = new int[vertices.length / 6 * WORDS_PER_VERTEX];
             for (int src = 0, dst = 0; src < vertices.length; src += 6, dst += WORDS_PER_VERTEX) {
@@ -324,7 +324,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 quads[dst + 3] = -1;
                 System.arraycopy(vertices, src + 3, quads, dst + 4, 3);
             }
-            submit(batch, quads, Material.OPAQUE_MODEL, boundTexture(), false);
+            submit(batch, quads, painting ? Material.OPAQUE_CUSTOM_GEOMETRY : Material.OPAQUE_MODEL, boundTexture(), false);
         }
 
         void submitFishingLine(Batch batch, int[] vertices) {
@@ -560,6 +560,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             pose.capture();
             int cullMode = VK_CULL_MODE_NONE;
             if ((material == Material.BUILT_IN_MODEL || material == Material.OPAQUE_MODEL || material == Material.OPAQUE_LIVING_MODEL
+                    || material == Material.OPAQUE_CUSTOM_GEOMETRY
                     || material == Material.TRANSLUCENT_LIVING_MODEL
                     || material == Material.LIVING_ADDITIVE_EQUAL
                     || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
@@ -1186,6 +1187,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case BUILT_IN_MODEL -> "Built-in item model";
                     case SHADOW -> "Entity shadow";
                     case OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL -> "Living model";
+                    case OPAQUE_CUSTOM_GEOMETRY -> "Painting sheet";
                     case LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE -> "Additive living layer";
                     case LIVING_ADDITIVE_EQUAL -> "Depth-equal eyes";
                     case LIVING_OPAQUE_EQUAL -> "Depth-equal dissolve body";
@@ -1234,7 +1236,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case BUILT_IN_MODEL -> model.cullMode == VK_CULL_MODE_NONE ? solidUnculledModelPipeline : solidItemPipeline;
                 case SHADOW -> shadowPipeline;
                 case FIRE -> firePipeline;
-                case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK -> model.cullMode == VK_CULL_MODE_NONE
+                case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY -> model.cullMode == VK_CULL_MODE_NONE
                         ? opaqueUnculledLivingModelPipeline : opaqueLivingModelPipeline;
                 case TRANSLUCENT_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_NONE
                         ? translucentUnculledLivingModelPipeline : translucentLivingModelPipeline;
@@ -1272,7 +1274,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case BUILT_IN_MODEL, SHADOW, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                             DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
-                            BEACON_CORE, BEACON_GLOW ->
+                            BEACON_CORE, BEACON_GLOW, OPAQUE_CUSTOM_GEOMETRY ->
                             renderPearlTextures.get(model.texture);
                     default -> atlas;
                 };
@@ -1281,6 +1283,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             || model.material == Material.LIVING_OPAQUE_EQUAL
                             || model.material == Material.LIVING_COLOR_EQUAL
                             || model.material == Material.DRAGON_DISSOLVE_MASK
+                            || model.material == Material.OPAQUE_CUSTOM_GEOMETRY
                             || model.material == Material.SIGN_GLYPH
                             || model.material == Material.SIGN_DECORATION
                             || model.material == Material.MOVING_BLOCK
@@ -1307,7 +1310,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             long modelPipeline = switch (model.material) {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT,
+                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW,
                         MOVING_BLOCK, MOVING_BLOCK_OPAQUE, BLOCK_MODEL, BLOCK_MODEL_FLASH, BLOCK_MODEL_FLASH_OFFSET ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
