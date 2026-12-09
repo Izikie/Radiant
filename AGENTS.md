@@ -18,14 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port moving piston blocks through RenderPearl.
-  Trace the 26.3 moving piston submission. Verify extending and retracting piston parts and pushed stained glass
-  with production `check.py` and the piston fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `cd11a35e`, RenderPearl submitted the beacon core and glow.
-  Production `check.py` matched 106/106 populated frames (`run-yd88opqu`) and 110/110 after rebuilding production
-  classes (`run-_za7413n`). The three-segment beacon fixture matched 72/72 populated frames (`run-09ytgzcu`).
-  All runs covered all four configurations with zero differing pixels and zero Vulkan validation errors.
-- **Remaining gap.** Moving piston blocks and other main-pass features still record native Vulkan draws.
+- **Next step.** Port primed TNT geometry and fuse flash through RenderPearl.
+  Trace the 26.3 primed TNT submission. Verify the base model and fuse flash with production `check.py` and the
+  primed TNT fixture across all four terrain configurations.
+- **Last verified renderer commit.** At `e9f7d221`, RenderPearl submitted the shared moving-block feature.
+  Production `check.py` matched 111/111 populated frames (`run-n9_1gw4v`) and 105/105 after rebuilding production
+  classes (`run-1oo1cw7k`). The piston fixture matched 100/100 (`run-igp0tvrq`) and the falling-block fixture
+  matched 71/71 (`run-mzlkh7bc`). All runs covered all four configurations with zero differing RGB pixels and
+  zero Vulkan validation errors.
+- **Remaining gap.** Primed TNT and other main-pass features still record native Vulkan draws.
   One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
   standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
   Sky shader compilation uses Radiant's shaderc path.
