@@ -18,14 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port standing and wall banners through RenderPearl.
-  Trace the 26.3 banner model and pattern submission. Verify both placements with production `check.py`
-  and the banner fixture across all four terrain configurations.
-- **Last verified renderer commit.** At `0d52e151`, RenderPearl submitted the enchanting table book.
-  Production `check.py` matched 105/105 populated frames (`run-4er05egl`) and 102/102 after the fixture rebuild
-  (`run-454kno7q`). The book fixture matched 253/253 populated frames (`run-jwmtc7sg`) across all five animation phases.
+- **Next step.** Port standing and wall sign models through RenderPearl.
+  Trace the 26.3 sign model and crumbling submission. Verify both placements with production `check.py`
+  and the sign-model fixture across all four terrain configurations.
+- **Last verified renderer commit.** At `56064721`, RenderPearl submitted standing and wall banners.
+  Production `check.py` matched 113/113 populated frames (`run-l_whaz54`) and 96/96 after rebuilding production
+  classes (`run-nynanbl1`). The banner fixture matched 213/213 populated frames (`run-527y31hj`).
   All runs covered all four configurations with zero differing pixels and zero Vulkan validation errors.
-- **Remaining gap.** Banners and other main-pass features still record native Vulkan draws.
+- **Remaining gap.** Signs and other main-pass features still record native Vulkan draws.
+  One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
+  standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture passed 192/192 populated frames at `e0e18725`
   across all four terrain configurations. Its production check and parity write-up are
