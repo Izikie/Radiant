@@ -12,6 +12,16 @@ After the fixture, the production rebuild and ordinary route in `run-b5lo5_p_` m
 
 To repeat the fixture in this checkout, run `python renderer-port/tools/terrain_parity.py run --warmup 2 --seconds 4 --init-script renderer-port/local/parity/fixtures/world-border.init.gradle`. Rebuild production classes with `python renderer-port/tools/check.py` afterward.
 
+### RenderPearl submission
+
+At `ec791378`, the world border uses a RenderPearl position-and-UV quad pipeline, a sampled forcefield texture, a draw uniform and shared sequential quad indices in the main world render pass. Radiant captures camera-relative vertices and scrolling UVs from OpenGL. The uniform carries the status tint, distance fade, transform, fog and alpha cutoff. The pipeline uses source-alpha additive RGB blending and read-only depth testing, with the measured D24 offset when comparing AMD OpenGL against a D32 Vulkan target.
+
+The 26.3 classic path submits weather and the border after translucent terrain. Radiant submits the border between weather and translucent terrain so stained glass composites over the forcefield, as measured by the ordering control above.
+
+The fixture in `run-nohgrb71` matched all 420 comparisons, including 308 populated frames, across display lists and VBOs with render regions off and on. All 200 frames sampled in the near, far and corner capture phases matched. The 8.5- and 28.5-block views exercised fade factors of 0.760 and 0.365, and consecutive stationary views showed the forcefield scrolling in each configuration. The 7.5-block glass corner showed two border faces behind stained glass and depth occlusion where the border met the stone floor. The out-of-range view at 159.5 blocks had zero fade. The run reported zero differing RGB pixels and zero Vulkan validation errors.
+
+The production `check.py` passed 95/95 populated frames before the fixture (`run-qdy8tqq6`) and 107/107 after rebuilding production classes (`run-nrjyabyx`). Both runs covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+
 ### Next-session checks
 
 Start the block selection outline at the two calls to `RenderGlobal.drawSelectionBox` in `EntityRenderer.renderWorldPass` and compare 26.3's `LevelRenderer.submitBlockOutline`. Capture a selected block with partial bounds and an occluded edge, then move the crosshair off the block. Verify the two-pixel line coverage, depth test and blending in all four terrain configurations.

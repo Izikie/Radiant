@@ -17,7 +17,7 @@
 - <a id="fast-overworld-clouds"></a>[Fast overworld clouds](history/fast-overworld-clouds.md) · `70bed0d6`
 - <a id="fancy-overworld-clouds"></a>[Fancy overworld clouds](history/fancy-overworld-clouds.md) · `b9825147`
 - <a id="rain-and-snow"></a>[Rain and snow](history/rain-and-snow.md) · `975895a7`, `537bcc59` (180 exact RenderPearl fixture frames across all four configurations, including 119 wet frames with both textures)
-- <a id="world-border"></a>[World border](history/world-border.md) · `7ad19f64`
+- <a id="world-border"></a>[World border](history/world-border.md) · `7ad19f64`, `ec791378` (420 exact RenderPearl fixture frames across all four configurations)
 - <a id="block-selection-outline"></a>[Block selection outline](history/block-selection-outline.md) · `6bd11fbe`
 - <a id="block-damage"></a>[Block damage overlay](history/block-damage.md) · `b6440d4b`
 - <a id="quad-particles"></a>[Textured quad particles](history/quad-particles.md) · `ce99e35e`, `35b340b0` (301 exact RenderPearl fixture frames across all four configurations, including 76 measured frames with visible particles)
