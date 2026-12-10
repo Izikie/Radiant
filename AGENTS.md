@@ -18,15 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the boat hull draw in `RenderBoat` through RenderPearl. Verify its appearance and
-  damage rocking across all four configurations.
-- **Last verified renderer commit.** At `db15bd4e`, RenderPearl drew framed plain and patterned banners.
-  The final production `check.py` matched 42/42 populated frames (`run-a53tg38v`). The banner fixture matched
-  131/131 populated frames (`run-72y0lzql`), with all three banners visible and their frame bodies drawn first
-  in every frame. Both runs covered all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors.
+- **Next step.** Port the minecart body draw in `RenderMinecart` through RenderPearl. Verify its appearance
+  and damage rocking across all four configurations.
+- **Last verified renderer commit.** At `803ddcac`, RenderPearl drew all five boat hull parts. The final
+  production `check.py` matched 109/109 populated frames (`run-wvoxng68`). The boat fixture matched 227/227
+  populated frames (`run-i36oiy__`), with the hull visible at rest in 165 frames and rocking in 59. Both runs
+  covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** Some model draws in `ItemFeatureRenderer` still record native Vulkan commands,
-  including the boat hull. In the initial production run (`run-dsqtsru4`, display lists, sample 10),
+  including the minecart body. In the initial production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
