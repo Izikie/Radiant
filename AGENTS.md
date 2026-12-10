@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the guardian apparition in `ItemFeatureRenderer` through RenderPearl. Verify model animation,
-  opacity and depth across all four configurations.
-- **Last verified renderer commit.** At `358858e3`, RenderPearl drew world arrows and pickups. The final production
-  `check.py` matched 99/99 populated frames (`run-fym_k3c1`). The arrow fixture matched 141/141 populated
-  frames (`run-h5fw51fu`), including 48 measured with world arrows and 24 with the isolated blended pickup. Both runs matched
-  in all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
-- **Remaining gap.** Some draws in `ItemFeatureRenderer` still record native Vulkan commands, including the guardian
-  apparition and framed compasses. In the initial
+- **Next step.** Port framed compass draws in `ItemFeatureRenderer` through RenderPearl. Verify distinct compass
+  headings and item-frame draw order across all four configurations.
+- **Last verified renderer commit.** At `cde8e9d3`, RenderPearl drew the guardian apparition. The final production
+  `check.py` matched 102/102 populated frames (`run-habynfnf`). The guardian fixture matched 335/335 populated
+  frames (`run-kj3h04qp`), including 96 measured with the apparition and 24 of those with foreground occlusion.
+  Both runs matched in all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+- **Remaining gap.** Some draws in `ItemFeatureRenderer` still record native Vulkan commands, including framed
+  compasses. In the initial
   production run (`run-dsqtsru4`, display lists, sample 10), 774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
