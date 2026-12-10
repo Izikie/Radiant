@@ -18,24 +18,24 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port framed compass draws in `ItemFeatureRenderer` through RenderPearl. Verify distinct compass
-  headings and item-frame draw order across all four configurations.
-- **Last verified renderer commit.** At `cde8e9d3`, RenderPearl drew the guardian apparition. The final production
-  `check.py` matched 102/102 populated frames (`run-habynfnf`). The guardian fixture matched 335/335 populated
-  frames (`run-kj3h04qp`), including 96 measured with the apparition and 24 of those with foreground occlusion.
-  Both runs matched in all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+- **Next step.** Port framed built-in item draws through RenderPearl in `ItemFeatureRenderer`, starting with the
+  skull. Verify its appearance and item-frame draw order across all four configurations.
+- **Last verified renderer commit.** At `d6464a70`, RenderPearl drew framed compasses. The final production
+  `check.py` matched 119/119 populated frames (`run-kaa075ve`). The item-frame fixture and VBO rerun matched
+  205/205 populated frames (`run-o0dqj7_g`, `run-amug2x74`), each with two distinct compass headings and frame
+  bodies drawn before their compasses. The passing modes covered all four configurations with zero differing
+  RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** Some draws in `ItemFeatureRenderer` still record native Vulkan commands, including framed
-  compasses. In the initial
+  built-in items. In the initial
   production run (`run-dsqtsru4`, display lists, sample 10), 774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
   One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
   standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
   Sky shader compilation uses Radiant's shaderc path.
-  The item-frame fixture passed 192/192 populated frames at `e0e18725`
-  across all four terrain configurations. At `7f0663fc`, the full item-frame fixture differed by one red-channel
-  level on one enchanted sword pixel (`run-wh1oi4h7`, display lists with render regions, sample 19). The difference
-  did not recur in the 91/91 targeted or 219/219 full item-frame reruns. Its cause remains open. Other entity and
+  The item-frame fixture differed by one red-channel level on the same enchanted sword pixel at `7f0663fc`
+  (`run-wh1oi4h7`, display lists with render regions, sample 19) and `d6464a70` (`run-o0dqj7_g`, VBOs, sample 43).
+  The live-glint VBO rerun matched 52/52 frames. The cause remains open. Other entity and
   block-entity draws, remaining frame composition, and an
   intermittent one-level dragon eye difference need parity. The initial `living-overlays`
   run also showed a one-level red difference on one hurt warmup frame. One production rerun
