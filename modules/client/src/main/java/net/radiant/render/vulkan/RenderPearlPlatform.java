@@ -151,9 +151,15 @@ public final class RenderPearlPlatform {
 
     static BackendRenderPipeline compilePipeline(VulkanDevice device, BackendRenderPipeline.CreateInfo pipeline,
                                                  int colorFormat, int depthFormat, float lineWidth) {
+        return compilePipeline(device, pipeline, colorFormat, depthFormat, lineWidth, false);
+    }
+
+    static BackendRenderPipeline compilePipeline(VulkanDevice device, BackendRenderPipeline.CreateInfo pipeline,
+                                                 int colorFormat, int depthFormat, float lineWidth, boolean frontCull) {
         var capabilities = device.vkDevice().getCapabilities();
         boolean bresenham = pipeline.primitiveTopology() == PrimitiveTopology.DEBUG_LINES && capabilities.VK_EXT_line_rasterization;
-        var state = new PipelineState(colorFormat, depthFormat, capabilities.VK_EXT_depth_clip_control, bresenham, lineWidth);
+        var state = new PipelineState(colorFormat, depthFormat, capabilities.VK_EXT_depth_clip_control, bresenham, lineWidth,
+                frontCull);
         return ScopedValue.where(PIPELINE_STATE, state).call(() -> device.compilePipeline(pipeline).finishCompile());
     }
 
@@ -178,15 +184,20 @@ public final class RenderPearlPlatform {
     }
 
     public static VkPipelineRasterizationStateCreateInfo pipelineLineWidth(VkPipelineRasterizationStateCreateInfo info, float width) {
-        if (PIPELINE_STATE.isBound() && PIPELINE_STATE.get().bresenham()) {
-            // Match the coverage of the legacy OpenGL aliased line strip.
-            info.pNext(VkPipelineRasterizationLineStateCreateInfoEXT.calloc(MemoryStack.stackGet()).sType$Default()
-                    .lineRasterizationMode(VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT).pNext(info.pNext()).address());
-            width = PIPELINE_STATE.get().lineWidth();
+        if (PIPELINE_STATE.isBound()) {
+            var state = PIPELINE_STATE.get();
+            if (state.frontCull()) info.cullMode(VK_CULL_MODE_FRONT_BIT);
+            if (state.bresenham()) {
+                // Match the coverage of the legacy OpenGL aliased line strip.
+                info.pNext(VkPipelineRasterizationLineStateCreateInfoEXT.calloc(MemoryStack.stackGet()).sType$Default()
+                        .lineRasterizationMode(VK_LINE_RASTERIZATION_MODE_BRESENHAM_EXT).pNext(info.pNext()).address());
+                width = state.lineWidth();
+            }
         }
         return info.lineWidth(width);
     }
 
-    private record PipelineState(int color, int depth, boolean negativeOneToOne, boolean bresenham, float lineWidth) {
+    private record PipelineState(int color, int depth, boolean negativeOneToOne, boolean bresenham, float lineWidth,
+                                 boolean frontCull) {
     }
 }

@@ -600,6 +600,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final VkDevice device;
     private final BackendRenderPipeline solidItemPipeline, solidGlintPipeline, solidUnculledModelPipeline, shadowPipeline, firePipeline;
     private final BackendRenderPipeline opaqueLivingModelPipeline, opaqueUnculledLivingModelPipeline;
+    private final BackendRenderPipeline opaqueFrontCulledLivingModelPipeline;
     private final BackendRenderPipeline translucentLivingModelPipeline, translucentUnculledLivingModelPipeline;
     private final BackendRenderPipeline livingAdditivePipeline, livingAdditiveNoDepthWritePipeline;
     private final BackendRenderPipeline livingAdditiveEqualPipeline, livingAdditiveEqualUnculledPipeline;
@@ -767,6 +768,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 opaqueLivingModelPipeline = compileFeaturePipeline("Opaque living model", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                // Keep the original triangle vertex order for interpolation on mirrored dragon parts.
+                opaqueFrontCulledLivingModelPipeline = compileFeaturePipeline("Front-culled opaque living model", shaders,
+                        new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true), VK_CULL_MODE_FRONT_BIT,
+                        ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
                 opaqueUnculledLivingModelPipeline = compileFeaturePipeline("Opaque living model without culling", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 var mapPixelsTarget = new ColorTargetState(new BlendFunction(BlendFactor.ONE,
@@ -995,6 +1000,13 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private BackendRenderPipeline compileFeaturePipeline(String name, List<CreateInfo.Shader> shaders, DepthStencilState depthStencil,
                                                          boolean cull, ColorTargetState colorTarget,
                                                          int colorFormat, int depthFormat, PrimitiveTopology topology) {
+        return compileFeaturePipeline(name, shaders, depthStencil, cull ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE,
+                colorTarget, colorFormat, depthFormat, topology);
+    }
+
+    private BackendRenderPipeline compileFeaturePipeline(String name, List<CreateInfo.Shader> shaders, DepthStencilState depthStencil,
+                                                         int cullMode, ColorTargetState colorTarget,
+                                                         int colorFormat, int depthFormat, PrimitiveTopology topology) {
         var state = new CreateInfo(name, shaders,
                 List.of(new CreateInfo.VertexBuffer(0, WORDS_PER_VERTEX * Integer.BYTES, 0),
                         new CreateInfo.VertexBuffer(1, MODEL_COLOR_BYTES, 1)),
@@ -1004,8 +1016,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         new CreateInfo.AttribBinding(0, 3, 24, GpuFormat.R32_FLOAT),
                         new CreateInfo.AttribBinding(1, 4, 0, GpuFormat.RGBA32_FLOAT),
                         new CreateInfo.AttribBinding(1, 5, 16, GpuFormat.RGBA32_FLOAT)),
-                FEATURE_UNIFORMS, 0, depthStencil, PolygonMode.FILL, cull, List.of(colorTarget), topology);
-        return RenderPearlPlatform.compilePipeline(renderDevice, state, colorFormat, depthFormat);
+                FEATURE_UNIFORMS, 0, depthStencil, PolygonMode.FILL, cullMode != VK_CULL_MODE_NONE, List.of(colorTarget), topology);
+        return RenderPearlPlatform.compilePipeline(renderDevice, state, colorFormat, depthFormat, 1,
+                cullMode == VK_CULL_MODE_FRONT_BIT);
     }
 
     private BackendRenderPipeline compileMovingBlockPipeline(String name, List<CreateInfo.Shader> shaders,
@@ -1254,7 +1267,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MOB_APPEARANCE -> mobAppearancePipeline;
                 case FIRE, EXPLOSION -> firePipeline;
                 case EXPERIENCE_ORB, ARROW -> opaqueLivingModelPipeline;
-                case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY -> model.cullMode == VK_CULL_MODE_NONE
+                case OPAQUE_LIVING_MODEL -> switch (model.cullMode) {
+                    case VK_CULL_MODE_FRONT_BIT -> opaqueFrontCulledLivingModelPipeline;
+                    case VK_CULL_MODE_NONE -> opaqueUnculledLivingModelPipeline;
+                    default -> opaqueLivingModelPipeline;
+                };
+                case DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY -> model.cullMode == VK_CULL_MODE_NONE
                         ? opaqueUnculledLivingModelPipeline : opaqueLivingModelPipeline;
                 case TRANSLUCENT_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_NONE
                         ? translucentUnculledLivingModelPipeline : translucentLivingModelPipeline;
@@ -1311,7 +1329,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 };
                 GpuBuffer featureIndices = model.cullMode == VK_CULL_MODE_FRONT_BIT
                         && (model.material == Material.LIVING_ADDITIVE_EQUAL
-                            || model.material == Material.OPAQUE_LIVING_MODEL
                             || model.material == Material.LIVING_OPAQUE_EQUAL
                             || model.material == Material.LIVING_COLOR_EQUAL
                             || model.material == Material.DRAGON_DISSOLVE_MASK
@@ -1435,6 +1452,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         mobAppearancePipeline.close();
         firePipeline.close();
         opaqueLivingModelPipeline.close();
+        opaqueFrontCulledLivingModelPipeline.close();
         opaqueUnculledLivingModelPipeline.close();
         translucentLivingModelPipeline.close();
         translucentUnculledLivingModelPipeline.close();
