@@ -38,7 +38,7 @@ public class RenderBoat extends Render<EntityBoat> {
         GlStateManager.scale(1.0F / f2, 1.0F / f2, 1.0F / f2);
         this.bindEntityTexture(entity);
         GlStateManager.scale(-1.0F, -1.0F, 1.0F);
-        VulkanTerrainPreview.withLivingLayer(() ->
+        VulkanTerrainPreview.withLivingModel(() ->
                 this.modelBoat.render(entity, 0.0F, 0.0F, -0.1F, 0.0F, 0.0F, 0.0625F));
         GlStateManager.popMatrix();
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
