@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the wither skull model draw in `RenderWitherSkull` through RenderPearl. Verify regular
-  and invulnerable skulls across all four configurations.
-- **Last verified renderer commit.** At `c5fa2d59`, RenderPearl drew all six minecart body parts. The final
-  production `check.py` matched 110/110 populated frames (`run-tgovyn3e`). The minecart fixture matched 235/235
-  populated frames (`run-v3aj4lc_`), with the body visible at rest in 161 frames and rocking in 55. Both runs
+- **Next step.** Port the Ender Dragon's textured body draw in `RenderDragon` through RenderPearl. Verify
+  the normal body and the depth-equal dissolve body across all four configurations.
+- **Last verified renderer commit.** At `0d5e3ccb`, RenderPearl drew regular and invulnerable wither skulls.
+  The final production `check.py` matched 105/105 populated frames (`run-q2ry_gz8`). The wither skull fixture
+  matched 248/248 populated frames (`run-y612mzvq`), with both variants visible together in 222. Both runs
   covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** Some model draws in `ItemFeatureRenderer` still record native Vulkan commands,
-  including the wither skull model. In the initial production run (`run-dsqtsru4`, display lists, sample 10),
+  including the normal Ender Dragon body. In the initial production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
