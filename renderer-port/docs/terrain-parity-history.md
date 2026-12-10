@@ -26,7 +26,7 @@
 - <a id="arrows"></a>[Arrows and pickups](history/arrows.md) · `17eea5b9`, `358858e3` (141 exact RenderPearl fixture frames across all four configurations, including 24 with the isolated blended pickup)
 - <a id="large-explosions"></a>[Layer 3 explosion billboards](history/large-explosions.md) · `e1199593`, `1fd4a73c` (200 exact RenderPearl fixture frames across four configurations, including 71 with visible explosions)
 - <a id="footprints"></a>[Layer 3 footprints](history/footprints.md) · `0e4c9c42` (68 exact RenderPearl fixture frames across all four configurations, including lighting, fade and expiry)
-- <a id="mob-appearance"></a>[Guardian apparition](history/mob-appearance.md) · `25104d0d`
+- <a id="mob-appearance"></a>[Guardian apparition](history/mob-appearance.md) · `25104d0d`, `cde8e9d3` (335 exact RenderPearl fixture frames, including 24 measured with foreground occlusion across all four configurations)
 - <a id="entity-effects"></a>[Entity shadows and fire](history/entity-effects.md) · `3c115be1`, `03c401fc`, `8e579d56` (567 exact RenderPearl shadow fixture frames and 430 exact RenderPearl fire fixture frames across all four configurations)
 - <a id="living-models"></a>[Base living-entity models](history/living-models.md) · `6fd23fc7`, `e40eb06b`, `4a49703d` (239 exact RenderPearl fixture frames across all four configurations, including 25 translucent-phase frames)
 - <a id="living-overlays"></a>[Living-entity tint, model layers, additive overlays and armor glint](history/living-overlays.md) · `d56f4722`, `e7b0c03f`, `2f41626f`, `9cef792a`, `2412ec76`, `e8cacc38` (105 exact opaque-layer, 68 exact additive-layer and 190 exact armor-glint fixture frames with RenderPearl across all four configurations)

@@ -11,3 +11,13 @@ The production rebuild and comparison from `python renderer-port/tools/check.py`
 ### Next-session checks
 
 Extend parity to the remaining entity shadows and fire. Compare the shadow against the same supporting blocks and the flame layers through animation and occlusion.
+
+## RenderPearl submission
+
+At `cde8e9d3`, `ItemFeatureRenderer` submits the guardian apparition through RenderPearl. In 26.3, `ElderGuardianParticleGroup` extracts the particle pose and opacity and submits the model with the two-sided `ENTITY_TRANSLUCENT` pipeline. Radiant supplies its original animated model parts, ordered layer 3 submissions, camera-relative transforms, elder guardian texture, lightmap, fog and float opacity. Its RenderPearl pipeline uses the legacy alpha test and source-alpha blending for both RGB and alpha, with LEQUAL depth testing and depth writes.
+
+The production `check.py` run matched 97/97 populated frames in `run-5lnasr5_`. The fixture matched 335/335 populated frames in `run-kj3h04qp`, including 96 measured frames with the apparition. Both runs covered display lists and VBOs with render regions off and on, with zero differing RGB pixels and zero Vulkan validation errors.
+
+The fixture sampled the sweep and opacity at ages 7, 15 and 24. It also sampled age 15 with a foreground stone slab in 24 measured frames. Comparing those captures with the slab-only baseline showed both visible guardian pixels and occlusion behind the slab in all four configurations. The live particle and renderer counts reached zero at age 31. The slab was added to the ignored local fixture. Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/mob-appearance.init.gradle --warmup 2 --seconds 2`.
+
+After restoring the production classes, `check.py` matched 102/102 populated frames in `run-habynfnf` at `cde8e9d3`, with zero differing RGB pixels and zero Vulkan validation errors across all four configurations.
