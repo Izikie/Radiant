@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port rain and snow from `VulkanWeatherPipeline` through RenderPearl. Verify both precipitation
-  textures, animation, lightmap tint, blending and terrain occlusion across all four configurations.
-- **Last verified renderer commit.** At `35b340b0`, RenderPearl drew textured quad particles. The production
-  `check.py` matched 104/104 and 106/106 populated frames (`run-yvhzto55`, `run-kkp235rd`). The gradient fixture
-  matched 301/301 (`run-gb9j37t8`), including 76 measured frames with visible particles. It exercised both textures,
-  per-vertex lightmap interpolation, both depth-write settings and expiry. All runs covered all four configurations
-  with zero differing RGB pixels and zero Vulkan validation errors.
-- **Remaining gap.** Precipitation and other main-pass features still record native Vulkan draws. In the initial
+- **Next step.** Port the world border from `VulkanWorldBorderPipeline` through RenderPearl. Verify texture scrolling,
+  distance fade, blending and terrain occlusion across all four configurations.
+- **Last verified renderer commit.** At `537bcc59`, RenderPearl drew rain and snow. The final production
+  `check.py` matched 106/106 populated frames (`run-6bme4d61`). The mixed-weather fixture matched 180/180
+  (`run-6illo4pq`), including 119 wet frames with both animated textures, varying lightmap tint, stained glass
+  and opaque cover. Both runs covered all four configurations with zero differing RGB pixels and zero Vulkan
+  validation errors.
+- **Remaining gap.** The world border and other world draws still record native Vulkan commands. In the initial
   production run (`run-dsqtsru4`, display lists, sample 10), 774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The fishing line fallback without the line-rasterization extension remains unverified.
