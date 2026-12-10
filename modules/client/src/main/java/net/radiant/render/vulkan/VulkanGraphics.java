@@ -18,7 +18,7 @@ import static org.lwjgl.vulkan.VK10.*;
 final class VulkanGraphics {
     static final int RGBA = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
 
-    enum Blend { OPAQUE, TRANSLUCENT, ADDITIVE, SRC_ALPHA_ONE, ONE_ONE, BLOCK_DAMAGE, PARTICLE }
+    enum Blend { OPAQUE, TRANSLUCENT, ADDITIVE, SRC_ALPHA_ONE, ONE_ONE, PARTICLE }
 
     private VulkanGraphics() {
     }
@@ -79,13 +79,8 @@ final class VulkanGraphics {
             blend.get(0).colorWriteMask(colorMask);
             if (blendMode != Blend.OPAQUE) {
                 blend.get(0).blendEnable(true)
-                        .srcColorBlendFactor(switch (blendMode) {
-                            case BLOCK_DAMAGE -> VK_BLEND_FACTOR_DST_COLOR;
-                            case ONE_ONE -> VK_BLEND_FACTOR_ONE;
-                            default -> VK_BLEND_FACTOR_SRC_ALPHA;
-                        })
+                        .srcColorBlendFactor(blendMode == Blend.ONE_ONE ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_SRC_ALPHA)
                         .dstColorBlendFactor(switch (blendMode) {
-                            case BLOCK_DAMAGE -> VK_BLEND_FACTOR_SRC_COLOR;
                             case ADDITIVE, SRC_ALPHA_ONE, ONE_ONE -> VK_BLEND_FACTOR_ONE;
                             default -> VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
                         })

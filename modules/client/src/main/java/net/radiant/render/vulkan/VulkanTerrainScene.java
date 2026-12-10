@@ -148,7 +148,7 @@ final class VulkanTerrainScene implements VulkanScene {
         outlinePipeline = new VulkanBlockOutlinePipeline(renderDevice);
         outlinePipeline.initialize(colorFormat, depthFormat());
         if (damagePipeline != null) damagePipeline.close();
-        damagePipeline = new VulkanBlockDamagePipeline(device);
+        damagePipeline = new VulkanBlockDamagePipeline(renderDevice);
         damagePipeline.initialize(colorFormat, depthFormat());
         if (weatherPipeline != null) weatherPipeline.close();
         weatherPipeline = new VulkanWeatherPipeline(renderDevice);
@@ -166,7 +166,6 @@ final class VulkanTerrainScene implements VulkanScene {
         if (atlas != null) {
             pipeline.setMipmapFilter(mipWeights);
             pipeline.bindTextures(atlas, lightmap);
-            damagePipeline.setAtlas(atlas);
         }
     }
 
@@ -186,7 +185,6 @@ final class VulkanTerrainScene implements VulkanScene {
 
     @Override
     public void prepareFrame() {
-        if (damage.vertices != null) damagePipeline.prepare(physicalDevice, damage);
         itemRenderer.prepare(physicalDevice, queue, commands, items);
         if (!particles.isEmpty()) particlePipeline.prepare(particles);
         if (border.vertices != null) borderPipeline.prepare(border);
@@ -203,7 +201,6 @@ final class VulkanTerrainScene implements VulkanScene {
                 mipWeights = snapshot.mipWeights;
                 pipeline.setMipmapFilter(mipWeights);
                 pipeline.bindTextures(atlas, lightmap);
-                damagePipeline.setAtlas(atlas);
             }
         }
         int[] lighting = frame != null ? frame.lightmap : itemLightmap;
@@ -310,12 +307,11 @@ final class VulkanTerrainScene implements VulkanScene {
         VkCommandBuffer commands = pass.commandBuffer();
         long indices = quadIndices.vkBuffer();
         if (clouds.visible && !clouds.afterTerrain) cloudPipeline.draw(stack, commands, indices, clouds);
-        drawTerrainAndWeather(stack, pass, indices, viewWidth, viewHeight);
+        drawTerrainAndWeather(stack, pass, viewWidth, viewHeight);
         if (clouds.visible && clouds.afterTerrain) cloudPipeline.draw(stack, commands, indices, clouds);
     }
 
-    private void drawTerrainAndWeather(MemoryStack stack, VulkanRenderPass pass, long indices, int viewWidth, int viewHeight) {
-        VkCommandBuffer commands = pass.commandBuffer();
+    private void drawTerrainAndWeather(MemoryStack stack, VulkanRenderPass pass, int viewWidth, int viewHeight) {
         boolean terrain = frame != null && atlas != null;
         if (terrain && !frame.opaque.isEmpty()) {
             drawCalls = pipeline.drawOpaque(pass, quadIndices, frame.opaque, atlas, lightmap);
@@ -324,7 +320,7 @@ final class VulkanTerrainScene implements VulkanScene {
             itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.drops, 0);
         }
         if (outline.bounds != null) outlinePipeline.draw(stack, pass, outline, viewWidth, viewHeight);
-        if (damage.vertices != null && atlas != null) damagePipeline.draw(stack, commands, indices, damage);
+        if (damage.vertices != null && atlas != null) damagePipeline.draw(stack, pass, quadIndices, atlas, damage);
         if (!items.litParticles.isEmpty() && atlas != null) {
             itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.litParticles, items.drops.vertexCount());
         }
