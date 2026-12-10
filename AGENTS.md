@@ -18,14 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the Ender Dragon's textured body draw in `RenderDragon` through RenderPearl. Verify
-  the normal body and the depth-equal dissolve body across all four configurations.
-- **Last verified renderer commit.** At `0d5e3ccb`, RenderPearl drew regular and invulnerable wither skulls.
-  The final production `check.py` matched 105/105 populated frames (`run-q2ry_gz8`). The wither skull fixture
-  matched 248/248 populated frames (`run-y612mzvq`), with both variants visible together in 222. Both runs
-  covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
-- **Remaining gap.** Some model draws in `ItemFeatureRenderer` still record native Vulkan commands,
-  including the normal Ender Dragon body. In the initial production run (`run-dsqtsru4`, display lists, sample 10),
+- **Next step.** Reproduce the intermittent Ender Dragon eye difference with a fixture that records the
+  sampled animation pose. Verify the depth-equal additive eye draw across all four configurations.
+- **Last verified renderer commit.** At `06374212`, RenderPearl drew the Ender Dragon's normal and depth-equal
+  dissolve bodies with 1.8.9 culling. The final production `check.py` matched 116/116 populated frames
+  (`run-_bavx84n`). The dragon fixture matched 296/296 populated frames (`run-vgd5_ba1`), including 24
+  measured static, 26 flapping and 25 dissolve frames. Both runs covered all four configurations with zero
+  differing RGB pixels and zero Vulkan validation errors.
+- **Remaining gap.** Some model draws in `ItemFeatureRenderer` still record native Vulkan commands.
+  In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
