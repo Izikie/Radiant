@@ -145,8 +145,8 @@ final class VulkanTerrainScene implements VulkanScene {
         cloudPipeline = new VulkanCloudPipeline(device);
         cloudPipeline.initialize(colorFormat, depthFormat());
         if (outlinePipeline != null) outlinePipeline.close();
-        outlinePipeline = new VulkanBlockOutlinePipeline(device);
-        outlinePipeline.initialize(physicalDevice, colorFormat, depthFormat());
+        outlinePipeline = new VulkanBlockOutlinePipeline(renderDevice);
+        outlinePipeline.initialize(colorFormat, depthFormat());
         if (damagePipeline != null) damagePipeline.close();
         damagePipeline = new VulkanBlockDamagePipeline(device);
         damagePipeline.initialize(colorFormat, depthFormat());
@@ -186,7 +186,6 @@ final class VulkanTerrainScene implements VulkanScene {
 
     @Override
     public void prepareFrame() {
-        if (outline.bounds != null) outlinePipeline.prepare(outline);
         if (damage.vertices != null) damagePipeline.prepare(physicalDevice, damage);
         itemRenderer.prepare(physicalDevice, queue, commands, items);
         if (!particles.isEmpty()) particlePipeline.prepare(particles);
@@ -324,7 +323,7 @@ final class VulkanTerrainScene implements VulkanScene {
         if (!items.drops.isEmpty() && atlas != null) {
             itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.drops, 0);
         }
-        if (outline.bounds != null) outlinePipeline.draw(stack, commands, outline, viewWidth, viewHeight);
+        if (outline.bounds != null) outlinePipeline.draw(stack, pass, outline, viewWidth, viewHeight);
         if (damage.vertices != null && atlas != null) damagePipeline.draw(stack, commands, indices, damage);
         if (!items.litParticles.isEmpty() && atlas != null) {
             itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.litParticles, items.drops.vertexCount());
