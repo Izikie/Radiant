@@ -163,11 +163,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
             }
             Material material = !glGetBoolean(GL_DEPTH_WRITEMASK) ? Material.LIVING_TRANSLUCENT
                     : glIsEnabled(GL_BLEND) ? Material.MODEL_BLEND : Material.OPAQUE_MODEL;
-            if (useLivingPipelines && depthFunc == GL_LEQUAL && glIsEnabled(GL_TEXTURE_2D)
-                    && (!glIsEnabled(GL_CULL_FACE) || glGetInteger(GL_CULL_FACE_MODE) == GL_BACK)) {
-                if (material == Material.OPAQUE_MODEL) {
+            if (useLivingPipelines && depthFunc == GL_LEQUAL && glIsEnabled(GL_TEXTURE_2D)) {
+                int cullFace = glIsEnabled(GL_CULL_FACE) ? glGetInteger(GL_CULL_FACE_MODE) : GL_NONE;
+                if (material == Material.OPAQUE_MODEL && cullFace != GL_FRONT_AND_BACK) {
                     material = Material.OPAQUE_LIVING_MODEL;
-                } else if (material == Material.LIVING_TRANSLUCENT && glIsEnabled(GL_BLEND)
+                } else if (material == Material.LIVING_TRANSLUCENT && (cullFace == GL_NONE || cullFace == GL_BACK)
+                        && glIsEnabled(GL_BLEND)
                         && glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA) {
                     material = Material.TRANSLUCENT_LIVING_MODEL;
                 }
@@ -1310,6 +1311,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 };
                 GpuBuffer featureIndices = model.cullMode == VK_CULL_MODE_FRONT_BIT
                         && (model.material == Material.LIVING_ADDITIVE_EQUAL
+                            || model.material == Material.OPAQUE_LIVING_MODEL
                             || model.material == Material.LIVING_OPAQUE_EQUAL
                             || model.material == Material.LIVING_COLOR_EQUAL
                             || model.material == Material.DRAGON_DISSOLVE_MASK
