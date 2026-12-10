@@ -18,16 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port experience orb draws in `ItemFeatureRenderer` through RenderPearl. Verify their texture,
-  tint, blending and lightmap with the orb fixture across all four configurations.
-- **Last verified renderer commit.** At `0c30f6ea`, RenderPearl drew fast and fancy clouds. The final production
-  `check.py` matched 105/105 populated frames (`run-ihj85u63`). The cloud fixture matched 619/619 populated
-  frames (`run-b2l6ypzl`), including 213 with visible fast clouds and 316 with visible fancy clouds.
-  Both runs matched in all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
-  The fixture crossed the cloud layer, rebuilt the meshes and reloaded a linearly filtered replacement texture.
-  Omitting the fancy depth draw produced 1,221,733 differing pixels in the display-list control (`run-ys9s1sra`).
-- **Remaining gap.** Some draws in `ItemFeatureRenderer` still record native Vulkan commands, including experience
-  orbs, arrows, the guardian apparition and framed compasses. In the initial
+- **Next step.** Port arrow draws in `ItemFeatureRenderer` through RenderPearl, including pickups through
+  `EntityPickupFX`. Verify texture, orientation, shake animation and terrain occlusion across all four configurations.
+- **Last verified renderer commit.** At `1c7ec151`, RenderPearl drew experience orbs and pickups. The final production
+  `check.py` matched 104/104 populated frames (`run-008k_ptd`). The orb fixture matched 141/141 populated
+  frames (`run-tkbmdbb5`), including 69 with world orbs and 36 with the isolated blended pickup. Both runs matched
+  in all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+- **Remaining gap.** Some draws in `ItemFeatureRenderer` still record native Vulkan commands, including arrows,
+  the guardian apparition and framed compasses. In the initial
   production run (`run-dsqtsru4`, display lists, sample 10), 774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
