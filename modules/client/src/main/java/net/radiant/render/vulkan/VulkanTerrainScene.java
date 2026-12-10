@@ -142,7 +142,7 @@ final class VulkanTerrainScene implements VulkanScene {
         celestial = new VulkanCelestialPipeline(renderDevice);
         celestial.initialize(colorFormat, depthFormat());
         if (cloudPipeline != null) cloudPipeline.close();
-        cloudPipeline = new VulkanCloudPipeline(device);
+        cloudPipeline = new VulkanCloudPipeline(renderDevice);
         cloudPipeline.initialize(colorFormat, depthFormat());
         if (outlinePipeline != null) outlinePipeline.close();
         outlinePipeline = new VulkanBlockOutlinePipeline(renderDevice);
@@ -189,7 +189,7 @@ final class VulkanTerrainScene implements VulkanScene {
         if (!particles.isEmpty()) particlePipeline.prepare(particles);
         if (border.vertices != null) borderPipeline.prepare(border);
         if (!weather.isEmpty()) weatherPipeline.prepare(weather);
-        if (clouds.visible) cloudPipeline.prepare(physicalDevice, queue, commands, clouds);
+        if (clouds.visible) cloudPipeline.prepare(clouds);
         Atlas snapshot = pendingAtlas;
         pendingAtlas = null;
         if (snapshot != null) {
@@ -304,11 +304,9 @@ final class VulkanTerrainScene implements VulkanScene {
     }
 
     private void drawMain(MemoryStack stack, VulkanRenderPass pass, int viewWidth, int viewHeight) {
-        VkCommandBuffer commands = pass.commandBuffer();
-        long indices = quadIndices.vkBuffer();
-        if (clouds.visible && !clouds.afterTerrain) cloudPipeline.draw(stack, commands, indices, clouds);
+        if (clouds.visible && !clouds.afterTerrain) cloudPipeline.draw(stack, pass, quadIndices, clouds);
         drawTerrainAndWeather(stack, pass, viewWidth, viewHeight);
-        if (clouds.visible && clouds.afterTerrain) cloudPipeline.draw(stack, commands, indices, clouds);
+        if (clouds.visible && clouds.afterTerrain) cloudPipeline.draw(stack, pass, quadIndices, clouds);
     }
 
     private void drawTerrainAndWeather(MemoryStack stack, VulkanRenderPass pass, int viewWidth, int viewHeight) {
