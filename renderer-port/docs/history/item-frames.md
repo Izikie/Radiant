@@ -1,8 +1,9 @@
 # Item frames and their contents
 
-**Current state.** With renderer commit `7f0663fc`, the full item-frame rerun matched 219/219 populated
-frames across all four terrain configurations. The sword's two glint layers were visible in 218 of the
-matched frames. The original one-level red difference did not recur in the targeted or full reruns.
+**Current state.** At `d6464a70`, RenderPearl draws framed compasses. The fixture and VBO rerun
+matched 205/205 populated frames across all four terrain configurations, with distinct compass headings
+and each frame body drawn before its compass. The initial VBO fixture reproduced the intermittent
+one-level red difference on the enchanted sword.
 
 Minecraft 26.3's `ItemFrameRenderer` submits the frame model before its contents. A map uses the custom
 geometry path. Other items submit their extracted item render state with the frame's pose and light.
@@ -43,3 +44,38 @@ Production `check.py` matched 113/113 frames after rebuilding without the fixtur
 Run the fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/item-frames.init.gradle --warmup 2 --seconds 4`
 and set `RADIANT_FRAME_FIXTURE_INTERVAL=13`. The targeted rerun used `--mode list-regions --seconds 8`
 and interval 11. Shader packs, antialiasing and anisotropic filtering were off.
+
+## Framed compasses through RenderPearl
+
+Renderer commit `d6464a70` binds the retained compass sprite as a sampled texture in the existing
+RenderPearl item pipeline. The sprite uses mip level zero and nearest sampling. Other model layers
+use the block atlas. The compass stays in the frame's ordered submissions and uses the captured
+cull mode. OpenGL front culling maps to the existing reversed quad indices, which preserve the
+provoking vertex.
+
+The instrumented item-frame fixture logged visible RGB changes from the frame bodies and both
+compass sprites in every populated comparison. The two sprites had distinct hashes, and Vulkan
+recorded each frame body ahead of its compass. Shader packs, antialiasing and anisotropic filtering
+were off. All completed modes reported zero Vulkan validation errors.
+
+| Terrain configuration | Exact/populated frames | Both compasses visible with distinct headings and body-first draws | Run |
+| --- | ---: | ---: | --- |
+| Display lists | 52/52 | 52 | `run-o0dqj7_g` |
+| Display lists with render regions | 48/48 | 48 | `run-o0dqj7_g` |
+| VBOs | 52/52 | 52 | `run-amug2x74` |
+| VBOs with render regions | 53/53 | 53 | `run-o0dqj7_g` |
+
+An independent RGB comparison matched all 104 saved pairs from the passing modes. The initial
+VBO fixture in `run-o0dqj7_g` matched 48/49 frames. Sample 43 reproduced the sword difference at
+pixel (468, 248) with RGB (81, 89, 230) in OpenGL and (82, 89, 230) in Vulkan. The live glint phases
+were 439 and 1948. The live-glint VBO rerun matched all its frames.
+
+Production `check.py` matched 119/119 populated frames after rebuilding without fixture overrides
+(`run-kaa075ve`). All four configurations had zero differing RGB pixels and zero Vulkan validation
+errors. The earlier complete production run matched 104/104 (`run-o8gn3djf`). In the first attempt
+(`run-mlips4xh`), display lists ended early after a screen change and all 95 populated frames matched.
+
+Set `RADIANT_FRAME_FIXTURE_INTERVAL=13` and run
+`python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/framed-compass.init.gradle --warmup 2 --seconds 4`.
+The VBO rerun added `--mode vbo`. Verify both headings and draw order with
+`renderer-port/local/parity/fixtures/verify-framed-compasses.py` and the run directory.
