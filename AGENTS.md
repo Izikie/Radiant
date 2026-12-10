@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the world border from `VulkanWorldBorderPipeline` through RenderPearl. Verify texture scrolling,
-  distance fade, blending and terrain occlusion across all four configurations.
-- **Last verified renderer commit.** At `537bcc59`, RenderPearl drew rain and snow. The final production
-  `check.py` matched 106/106 populated frames (`run-6bme4d61`). The mixed-weather fixture matched 180/180
-  (`run-6illo4pq`), including 119 wet frames with both animated textures, varying lightmap tint, stained glass
-  and opaque cover. Both runs covered all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors.
-- **Remaining gap.** The world border and other world draws still record native Vulkan commands. In the initial
+- **Next step.** Port the block selection outline from `VulkanBlockOutlinePipeline` through RenderPearl. Verify
+  two-pixel coverage, blending and depth occlusion on partial block bounds across all four configurations.
+- **Last verified renderer commit.** At `ec791378`, RenderPearl drew the world border. The final production
+  `check.py` matched 107/107 populated frames (`run-nrjyabyx`). The border fixture matched all 420 comparisons
+  (`run-nohgrb71`), including 200 near, far and corner frames exercising scroll, distance fade, stained glass
+  and terrain occlusion. Both runs covered all four configurations with zero differing RGB pixels and zero
+  Vulkan validation errors.
+- **Remaining gap.** The block selection outline and other world draws still record native Vulkan commands. In the initial
   production run (`run-dsqtsru4`, display lists, sample 10), 774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The fishing line fallback without the line-rasterization extension remains unverified.
