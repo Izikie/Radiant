@@ -23,7 +23,7 @@
 - <a id="quad-particles"></a>[Textured quad particles](history/quad-particles.md) · `ce99e35e`, `35b340b0` (301 exact RenderPearl fixture frames across all four configurations, including 76 measured frames with visible particles)
 - <a id="dropped-items"></a>[Dropped items and pickup particles](history/dropped-items.md) · `ef20df06`, `4c49c25d`, `174638b0`, `891d2c81`, `8c16a9b0`, `4b914592`, `5f4e7d09`, `f4d011e2` (247 exact baked pickup fixture frames with the pickup shadow disabled and 184 exact built-in fixture frames across all four configurations)
 - <a id="experience-orbs"></a>[Experience orbs and pickups](history/experience-orbs.md) · `3f87954d`, `1c7ec151` (141 exact RenderPearl fixture frames across all four configurations, including 36 with the isolated blended pickup)
-- <a id="arrows"></a>[Arrows and pickups](history/arrows.md) · `17eea5b9`
+- <a id="arrows"></a>[Arrows and pickups](history/arrows.md) · `17eea5b9`, `358858e3` (141 exact RenderPearl fixture frames across all four configurations, including 24 with the isolated blended pickup)
 - <a id="large-explosions"></a>[Layer 3 explosion billboards](history/large-explosions.md) · `e1199593`, `1fd4a73c` (200 exact RenderPearl fixture frames across four configurations, including 71 with visible explosions)
 - <a id="footprints"></a>[Layer 3 footprints](history/footprints.md) · `0e4c9c42` (68 exact RenderPearl fixture frames across all four configurations, including lighting, fade and expiry)
 - <a id="mob-appearance"></a>[Guardian apparition](history/mob-appearance.md) · `25104d0d`
