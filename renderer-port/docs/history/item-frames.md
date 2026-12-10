@@ -1,10 +1,11 @@
 # Item frames and their contents
 
-**Current state.** At `64513981`, RenderPearl draws framed regular, trapped and ender chests.
-The chest fixture matched 133/133 populated frames across all four terrain configurations, with
-all three chests visible and their frame bodies drawn first in 132 frames. The earlier skull
-fixture verified the same order for all five skull types at `fa6b2b0c`. The framed compass fixture
-at `d6464a70` reproduced the intermittent one-level red difference on the enchanted sword.
+**Current state.** At `db15bd4e`, RenderPearl draws framed plain and patterned banners.
+The banner fixture matched 131/131 populated frames across all four terrain configurations,
+with all three banners visible and their frame bodies drawn first in every frame. Earlier
+fixtures verified the same order for framed chests at `64513981` and skulls at `fa6b2b0c`.
+The framed compass fixture at `d6464a70` reproduced the intermittent one-level red
+difference on the enchanted sword.
 
 Minecraft 26.3's `ItemFrameRenderer` submits the frame model before its contents. A map uses the custom
 geometry path. Other items submit their extracted item render state with the frame's pose and light.
@@ -143,3 +144,37 @@ Run the fixture with
 `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/framed-chests.init.gradle --warmup 2 --seconds 4`.
 Check visibility, draw order and saved RGB pairs with
 `renderer-port/local/parity/fixtures/verify-framed-chests.py` and the run directory.
+
+## Framed banners through RenderPearl
+
+Minecraft 26.3's `BannerSpecialRenderer` extracts the item's pattern layers and submits the
+banner model with its pose and light. The banner renderer submits the base geometry and
+ordered pattern layers. Radiant keeps the 1.8.9 banner texture composited from the base dye and
+pattern masks. `ItemFeatureRenderer` uses the existing RenderPearl built-in item pipeline with
+the captured legacy model geometry, pose, texture, lighting and cull state. The frame body and
+banner retain their order in the same batch.
+
+The fixture used a plain red banner, a blue banner with border and cross layers, and a white
+banner with left and top stripe layers. North- and west-facing frames held them at two sets
+of item rotations. The verifier checked for RGB changes from each frame body and banner in
+both rotation phases and confirmed that all frame-body draws preceded the three RenderPearl
+draws for the cloth, stand and top. Shader packs, antialiasing and anisotropic filtering were
+off.
+
+| Terrain configuration | Exact/populated frames | All three banners visible with body-first draws | Saved RGB pairs |
+| --- | ---: | ---: | ---: |
+| Display lists | 33/33 | 33 | 17 |
+| Display lists with render regions | 33/33 | 33 | 17 |
+| VBOs | 33/33 | 33 | 17 |
+| VBOs with render regions | 32/32 | 32 | 17 |
+
+The fixture (`run-72y0lzql`) reported zero differing RGB pixels and zero Vulkan validation
+errors. The independent verifier matched all 68 saved RGB pairs. Production `check.py` at
+`db15bd4e` matched 41/41 populated frames (`run-ldcpe5p9`) and matched 42/42 after rebuilding
+without the fixture overrides (`run-a53tg38v`). Both runs covered all four configurations
+with zero differing RGB pixels and zero Vulkan validation errors.
+
+Run the fixture with
+`python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/framed-banners.init.gradle --warmup 2 --seconds 4`.
+Check visibility, draw order and saved RGB pairs with
+`renderer-port/local/parity/fixtures/verify-framed-banners.py` and the run directory.
