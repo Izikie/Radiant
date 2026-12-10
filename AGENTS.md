@@ -18,17 +18,17 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the block selection outline from `VulkanBlockOutlinePipeline` through RenderPearl. Verify
-  two-pixel coverage, blending and depth occlusion on partial block bounds across all four configurations.
-- **Last verified renderer commit.** At `ec791378`, RenderPearl drew the world border. The final production
-  `check.py` matched 107/107 populated frames (`run-nrjyabyx`). The border fixture matched all 420 comparisons
-  (`run-nohgrb71`), including 200 near, far and corner frames exercising scroll, distance fade, stained glass
-  and terrain occlusion. Both runs covered all four configurations with zero differing RGB pixels and zero
-  Vulkan validation errors.
-- **Remaining gap.** The block selection outline and other world draws still record native Vulkan commands. In the initial
+- **Next step.** Port the block damage overlay from `VulkanBlockDamagePipeline` through RenderPearl. Verify
+  multiple crack stages, depth bias, adjacent blocks and cleanup across all four configurations.
+- **Last verified renderer commit.** At `6cc0da09`, RenderPearl drew the block selection outline. The final production
+  `check.py` matched 106/106 populated frames (`run-qsuei88p`). The slab fixture matched 149/149 populated frames
+  (`run-l_f4u10p`) across all four configurations, including 36 frames with the slab selected. Both runs reported
+  zero differing RGB pixels and zero Vulkan validation errors. Fixture controls confirmed two-pixel coverage,
+  40% black blending and terrain occlusion.
+- **Remaining gap.** The block damage overlay and other world draws still record native Vulkan commands. In the initial
   production run (`run-dsqtsru4`, display lists, sample 10), 774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
-  The fishing line fallback without the line-rasterization extension remains unverified.
+  The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
   One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
   standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
   Sky shader compilation uses Radiant's shaderc path.
