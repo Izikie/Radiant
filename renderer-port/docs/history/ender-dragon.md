@@ -1,8 +1,8 @@
 # Ender Dragon
 
-The dragon's depth-equal eyes, dissolve body, hurt overlay, dissolve mask, death rays and healing beam use
-RenderPearl. The End Crystal base and animated inner and outer parts use the RenderPearl opaque entity model
-pipeline. The intermittent one-level dragon eye difference remains open.
+The dragon's normal body, depth-equal dissolve body and eyes, hurt overlay, dissolve mask, death rays and
+healing beam use RenderPearl. The End Crystal base and animated inner and outer parts use the RenderPearl
+opaque entity model pipeline. The intermittent one-level dragon eye difference remains open.
 
 ### Original model and eyes parity
 
@@ -189,3 +189,44 @@ rebuilding production classes (`run-ljr8p7oi`). The `ender-crystal` fixture (`ru
 populated frames, including 45/45 crystal-phase frames. All runs covered all four configurations with zero
 differing pixels and zero Vulkan validation errors. Paired captures show the rotating crystal at the healing
 beam endpoint in samples 68 (`list`), 70 (`list-regions`), 66 (`vbo`) and 66 (`vbo-regions`).
+
+### RenderPearl normal body
+
+At `478cbfdb`, the normal dragon body uses the RenderPearl opaque living-model pipeline. In 26.3,
+`EnderDragonRenderer.submit` queues the animated model with the dragon texture, packed light and overlay
+coordinates. `ModelFeatureRenderer` applies the pose and emits the quads for `entity_cutout`, with an opaque
+color target, a 0.1 alpha cutoff, culling disabled and reversed greater-or-equal depth testing with writes.
+
+Radiant supplies the 1.8.9 part poses and draw order, texture, UVs, lighting, lightmap, fog and alpha reference.
+The opaque pipeline tests less-or-equal and writes depth. The dying dragon draws the mask first and submits
+the textured body with depth equality, preserving the legacy dissolve cutouts.
+
+The two four-mode `dragon-overlays` runs (`run-i46_v2k0` and `run-brymxoid`) matched 589/592 populated
+frames with zero Vulkan validation errors. The measured static and dissolve phases matched 48/48 and 51/51,
+respectively. The first run matched all 74 frames in `list`, `vbo` and `vbo-regions`. The second matched
+all 74 frames in `list-regions`. In those runs, sample 26 shows the normal body in every configuration.
+Samples 64 (`list`) and 62 (the other three configurations) show matching dissolve cutouts.
+
+Each differing frame was in the flapping phase and differed on one grayscale pixel. In `run-i46_v2k0`,
+`list-regions` sample 42 at (441, 195) was 44 in OpenGL and 9 in Vulkan. In `run-brymxoid`, `list` sample
+39 at (510, 139) was 6 in OpenGL and 4 in Vulkan, and `vbo-regions` sample 41 at (453, 201) was 41 in OpenGL
+and 9 in Vulkan.
+
+A paired pose sweep (`run-_i8xz1iz`, display lists with render regions) used the old native body and the
+RenderPearl body on adjacent frames with the same pose. At animation time `0.48F`, native sample 239 matched,
+and RenderPearl sample 240 differed on two pixels near the feet by up to two RGB levels. Holding that pose
+(`run-pzchf7qi`) reproduced the difference in all 13 paired RenderPearl samples while the native samples matched.
+
+At `06374212`, the opaque living-model pipeline uses front-face culling for mirrored parts and retains the
+original triangle indices, preserving the order used for interpolation. The front-culling prototype
+(`run-w93sih3m`) matched all 28 populated frames at the fixed pose with zero validation errors.
+
+The final four-mode `dragon-overlays` fixture (`run-vgd5_ba1`) matched 296/296 populated frames with
+zero differing RGB pixels and zero Vulkan validation errors. It matched all 24 measured static frames,
+26 flapping frames and 25 dissolve frames. Sample 26 shows the normal body in every mode. Sample 64 in
+`vbo` and sample 62 in the other three modes show matching dissolve cutouts. The earlier flapping
+differences did not recur in this run.
+
+Production `check.py` at `06374212` matched 105/105 populated frames before the fixture
+(`run-80ungg2m`) and 116/116 after rebuilding production classes (`run-_bavx84n`). Both runs covered
+all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
