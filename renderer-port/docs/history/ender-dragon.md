@@ -2,7 +2,9 @@
 
 The dragon's normal body, depth-equal dissolve body and eyes, hurt overlay, dissolve mask, death rays and
 healing beam use RenderPearl. The End Crystal base and animated inner and outer parts use the RenderPearl
-opaque entity model pipeline. The intermittent one-level dragon eye difference remains open.
+opaque entity model pipeline. The depth-equal eyes match all four configurations in the fixed-pose sweep.
+An eye on/off control isolated the historical 46-pixel difference and two dissolve differences to the body.
+The body differences remain open at the recorded poses.
 
 ### Original model and eyes parity
 
@@ -46,14 +48,10 @@ validation errors.
 
 Before the crystal spawned, the first run's VBO-with-regions sample 12 differed by one red and blue level on 46
 dragon pixels. The matching captures are in `run/benchmarks/terrain-pair-16460793137962534359`. The repeat matched
-all 87 VBO-with-regions populated frames. The intermittent dragon eye difference remains open.
+all 87 VBO-with-regions populated frames. The [fixed-pose control](#depth-equal-eye-isolation) later reproduced
+the same 46 differing pixel locations with the eye layer disabled.
 
 Reproduce the fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/ender-crystal.init.gradle --warmup 2 --seconds 2`.
-
-### Next-session checks
-
-Port chest block entities and verify single and double models, lid motion, and breaking overlays. Revisit the
-intermittent dragon eye difference with a fixture that records the exact sampled wing pose.
 
 ### RenderPearl depth-equal eyes
 
@@ -230,3 +228,35 @@ differences did not recur in this run.
 Production `check.py` at `06374212` matched 105/105 populated frames before the fixture
 (`run-80ungg2m`) and 116/116 after rebuilding production classes (`run-_bavx84n`). Both runs covered
 all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+
+### Depth-equal eye isolation
+
+The live-pose fixture (`run-bgtnaocj`) recorded the exact interpolated animation time and partial tick for
+each sampled eye draw. It matched 786/788 populated frames. Display lists with render regions differed on
+one pixel each in dissolve samples 149 and 161. The affected poses were `0x1.2d23b2p4` and `0x1.5d23dcp4`.
+
+The isolated fixture (`run-dtguis_0`) suppressed the dragon's death rays, stepped through flapping poses
+and replayed both dissolve poses at death tick 86. It measured the RGB pixels changed by the OpenGL eye layer
+and compared them with Vulkan. All 25,259 eye pixels matched in 237 measured frames with visible eyes across
+the four configurations. Those frames include 36 static, 147 flapping, 20 hurt and 34 dissolve frames.
+The full-frame result was 542/573 exact with 211 differing pixels. Both runs had zero Vulkan validation errors.
+
+Sample 76 at pose `0x1.6p-3` had the same 46 differing pixel locations and Vulkan colors as the historical
+`run-1jg38zqm` sample 12 in all four configurations. In the replay, OpenGL showed `(20, 20, 20)` and Vulkan
+showed `(20, 19, 20)` at those locations. The original OpenGL value was `(19, 19, 19)`. All 152 sampled eye
+pixels matched in each configuration.
+
+In `run-25rnf1cg`, the VBO-with-regions control alternated eyes on and off on both backends at each of the
+three fixed poses. The 46 flapping differences were identical in samples 33 and 32. Both dissolve differences
+also persisted with the rays and eyes disabled. At `0x1.2d23b2p4`, pixel `(451, 237)` was `(19, 19, 19)` in
+OpenGL and `(20, 20, 20)` in Vulkan in samples 57 and 54. At `0x1.5d23dcp4`, pixel `(446, 237)` was
+`(21, 21, 21)` in OpenGL and `(19, 19, 19)` in Vulkan in samples 55 and 56. The eye draws changed the same
+152 flapping pixels and 20 dissolve pixels per pose by identical RGB amounts on both backends.
+The control had zero Vulkan validation errors.
+
+The production rebuild and `check.py` at `f1e24803`, which has the renderer from `06374212`, matched
+110/110 populated frames across all four configurations (`run-alna61ep`) with zero differing RGB pixels
+and zero Vulkan validation errors.
+
+Run the isolated comparison with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-eyes-isolated.init.gradle --warmup 2 --seconds 3`.
+Run the on/off control with `python renderer-port/tools/terrain_parity.py run --mode vbo-regions --init-script renderer-port/local/parity/fixtures/dragon-eyes-control.init.gradle --warmup 1 --seconds 3`.
