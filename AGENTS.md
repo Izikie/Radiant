@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the minecart body draw in `RenderMinecart` through RenderPearl. Verify its appearance
-  and damage rocking across all four configurations.
-- **Last verified renderer commit.** At `803ddcac`, RenderPearl drew all five boat hull parts. The final
-  production `check.py` matched 109/109 populated frames (`run-wvoxng68`). The boat fixture matched 227/227
-  populated frames (`run-i36oiy__`), with the hull visible at rest in 165 frames and rocking in 59. Both runs
+- **Next step.** Port the wither skull model draw in `RenderWitherSkull` through RenderPearl. Verify regular
+  and invulnerable skulls across all four configurations.
+- **Last verified renderer commit.** At `c5fa2d59`, RenderPearl drew all six minecart body parts. The final
+  production `check.py` matched 110/110 populated frames (`run-tgovyn3e`). The minecart fixture matched 235/235
+  populated frames (`run-v3aj4lc_`), with the body visible at rest in 161 frames and rocking in 55. Both runs
   covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** Some model draws in `ItemFeatureRenderer` still record native Vulkan commands,
-  including the minecart body. In the initial production run (`run-dsqtsru4`, display lists, sample 10),
+  including the wither skull model. In the initial production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
