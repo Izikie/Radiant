@@ -1,9 +1,9 @@
 # Item frames and their contents
 
-**Current state.** At `d6464a70`, RenderPearl draws framed compasses. The fixture and VBO rerun
-matched 205/205 populated frames across all four terrain configurations, with distinct compass headings
-and each frame body drawn before its compass. The initial VBO fixture reproduced the intermittent
-one-level red difference on the enchanted sword.
+**Current state.** At `fa6b2b0c`, RenderPearl draws framed skulls. The fixture matched 235/235
+populated frames across all four terrain configurations. It verified that each frame body draws
+before its skull for all five skull types. The framed compass fixture at `d6464a70` reproduced
+the intermittent one-level red difference on the enchanted sword.
 
 Minecraft 26.3's `ItemFrameRenderer` submits the frame model before its contents. A map uses the custom
 geometry path. Other items submit their extracted item render state with the frame's pose and light.
@@ -79,3 +79,35 @@ Set `RADIANT_FRAME_FIXTURE_INTERVAL=13` and run
 `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/framed-compass.init.gradle --warmup 2 --seconds 4`.
 The VBO rerun added `--mode vbo`. Verify both headings and draw order with
 `renderer-port/local/parity/fixtures/verify-framed-compasses.py` and the run directory.
+
+## Framed skulls through RenderPearl
+
+Minecraft 26.3 submits framed contents in the fixed display context. Its `SkullSpecialRenderer`
+uses the same model submission as placed skulls. In Radiant, `ItemFeatureRenderer` routes framed
+skull parts through the existing RenderPearl built-in model pipeline in the frame's submission
+order. It uses the 1.8.9 pose, texture, cutout threshold, blend, lightmap and cull state.
+
+The fixture drew skeleton, wither skeleton, zombie, default player and creeper heads at two sets
+of item-frame rotations. It checked for visible RGB changes from each frame body and its contents
+and verified that Vulkan submitted each body before its skull through RenderPearl. Shader packs,
+antialiasing and anisotropic filtering were off.
+
+| Terrain configuration | Exact/populated frames | All five skulls visible with body-first draws | Run |
+| --- | ---: | ---: | --- |
+| Display lists | 59/59 | 59 | `run-j4lxuyv0` |
+| Display lists with render regions | 59/59 | 58 | `run-o7hd8t_r` |
+| VBOs | 59/59 | 58 | `run-o7hd8t_r` |
+| VBOs with render regions | 58/58 | 58 | `run-o7hd8t_r` |
+
+All passing modes reported zero differing RGB pixels and zero Vulkan validation errors. An
+independent comparison matched all 119 saved RGB pairs. The initial display-list fixture stopped
+after a window or screen change before the first populated comparison.
+
+Production `check.py` at `fa6b2b0c` matched 102/102 populated frames (`run-o1tq2cmo`). After
+rebuilding without the fixture overrides, it matched 91/91 (`run-osu44oem`). Both runs covered
+all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+
+Run the fixture with
+`python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/framed-skulls.init.gradle --warmup 2 --seconds 4`.
+The display-list rerun added `--mode list`. Check visibility, draw order and saved RGB pairs with
+`renderer-port/local/parity/fixtures/verify-framed-skulls.py` and the run directory.

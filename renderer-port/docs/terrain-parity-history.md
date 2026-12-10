@@ -44,7 +44,7 @@
 - <a id="fishing"></a>[Fishing bobber and line](history/fishing.md) · `5290fee8`, `994acf2b` (71 exact RenderPearl fixture frames across all four configurations, with both bobbers and lines visible in 70 frames)
 - <a id="end-portal"></a>[End portal surface](history/end-portal.md) · `8df96a55`, `ee793d0a`, `a559d721`, `f6621fdd` (343 exact RenderPearl fixture frames across all four configurations, with all four tiles submitted in 329 frames)
 - <a id="maps"></a>[Held and framed maps](history/maps.md) · `7f0663fc` (240 exact held-map and 208 exact framed-map fixture frames with RenderPearl across all four configurations)
-- <a id="item-frames"></a>[Item frames and their contents](history/item-frames.md) · `3758ba95`, `ebc1818e`, `e0e18725`, `7f0663fc`, `d6464a70` (205 exact RenderPearl fixture frames with both compass headings and frame draw order verified across all four configurations)
+- <a id="item-frames"></a>[Item frames and their contents](history/item-frames.md) · `3758ba95`, `ebc1818e`, `e0e18725`, `7f0663fc`, `d6464a70`, `fa6b2b0c` (235 exact RenderPearl fixture frames with all five skull types and frame draw order verified across all four configurations)
 - <a id="spawners"></a>[Mob spawner previews](history/spawners.md)
 - <a id="vehicle-skull"></a>[Boat hull, minecart body and display blocks, and wither skull models](history/vehicle-skull.md) · `792b5c89`, `4fcbca08`, `62900a09`
 - <a id="first-person"></a>[First-person hands, items and screen effects](history/first-person.md) · `7c8dca54` (56 exact fixture frames with RenderPearl block, water and fire overlays across all four configurations)
