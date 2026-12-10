@@ -78,3 +78,23 @@ pixels, rocking angles, the draw path, and saved RGB pairs.
 Production `check.py` matched 100 of 100 populated frames (`run-wy6jlodz`). After the fixture run, it
 rebuilt production classes and matched 110 of 110 populated frames (`run-tgovyn3e`). Both runs covered
 all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+
+## RenderPearl wither skull model
+
+At `0d5e3ccb`, `RenderWitherSkull` submits the skull through RenderPearl's opaque entity-model pipeline.
+The 26.3 `WitherSkullRenderer` submits its textured head model after applying the projectile pose and choosing
+the regular or dangerous texture. Radiant captures the 1.8.9 head at that point with its interpolated yaw and
+pitch, bound texture, lightmap, and disabled culling.
+
+The focused fixture (`run-y612mzvq`) matched 248 of 248 populated frames with zero differing RGB pixels and
+zero Vulkan validation errors across all four configurations. The regular and invulnerable skulls both
+contributed visible pixels in 222 frames. The fixture confirmed that each skull used the opaque RenderPearl
+pipeline and compared 126 saved OpenGL and Vulkan RGB pairs.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/wither-skull.init.gradle --warmup 2 --seconds 8`.
+Run `python renderer-port/local/parity/fixtures/verify-wither-skull.py <run-directory>` to verify both variants,
+the RenderPearl draws, and the saved RGB pairs.
+
+Production `check.py` matched 101 of 101 populated frames (`run-v5k648ec`). After the fixture run, it
+rebuilt production classes and matched 105 of 105 populated frames (`run-q2ry_gz8`). Both runs covered
+all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
