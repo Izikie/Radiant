@@ -18,16 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port framed banner item draws through RenderPearl in `ItemFeatureRenderer`. Verify their
-  appearance and item-frame draw order across all four configurations.
-- **Last verified renderer commit.** At `64513981`, RenderPearl drew framed regular, trapped and ender chests.
-  The final production `check.py` matched 45/45 populated frames (`run-uf72ksdj`). The chest fixture matched
-  133/133 populated frames (`run-pftd4vqo`), with all three variants visible and their frame bodies drawn first
-  in 132 frames. Both runs covered all four configurations with zero differing RGB pixels and zero Vulkan
+- **Next step.** Port the boat hull draw in `RenderBoat` through RenderPearl. Verify its appearance and
+  damage rocking across all four configurations.
+- **Last verified renderer commit.** At `db15bd4e`, RenderPearl drew framed plain and patterned banners.
+  The final production `check.py` matched 42/42 populated frames (`run-a53tg38v`). The banner fixture matched
+  131/131 populated frames (`run-72y0lzql`), with all three banners visible and their frame bodies drawn first
+  in every frame. Both runs covered all four configurations with zero differing RGB pixels and zero Vulkan
   validation errors.
-- **Remaining gap.** Some draws in `ItemFeatureRenderer` still record native Vulkan commands, including framed
-  banners. In the initial
-  production run (`run-dsqtsru4`, display lists, sample 10), 774 arm pixels differed by one green-channel level
+- **Remaining gap.** Some model draws in `ItemFeatureRenderer` still record native Vulkan commands,
+  including the boat hull. In the initial production run (`run-dsqtsru4`, display lists, sample 10),
+  774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
   One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
