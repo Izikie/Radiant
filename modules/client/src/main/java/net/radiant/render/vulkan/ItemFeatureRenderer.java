@@ -132,7 +132,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         private static boolean isRenderPearlFramedModel(ItemStack stack) {
             var item = stack.getItem();
             var block = Block.getBlockFromItem(item);
-            return item == Items.SKULL || block == Blocks.CHEST || block == Blocks.TRAPPED_CHEST || block == Blocks.ENDER_CHEST;
+            return item == Items.SKULL || item == Items.BANNER
+                    || block == Blocks.CHEST || block == Blocks.TRAPPED_CHEST || block == Blocks.ENDER_CHEST;
         }
 
         void submitMobAppearance(Batch batch, int[] quads) {
