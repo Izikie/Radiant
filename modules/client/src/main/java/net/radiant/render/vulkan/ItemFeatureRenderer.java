@@ -12,8 +12,10 @@ import com.mojang.renderpearl.backend.api.RenderPassBackend;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
+import net.minecraft.block.Block;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.TextureCompass;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import org.joml.Matrix4f;
@@ -120,11 +122,17 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
 
         void submitSpecial(Batch batch, int[] quads, ItemStack framedItem) {
-            boolean useRenderPearl = batch == firstPersonItems
-                    || (framedItem == null ? batch == drops || batch == litParticles : framedItem.getItem() == Items.SKULL);
+            boolean useRenderPearl = batch == firstPersonItems || (framedItem == null
+                    ? batch == drops || batch == litParticles : isRenderPearlFramedModel(framedItem));
             Material material = useRenderPearl ? Material.BUILT_IN_MODEL
                     : glIsEnabled(GL_CULL_FACE) ? Material.SPECIAL : Material.SPECIAL_UNCULLED;
             submit(batch, quads, material, boundTexture(), false);
+        }
+
+        private static boolean isRenderPearlFramedModel(ItemStack stack) {
+            var item = stack.getItem();
+            var block = Block.getBlockFromItem(item);
+            return item == Items.SKULL || block == Blocks.CHEST || block == Blocks.TRAPPED_CHEST || block == Blocks.ENDER_CHEST;
         }
 
         void submitMobAppearance(Batch batch, int[] quads) {
