@@ -151,8 +151,8 @@ final class VulkanTerrainScene implements VulkanScene {
         damagePipeline = new VulkanBlockDamagePipeline(device);
         damagePipeline.initialize(colorFormat, depthFormat());
         if (weatherPipeline != null) weatherPipeline.close();
-        weatherPipeline = new VulkanWeatherPipeline(device);
-        weatherPipeline.initialize(colorFormat, depthFormat(), lightmap);
+        weatherPipeline = new VulkanWeatherPipeline(renderDevice);
+        weatherPipeline.initialize(colorFormat, depthFormat());
         if (borderPipeline != null) borderPipeline.close();
         borderPipeline = new VulkanWorldBorderPipeline(device);
         borderPipeline.initialize(colorFormat, depthFormat());
@@ -191,7 +191,7 @@ final class VulkanTerrainScene implements VulkanScene {
         itemRenderer.prepare(physicalDevice, queue, commands, items);
         if (!particles.isEmpty()) particlePipeline.prepare(particles);
         if (border.vertices != null) borderPipeline.prepare(physicalDevice, queue, commands, border);
-        if (!weather.batches.isEmpty()) weatherPipeline.prepare(physicalDevice, queue, commands, weather);
+        if (!weather.isEmpty()) weatherPipeline.prepare(weather);
         if (clouds.visible) cloudPipeline.prepare(physicalDevice, queue, commands, clouds);
         Atlas snapshot = pendingAtlas;
         pendingAtlas = null;
@@ -330,7 +330,7 @@ final class VulkanTerrainScene implements VulkanScene {
             itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.litParticles, items.drops.vertexCount());
         }
         if (!particles.isEmpty()) particlePipeline.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, particles);
-        if (!weather.batches.isEmpty()) weatherPipeline.draw(stack, commands, indices, weather);
+        if (!weather.isEmpty()) weatherPipeline.draw(stack, pass, quadIndices, lightmap, weather);
         if (border.vertices != null) borderPipeline.draw(stack, commands, indices, border);
         if (!terrain) return;
         if (!frame.translucent.isEmpty()) {

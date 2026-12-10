@@ -1,6 +1,5 @@
 package net.radiant.render.vulkan;
 
-import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.renderpearl.api.textures.AddressMode;
@@ -116,11 +115,7 @@ final class VulkanParticlePipeline implements AutoCloseable {
         var blend = new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA,
                 BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA);
         var state = new CreateInfo(name, shaders,
-                List.of(new CreateInfo.VertexBuffer(0, VulkanParticleVertices.STRIDE, 0)),
-                List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RGB32_FLOAT),
-                        new CreateInfo.AttribBinding(0, 1, 12, GpuFormat.RG32_FLOAT),
-                        new CreateInfo.AttribBinding(0, 2, 20, GpuFormat.RGBA8_UNORM),
-                        new CreateInfo.AttribBinding(0, 3, 24, GpuFormat.RG16_SINT)),
+                VulkanParticleVertices.BUFFERS, VulkanParticleVertices.ATTRIBUTES,
                 List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER),
                         new BindGroupLayout.UniformDescription("TerrainUniform", UniformType.UNIFORM_BUFFER),
                         new BindGroupLayout.UniformDescription("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER),
