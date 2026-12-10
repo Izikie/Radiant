@@ -52,7 +52,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SPECIAL, SPECIAL_UNCULLED, SHADOW, FIRE, TEXTURED_OPAQUE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, SPECIAL_CULL_FRONT, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
-        EXPLOSION, EXPLOSION_BLENDED }
+        EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -233,7 +233,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 vertices[i + 4] = vertices[i + 3];
                 vertices[i + 3] = color;
             }
-            submit(batch, vertices, glIsEnabled(GL_BLEND) ? Material.SPECIAL : Material.TEXTURED_OPAQUE, boundTexture(), false);
+            Material material = glIsEnabled(GL_BLEND) ? Material.EXPERIENCE_ORB_BLENDED : Material.EXPERIENCE_ORB;
+            submit(batch, vertices, material, boundTexture(), false);
         }
 
         void submitExplosion(Batch batch, int[] vertices) {
@@ -1183,6 +1184,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case BUILT_IN_MODEL -> "Built-in item model";
                     case SHADOW -> "Entity shadow";
                     case FOOTPRINT -> "Footprint particle";
+                    case EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED -> "Experience orb";
                     case EXPLOSION, EXPLOSION_BLENDED -> "Explosion particle";
                     case OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL -> "Living model";
                     case OPAQUE_CUSTOM_GEOMETRY -> "Opaque entity texture";
@@ -1234,7 +1236,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         int instance = 0;
         for (Submit model : batch.models) {
             BackendRenderPipeline featurePipeline = switch (model.material) {
-                case ATLAS, EXPLOSION_BLENDED -> solidItemPipeline;
+                case ATLAS, EXPLOSION_BLENDED, EXPERIENCE_ORB_BLENDED -> solidItemPipeline;
                 case GLINT -> solidGlintPipeline;
                 case BUILT_IN_MODEL, HELD_ITEM -> model.cullMode == VK_CULL_MODE_NONE
                         ? solidUnculledModelPipeline : solidItemPipeline;
@@ -1244,6 +1246,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case SHADOW -> shadowPipeline;
                 case FOOTPRINT -> footprintPipeline;
                 case FIRE, EXPLOSION -> firePipeline;
+                case EXPERIENCE_ORB -> opaqueLivingModelPipeline;
                 case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY -> model.cullMode == VK_CULL_MODE_NONE
                         ? opaqueUnculledLivingModelPipeline : opaqueLivingModelPipeline;
                 case TRANSLUCENT_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_NONE
@@ -1290,7 +1293,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             if (featurePipeline != null) {
                 VulkanTexture texture = switch (model.material) {
                     case GLINT, HELD_GLINT -> glintTexture;
-                    case BUILT_IN_MODEL, SHADOW, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
+                    case BUILT_IN_MODEL, SHADOW, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED,
                             OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                             DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
@@ -1337,6 +1340,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             }
             long modelPipeline = switch (model.material) {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
+                        EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED,
                         OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE,
