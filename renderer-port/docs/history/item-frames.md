@@ -1,9 +1,10 @@
 # Item frames and their contents
 
-**Current state.** At `fa6b2b0c`, RenderPearl draws framed skulls. The fixture matched 235/235
-populated frames across all four terrain configurations. It verified that each frame body draws
-before its skull for all five skull types. The framed compass fixture at `d6464a70` reproduced
-the intermittent one-level red difference on the enchanted sword.
+**Current state.** At `64513981`, RenderPearl draws framed regular, trapped and ender chests.
+The chest fixture matched 133/133 populated frames across all four terrain configurations, with
+all three chests visible and their frame bodies drawn first in 132 frames. The earlier skull
+fixture verified the same order for all five skull types at `fa6b2b0c`. The framed compass fixture
+at `d6464a70` reproduced the intermittent one-level red difference on the enchanted sword.
 
 Minecraft 26.3's `ItemFrameRenderer` submits the frame model before its contents. A map uses the custom
 geometry path. Other items submit their extracted item render state with the frame's pose and light.
@@ -111,3 +112,34 @@ Run the fixture with
 `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/framed-skulls.init.gradle --warmup 2 --seconds 4`.
 The display-list rerun added `--mode list`. Check visibility, draw order and saved RGB pairs with
 `renderer-port/local/parity/fixtures/verify-framed-skulls.py` and the run directory.
+
+## Framed chests through RenderPearl
+
+Minecraft 26.3 submits the frame model before its contents. The fixed item layer delegates
+chests to `ChestSpecialRenderer`, which submits the textured chest model with its pose and light
+to the model feature. Radiant retains the legacy item-model geometry and captured pose, texture,
+lighting and raster state. `ItemFeatureRenderer` uses the existing RenderPearl built-in item
+pipeline for all three chest variants in the frame's ordered submissions.
+
+The fixture used regular, trapped and ender chests in north- and west-facing frames at two sets
+of item rotations. It checked RGB changes from each frame body and chest, and verified that
+all body draws preceded the three RenderPearl draws for the lid, latch and base. Shader packs,
+antialiasing and anisotropic filtering were off.
+
+| Terrain configuration | Exact/populated frames | All three chests visible with body-first draws | Saved RGB pairs |
+| --- | ---: | ---: | ---: |
+| Display lists | 33/33 | 33 | 17 |
+| Display lists with render regions | 32/32 | 32 | 17 |
+| VBOs | 35/35 | 34 | 18 |
+| VBOs with render regions | 33/33 | 33 | 17 |
+
+The fixture (`run-pftd4vqo`) reported zero differing RGB pixels and zero Vulkan validation
+errors. The independent verifier matched all 69 saved RGB pairs. Production `check.py` at
+`64513981` matched 43/43 populated frames (`run-tobu6wq9`) and matched 45/45 after rebuilding
+without the fixture overrides (`run-uf72ksdj`). Both production runs covered all four
+configurations with zero differing RGB pixels and zero Vulkan validation errors.
+
+Run the fixture with
+`python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/framed-chests.init.gradle --warmup 2 --seconds 4`.
+Check visibility, draw order and saved RGB pairs with
+`renderer-port/local/parity/fixtures/verify-framed-chests.py` and the run directory.
