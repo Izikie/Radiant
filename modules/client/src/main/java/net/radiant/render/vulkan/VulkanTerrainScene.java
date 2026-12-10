@@ -154,7 +154,7 @@ final class VulkanTerrainScene implements VulkanScene {
         weatherPipeline = new VulkanWeatherPipeline(renderDevice);
         weatherPipeline.initialize(colorFormat, depthFormat());
         if (borderPipeline != null) borderPipeline.close();
-        borderPipeline = new VulkanWorldBorderPipeline(device);
+        borderPipeline = new VulkanWorldBorderPipeline(renderDevice);
         borderPipeline.initialize(colorFormat, depthFormat());
         pipeline = new VulkanTerrainPipeline(renderDevice);
         pipeline.initialize(colorFormat, depthFormat());
@@ -190,7 +190,7 @@ final class VulkanTerrainScene implements VulkanScene {
         if (damage.vertices != null) damagePipeline.prepare(physicalDevice, damage);
         itemRenderer.prepare(physicalDevice, queue, commands, items);
         if (!particles.isEmpty()) particlePipeline.prepare(particles);
-        if (border.vertices != null) borderPipeline.prepare(physicalDevice, queue, commands, border);
+        if (border.vertices != null) borderPipeline.prepare(border);
         if (!weather.isEmpty()) weatherPipeline.prepare(weather);
         if (clouds.visible) cloudPipeline.prepare(physicalDevice, queue, commands, clouds);
         Atlas snapshot = pendingAtlas;
@@ -331,7 +331,7 @@ final class VulkanTerrainScene implements VulkanScene {
         }
         if (!particles.isEmpty()) particlePipeline.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, particles);
         if (!weather.isEmpty()) weatherPipeline.draw(stack, pass, quadIndices, lightmap, weather);
-        if (border.vertices != null) borderPipeline.draw(stack, commands, indices, border);
+        if (border.vertices != null) borderPipeline.draw(stack, pass, quadIndices, border);
         if (!terrain) return;
         if (!frame.translucent.isEmpty()) {
             drawCalls += pipeline.drawTranslucent(pass, quadIndices, frame.translucent, atlas, lightmap);
