@@ -42,7 +42,7 @@ public class RenderWitherSkull extends Render<EntityWitherSkull> {
         GlStateManager.scale(-1.0F, -1.0F, 1.0F);
         GlStateManager.enableAlpha();
         this.bindEntityTexture(entity);
-        VulkanTerrainPreview.withLivingLayer(() ->
+        VulkanTerrainPreview.withLivingModel(() ->
                 this.skeletonHeadModel.render(entity, 0.0F, 0.0F, 0.0F, f, f1, f2));
         GlStateManager.popMatrix();
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
