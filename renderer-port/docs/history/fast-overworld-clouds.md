@@ -8,3 +8,22 @@ The reload fixture exposed an empty translucent re-sort that queued a pooled buf
 
 The production route matched all 171 samples across the four modes (`run-8788xo7b`). A separate VBO regression for the shared texture bindings matched all 47 sun and moon samples (`run-qi2wngj6`). All these positive runs finished with zero Vulkan validation errors. Repeat the cloud fixture with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/fast-clouds.init.gradle --seconds 6`.
 
+## RenderPearl submission
+
+At `0c30f6ea`, the fast cloud draw uses a RenderPearl pipeline, sampled texture, vertex buffer, fog uniform and indexed
+draw. Minecraft 26.3 submits clouds during classic transparency after translucent terrain. Radiant 1.8.9 draws
+clouds before terrain when the eye is below the layer and after translucent terrain when the eye is above it. The
+port keeps those two submission points and uses the cached OpenGL quads, texture filtering and wrap modes, alpha
+test, blend factors and fog.
+
+The four-mode fixture matched 619/619 populated frames with zero differing RGB pixels and zero Vulkan validation
+errors (`run-b2l6ypzl`). It measured 213 populated frames with visible fast clouds. The fixture covered fast
+clouds below and above the layer, including 73 visible fast-cloud frames after reloading a 128-pixel-wide,
+linearly filtered texture with partial alpha. The original nearest-filtered texture was 256 pixels wide. Each
+configuration rebuilt the mesh in every active fast-cloud stage, and all 72 measured clouds-off frames matched.
+
+After restoring the production classes, `check.py` matched 105/105 populated frames with zero differing RGB
+pixels and zero Vulkan validation errors across all four configurations (`run-ihj85u63`).
+
+Repeat the shared fixture with
+`python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/cloud-renderpearl.init.gradle --warmup 2 --seconds 27`.

@@ -14,8 +14,8 @@
 - <a id="sunrise-and-sunset"></a>[Sunrise and sunset](history/sunrise-and-sunset.md) · `b6fa98c4`, `221234f5` (112 exact populated dusk and dawn fixture frames with RenderPearl)
 - <a id="textured-sun-and-moon"></a>[Textured sun and moon](history/textured-sun-and-moon.md) · `c59f5405`, `2a6b11cc` (272 exact populated celestial fixture frames with RenderPearl)
 - <a id="seeded-overworld-stars"></a>[Seeded overworld stars](history/seeded-overworld-stars.md) · `bcb460c6`, `0e59c93c` (221 exact populated night fixture frames with RenderPearl)
-- <a id="fast-overworld-clouds"></a>[Fast overworld clouds](history/fast-overworld-clouds.md) · `70bed0d6`
-- <a id="fancy-overworld-clouds"></a>[Fancy overworld clouds](history/fancy-overworld-clouds.md) · `b9825147`
+- <a id="fast-overworld-clouds"></a>[Fast overworld clouds](history/fast-overworld-clouds.md) · `70bed0d6`, `0c30f6ea` (213 visible fast-cloud frames in the exact four-mode RenderPearl fixture)
+- <a id="fancy-overworld-clouds"></a>[Fancy overworld clouds](history/fancy-overworld-clouds.md) · `b9825147`, `0c30f6ea` (316 visible fancy-cloud frames in the exact four-mode RenderPearl fixture)
 - <a id="rain-and-snow"></a>[Rain and snow](history/rain-and-snow.md) · `975895a7`, `537bcc59` (180 exact RenderPearl fixture frames across all four configurations, including 119 wet frames with both textures)
 - <a id="world-border"></a>[World border](history/world-border.md) · `7ad19f64`, `ec791378` (420 exact RenderPearl fixture frames across all four configurations)
 - <a id="block-selection-outline"></a>[Block selection outline](history/block-selection-outline.md) · `6bd11fbe`, `6cc0da09` (149 exact RenderPearl fixture frames across all four configurations)
