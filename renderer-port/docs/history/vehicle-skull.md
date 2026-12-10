@@ -58,3 +58,23 @@ rocking angles, draw path, and saved RGB pairs.
 Production `check.py` matched 110 of 110 populated frames (`run-xigflvk4`). After the fixture run, it
 rebuilt production classes and matched 109 of 109 populated frames (`run-wvoxng68`). Both runs covered
 all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+
+## RenderPearl minecart body
+
+At `c5fa2d59`, `RenderMinecart` submits all six legacy body parts through RenderPearl's opaque entity-model
+pipeline. The 26.3 `AbstractMinecartRenderer` applies the rail pose and damage rocking, submits any display
+block, and then submits the textured body. Radiant captures the body at that point with the 1.8.9 geometry,
+including the inner floor, texture, pose, lightmap, and cull state.
+
+The focused fixture (`run-v3aj4lc_`) matched 235 of 235 populated frames with zero differing RGB pixels and
+zero Vulkan validation errors across all four configurations. The body contributed visible pixels in 161
+frames at rest and 55 while rocking. Each configuration captured both hit directions and both signs of
+the rocking angle. The fixture verified all six body draws through RenderPearl and compared 120 saved RGB pairs.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/minecart-body.init.gradle --warmup 2 --seconds 8`.
+Run `python renderer-port/local/parity/fixtures/verify-minecart-body.py <run-directory>` to verify visible body
+pixels, rocking angles, the draw path, and saved RGB pairs.
+
+Production `check.py` matched 100 of 100 populated frames (`run-wy6jlodz`). After the fixture run, it
+rebuilt production classes and matched 110 of 110 populated frames (`run-tgovyn3e`). Both runs covered
+all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
