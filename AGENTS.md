@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the block damage overlay from `VulkanBlockDamagePipeline` through RenderPearl. Verify
-  multiple crack stages, depth bias, adjacent blocks and cleanup across all four configurations.
-- **Last verified renderer commit.** At `6cc0da09`, RenderPearl drew the block selection outline. The final production
-  `check.py` matched 106/106 populated frames (`run-qsuei88p`). The slab fixture matched 149/149 populated frames
-  (`run-l_f4u10p`) across all four configurations, including 36 frames with the slab selected. Both runs reported
-  zero differing RGB pixels and zero Vulkan validation errors. Fixture controls confirmed two-pixel coverage,
-  40% black blending and terrain occlusion.
-- **Remaining gap.** The block damage overlay and other world draws still record native Vulkan commands. In the initial
+- **Next step.** Port fast and fancy clouds from `VulkanCloudPipeline` through RenderPearl. Verify cloud layer
+  placement, the fancy depth and color draws, mesh rebuilds and texture reloads across all four configurations.
+- **Last verified renderer commit.** At `5a70240d`, RenderPearl drew the block damage overlay. The final production
+  `check.py` matched 102/102 populated frames (`run-n34eti7_`). The damage fixture matched 366/366 populated frames
+  (`run-82m_u6x6`), including 108 measured frames with active cracks, across all four configurations. Both runs
+  reported zero differing RGB pixels and zero Vulkan validation errors. The fixture confirmed damage on both blocks
+  and cleanup. Disabling Vulkan depth bias caused differences during active damage in all four configurations.
+- **Remaining gap.** Clouds and some entity draws still record native Vulkan commands. In the initial
   production run (`run-dsqtsru4`, display lists, sample 10), 774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
   The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
