@@ -38,3 +38,23 @@ baked cage and normal living-entity submissions for a spinning pig preview. The 
 are in `run/benchmarks/terrain-pair-8159775787341669615`.
 
 Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/minecart-spawner.init.gradle --warmup 2 --seconds 4`.
+
+## RenderPearl boat hull
+
+At `803ddcac`, `RenderBoat` submits its five hull parts through RenderPearl's opaque entity-model pipeline.
+The 26.3 `AbstractBoatRenderer` submits the textured model after applying yaw and damage rocking. Radiant
+captures its existing five-part hull at the same point in the draw, using the 1.8.9 geometry, texture, pose,
+lightmap, and cull state.
+
+The focused fixture (`run-i36oiy__`) matched 227 of 227 populated frames with zero differing RGB pixels and
+zero Vulkan validation errors across all four configurations. The hull contributed visible pixels in 224
+frames, with 165 at rest and 59 rocking. In every configuration, the fixture alternated the hit direction,
+captured both signs of the rocking angle, and logged all five hull parts drawing through RenderPearl.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/boat-hull.init.gradle --warmup 2 --seconds 8`.
+Run `python renderer-port/local/parity/fixtures/verify-boat-hull.py <run-directory>` to verify the visible hull,
+rocking angles, draw path, and saved RGB pairs.
+
+Production `check.py` matched 110 of 110 populated frames (`run-xigflvk4`). After the fixture run, it
+rebuilt production classes and matched 109 of 109 populated frames (`run-wvoxng68`). Both runs covered
+all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
