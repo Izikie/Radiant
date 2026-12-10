@@ -14,6 +14,8 @@ import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.TextureCompass;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -117,9 +119,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
             }
         }
 
-        void submitSpecial(Batch batch, int[] quads, boolean framed) {
-            Material material = batch == firstPersonItems || (!framed && (batch == drops || batch == litParticles))
-                    ? Material.BUILT_IN_MODEL
+        void submitSpecial(Batch batch, int[] quads, ItemStack framedItem) {
+            boolean useRenderPearl = batch == firstPersonItems
+                    || (framedItem == null ? batch == drops || batch == litParticles : framedItem.getItem() == Items.SKULL);
+            Material material = useRenderPearl ? Material.BUILT_IN_MODEL
                     : glIsEnabled(GL_CULL_FACE) ? Material.SPECIAL : Material.SPECIAL_UNCULLED;
             submit(batch, quads, material, boundTexture(), false);
         }
