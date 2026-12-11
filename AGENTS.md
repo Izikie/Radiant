@@ -18,16 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Check which native fallback states still reach `ItemFeatureRenderer.submitLivingModel` through
-  `ModelCapture.LIVING`, including the base entity and vehicle callers that bypass `supportsLivingLayer`.
+- **Next step.** Trace the blend state after the spectator outline pass in `RenderGlobal.renderEntities` and
+  check which base-model or vehicle draws reach the remaining native fallbacks through `ModelCapture.LIVING`.
   For the next reachable draw, check its 26.3 submission and OpenGL appearance before porting it.
-- **Last verified renderer commit.** At `8137ae2b`, RenderPearl draws slime shells with depth writes and
-  source-alpha blending. Production `check.py` matched 105/105 populated frames (`run-2rw69lac`) and 111/111
-  after rebuilding without fixture overrides (`run-y4mn_kxw`). The fixture matched 288/288 (`run-2qhm6r0m`),
-  including 145 with shells enabled. All runs covered all four configurations with zero differing RGB pixels
-  and zero Vulkan validation errors.
+- **Last verified renderer commit.** At `51b1a212`, RenderPearl draws opaque models with inherited depth writes
+  disabled. Production `check.py` matched 110/110 populated frames (`run-sub1bj9i`). The fixture matched 192/192
+  (`run-4oqsiwtq`), including 48 frames with the boat, wither skull and pig inheriting the powered creeper's
+  depth mask. Both runs covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
-  in `ItemFeatureRenderer`. Their remaining reachable draws need to be identified.
+  in `ItemFeatureRenderer`. The textured LEQUAL case with both blending and depth writes disabled now uses RenderPearl
+  for back-face or disabled culling. Identify the draws that still reach the native branches.
   In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
