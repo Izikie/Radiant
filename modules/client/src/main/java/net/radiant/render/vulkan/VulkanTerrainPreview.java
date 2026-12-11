@@ -342,6 +342,13 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         withModelCapture(ModelCapture.ENTITY_OUTLINE, render);
     }
 
+    public static Runnable outlineSobelStateCapture() {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || preview.terrain.items.entityOutlines.isEmpty()) return null;
+        // The legacy blend cache can leave blending disabled when Sobel follows the prior frame's blit.
+        return () -> preview.terrain.blendOutlineEdges = glIsEnabled(GL_BLEND);
+    }
+
     public static void compositeEntityOutline(Runnable composite) {
         VulkanTerrainPreview preview = active;
         if (preview != null && preview.comparison != null && preview.comparison.active()) {

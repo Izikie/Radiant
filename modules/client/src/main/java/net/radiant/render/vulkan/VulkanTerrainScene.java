@@ -41,6 +41,7 @@ final class VulkanTerrainScene implements VulkanScene {
     private VulkanCloudPipeline cloudPipeline;
     private VulkanBlockOutlinePipeline outlinePipeline;
     private VulkanEntityOutlines entityOutlines;
+    boolean blendOutlineEdges;
     final VulkanBlockOutlinePipeline.State outline = new VulkanBlockOutlinePipeline.State();
     private VulkanBlockDamagePipeline damagePipeline;
     final VulkanBlockDamagePipeline.State damage = new VulkanBlockDamagePipeline.State();
@@ -268,7 +269,7 @@ final class VulkanTerrainScene implements VulkanScene {
             }
             if (!items.entityOutlines.isEmpty()) {
                 int outlineVertex = handVertex + items.firstPersonItems.vertexCount() + items.screenEffects.vertexCount();
-                entityOutlines.addPasses(graph, stack, view, mainOutput, hudTarget, color,
+                entityOutlines.addPasses(graph, stack, view, mainOutput, hudTarget, color, blendOutlineEdges,
                         pass -> itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap,
                                 items.entityOutlines, outlineVertex));
             }

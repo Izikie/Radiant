@@ -563,7 +563,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
                 this.renderManager.setRenderOutlines(false);
                 RenderHelper.enableStandardItemLighting();
                 GlStateManager.depthMask(false);
-                this.entityOutlineShader.loadShaderGroup(partialTicks);
+                this.entityOutlineShader.loadShaderGroup(partialTicks, VulkanTerrainPreview.outlineSobelStateCapture());
                 GlStateManager.enableLighting();
                 GlStateManager.depthMask(true);
                 this.mc.getFramebuffer().bindFramebuffer(false);

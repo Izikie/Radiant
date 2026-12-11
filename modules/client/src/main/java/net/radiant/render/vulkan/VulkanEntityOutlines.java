@@ -83,7 +83,7 @@ final class VulkanEntityOutlines implements AutoCloseable {
 
     private final VulkanDevice device;
     private final GpuSampler sampler;
-    private final BackendRenderPipeline sobel, horizontal, vertical, blit, composite;
+    private final BackendRenderPipeline sobel, blendedSobel, horizontal, vertical, blit, composite;
     private VulkanRenderTarget outline, swap;
 
     VulkanEntityOutlines(VulkanDevice device, int mainFormat) {
@@ -94,7 +94,8 @@ final class VulkanEntityOutlines implements AutoCloseable {
         try (var vertex = VulkanGraphics.spirvModule("#version 450\nlayout(location=0) out vec2 texCoord;\n" + SCREEN,
                 ShaderType.VERTEX, shaderc_glsl_vertex_shader, "outline_screen.vert")) {
             var stage = new CreateInfo.Shader("Outline screen vertex", "main", vertex);
-            sobel = compile("Outline Sobel", stage, SOBEL, alphaBlend, FORMAT);
+            sobel = compile("Outline Sobel", stage, SOBEL, ColorTargetState.DEFAULT, FORMAT);
+            blendedSobel = compile("Blended outline Sobel", stage, SOBEL, alphaBlend, FORMAT);
             horizontal = compile("Outline horizontal blur", stage, "const ivec2 axis = ivec2(1, 0);\n" + BLUR,
                     ColorTargetState.DEFAULT, FORMAT);
             vertical = compile("Outline vertical blur", stage, "const ivec2 axis = ivec2(0, 1);\n" + BLUR,
@@ -119,7 +120,7 @@ final class VulkanEntityOutlines implements AutoCloseable {
 
     void addPasses(FrameGraphBuilder graph, MemoryStack stack, RenderArea view,
                    ResourceHandle<RenderPassDescriptor> world, ResourceHandle<RenderPassDescriptor> main,
-                   VulkanRenderTarget color, Consumer<VulkanRenderPass> drawModels) {
+                   VulkanRenderTarget color, boolean blendEdges, Consumer<VulkanRenderPass> drawModels) {
         int width = view.width();
         int height = view.height();
         if (outline == null || outline.view().getWidth(0) != width || outline.view().getHeight(0) != height) {
@@ -135,7 +136,7 @@ final class VulkanEntityOutlines implements AutoCloseable {
         var mask = models.readsAndWrites(outlineTarget);
         models.executes(() -> draw(stack, "Outline", mask.get(), area, true, drawModels));
 
-        var edges = filter(graph, stack, "Outline Sobel", mask, swapTarget, area, sobel);
+        var edges = filter(graph, stack, "Outline Sobel", mask, swapTarget, area, blendEdges ? blendedSobel : sobel);
         var wide = filter(graph, stack, "Outline horizontal blur", edges, mask, area, horizontal);
         var blurred = filter(graph, stack, "Outline vertical blur", wide, edges, area, vertical);
         var filtered = filter(graph, stack, "Outline blit", blurred, wide, area, blit);
@@ -199,6 +200,7 @@ final class VulkanEntityOutlines implements AutoCloseable {
         closeTargets();
         sampler.close();
         sobel.close();
+        blendedSobel.close();
         horizontal.close();
         vertical.close();
         blit.close();

@@ -61,6 +61,10 @@ public class Shader {
     }
 
     public void loadShader(float p_148042_1_) {
+        this.loadShader(p_148042_1_, null);
+    }
+
+    void loadShader(float p_148042_1_, Runnable beforeDraw) {
         this.preLoadShader();
         this.framebufferIn.unbindFramebuffer();
         float f = this.framebufferOut.framebufferTextureWidth;
@@ -80,6 +84,7 @@ public class Shader {
         Minecraft minecraft = Minecraft.get();
         this.manager.getShaderUniformOrDefault("ScreenSize").set(minecraft.displayWidth, minecraft.displayHeight);
         this.manager.useShader();
+        if (beforeDraw != null) beforeDraw.run();
         this.framebufferOut.framebufferClear();
         this.framebufferOut.bindFramebuffer(false);
         GlStateManager.depthMask(false);

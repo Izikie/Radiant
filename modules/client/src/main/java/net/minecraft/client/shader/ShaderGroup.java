@@ -302,6 +302,10 @@ public class ShaderGroup {
     }
 
     public void loadShaderGroup(float partialTicks) {
+        this.loadShaderGroup(partialTicks, null);
+    }
+
+    public void loadShaderGroup(float partialTicks, Runnable beforeFirstDraw) {
         if (partialTicks < this.field_148037_k) {
             this.field_148036_j += 1.0F - this.field_148037_k;
             this.field_148036_j += partialTicks;
@@ -313,7 +317,8 @@ public class ShaderGroup {
         }
 
         for (Shader shader : this.listShaders) {
-            shader.loadShader(this.field_148036_j / 20.0F);
+            shader.loadShader(this.field_148036_j / 20.0F, beforeFirstDraw);
+            beforeFirstDraw = null;
         }
     }
 
