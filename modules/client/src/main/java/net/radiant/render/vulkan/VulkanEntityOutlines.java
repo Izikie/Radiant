@@ -182,7 +182,7 @@ final class VulkanEntityOutlines implements AutoCloseable {
                 GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING,
                 GpuFormat.RGBA8_UNORM, width, height, 1, 1);
         try {
-            return new VulkanRenderTarget(texture, (VulkanGpuTextureView) device.createTextureView(texture));
+            return new VulkanRenderTarget(texture, (VulkanGpuTextureView) device.createTextureView(texture, 0, 1));
         } catch (RuntimeException | Error e) {
             texture.close();
             throw e;
