@@ -1,5 +1,8 @@
 # Living-entity damage tint and model layers
 
+RenderPearl draws opaque and additive living layers, enchanted armor glint and the slime shell. The slime shell at
+`8137ae2b` matched OpenGL in all four terrain configurations, including during damage tint and recovery.
+
 At `d56f4722`, living-entity model draws carry the current model tint and the OpenGL texture environment's damage or color-multiplier overlay. Vulkan applies the overlay between the base texture and the lightmap, preserves the legacy alpha test, and submits standard textured model layers in entity order.
 
 All 297 populated frames in `run-3yucgtat` matched same-frame OpenGL with zero differing RGB pixels and zero Vulkan validation errors across display lists and VBOs with render regions off and on. The fixture added saddles to three pigs, exposed cyan wool on a sheep, rendered all four entities hurt, cleared the hurt state, and removed the entities. The paired captures exercised texture cutouts, per-layer color, and the wool layer's damage overlay.
@@ -88,3 +91,19 @@ Production `check.py` (`run-5vetzsca`) matched 43/43 populated frames. The `armo
 matched 190/190 populated frames, including 48 in the enchanted phase. Paired captures show the glint on the zombie's
 diamond armor beside the terrain occluder in all four configurations. Both runs reported zero differing RGB pixels
 and zero Vulkan validation errors across display lists and VBOs with render regions off and on.
+
+### RenderPearl slime shell
+
+At `8137ae2b`, Radiant submits the slime shell through RenderPearl. In 26.3, `SlimeOuterLayer` submits an order-1
+`entityTranslucent` model with lightmap and overlay to the translucent model phase. That render type enables
+sort-on-upload and offers order-independent transparency pipelines. Radiant keeps the captured model-part order
+and alpha test, uses `SRC_ALPHA` and `ONE_MINUS_SRC_ALPHA` for color and alpha, enables LEQUAL depth testing and
+depth writes, and disables culling. It shares this pipeline with the guardian apparition.
+
+Production `check.py` matched 105/105 populated frames in `run-2rw69lac` and 111/111 in `run-y4mn_kxw` after
+rebuilding without fixture overrides. The `slime-gel` fixture matched 288/288 in `run-2qhm6r0m`, including 145 with
+the shells enabled. Toggling the shells changed 60,436 to 60,478 RGB pixels in paired captures. The fixture exercised
+damage tint and recovery. All three runs reported zero differing RGB pixels and zero Vulkan validation errors
+across display lists and VBOs with render regions off and on.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/slime-gel.init.gradle --warmup 2 --seconds 2`.
