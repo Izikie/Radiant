@@ -18,9 +18,9 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Diagnose why the Ender Dragon fixture shows only sky in OpenGL after the dragon is removed while
-  Vulkan still shows terrain. Start with VBO-with-regions control `run-94ehvz6b`, samples 67–78, and use the
-  baseline phase as a comparison.
+- **Next step.** Trace the remaining native Vulkan built-in item draws from `RenderItem` through
+  `ItemFeatureRenderer.submitSpecial`. Identify the first reachable draw to port through RenderPearl and
+  check its 26.3 submission and OpenGL appearance.
 - **Last verified renderer commit.** At `ca021843`, preserving triangle order in front-culled dissolve draws
   fixed both one-pixel Ender Dragon body differences. Production `check.py` matched 45/45 populated frames
   (`run-t8qmcl7q`), and the fixed-pose fixture matched 77/77 (`run-logdyf7z`), including 37 dissolve frames
@@ -36,8 +36,7 @@ ordered section submissions, including translucent order.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture differed by one red-channel level on the same enchanted sword pixel at `7f0663fc`
   (`run-wh1oi4h7`, display lists with render regions, sample 19) and `d6464a70` (`run-o0dqj7_g`, VBOs, sample 43).
-  The live-glint VBO rerun matched 52/52 frames. The cause remains open. The dragon control fixture's expired
-  phase captured sky alone in OpenGL while Vulkan still showed terrain. Other entity and block-entity
+  The live-glint VBO rerun matched 52/52 frames. The cause remains open. Other entity and block-entity
   draws and remaining frame composition need parity. The initial `living-overlays`
   run also showed a one-level red difference on one hurt warmup frame. One production rerun
   (`run-swdyiwm8`) differed on one block-gallery pixel. The causes remain open.
