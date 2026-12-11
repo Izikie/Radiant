@@ -87,3 +87,28 @@ Both verified runs reported zero differing RGB pixels and zero Vulkan validation
 
 Reproduce the fixture in this checkout with
 `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/inherited-model-depth.init.gradle --warmup 2 --seconds 2`.
+
+## Boat hulls with inherited spectator blending
+
+The spectator outline shader chain ends with a source-alpha blit. `RenderGlobal.renderEntities`
+then enables blending and restores LEQUAL and depth writes before drawing the main entity
+list. A boat drawn first inherits source alpha and one minus source alpha for both RGB
+and alpha, with back-face culling still enabled. In the display-list control
+(`run-4vn1yyu0`), the boat used native `MODEL_BLEND` and all 43 populated frames matched.
+The sampled OpenGL hull region was identical with spectator blending enabled or disabled.
+
+In 26.3, `AbstractBoatRenderer.submit` submits the body with the model's cutout render
+type. `SubmitNodeCollection` sends it to the solid phase and `ModelFeatureRenderer`
+builds the geometry for that type. At `95cd2000`, Radiant uses the existing RenderPearl
+model submission with a pipeline variant that preserves the legacy blend factors, depth
+writes and back-face culling in the same draw order.
+
+Production `check.py` matched 113/113 populated frames in `run-_z_hsf6s`. The
+`inherited-model-blend` fixture (`run-zmr__0r2`) matched all 194 populated frames across
+the four configurations, including 49 frames with spectator blending and 25 saved RGB
+pairs showing the hull. Both runs had zero differing RGB pixels and zero validation
+errors. The fixture activates the outline shader chain with a lone first-person player.
+After removing the fixture overrides, production matched 114/114 frames with zero
+validation errors in `run-tztzmprs`.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/inherited-model-blend.init.gradle --warmup 2 --seconds 2`.
