@@ -35,6 +35,11 @@ import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL12.GL_RESCALE_NORMAL;
 import static org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE;
 import static org.lwjgl.opengl.GL13.glActiveTexture;
+import static org.lwjgl.opengl.GL14.GL_BLEND_DST_ALPHA;
+import static org.lwjgl.opengl.GL14.GL_BLEND_SRC_ALPHA;
+import static org.lwjgl.opengl.GL14.GL_FUNC_ADD;
+import static org.lwjgl.opengl.GL20.GL_BLEND_EQUATION_ALPHA;
+import static org.lwjgl.opengl.GL20.GL_BLEND_EQUATION_RGB;
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_fragment_shader;
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_vertex_shader;
 import static org.lwjgl.vulkan.VK10.*;
@@ -153,8 +158,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 int cullFace = glIsEnabled(GL_CULL_FACE) ? glGetInteger(GL_CULL_FACE_MODE) : GL_NONE;
                 if (material == Material.OPAQUE_MODEL && cullFace != GL_FRONT_AND_BACK) {
                     material = Material.OPAQUE_LIVING_MODEL;
-                } else if (material == Material.MODEL_BLEND && cullFace == GL_NONE
-                        && glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA) {
+                } else if (material == Material.MODEL_BLEND
+                        && glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA
+                        && (cullFace == GL_NONE || (cullFace == GL_BACK && hasMatchingAlphaBlend()))) {
                     material = Material.BLENDED_LIVING_MODEL;
                 } else if (material == Material.LIVING_TRANSLUCENT && (cullFace == GL_NONE || cullFace == GL_BACK)) {
                     // A living layer can leave depth writes disabled for the next opaque model.
@@ -563,7 +569,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             int cullMode = VK_CULL_MODE_NONE;
             if ((material == Material.BUILT_IN_MODEL || material == Material.OPAQUE_MODEL || material == Material.OPAQUE_LIVING_MODEL
                     || material == Material.OPAQUE_CUSTOM_GEOMETRY || material == Material.OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE
-                    || material == Material.TRANSLUCENT_LIVING_MODEL
+                    || material == Material.TRANSLUCENT_LIVING_MODEL || material == Material.BLENDED_LIVING_MODEL
                     || material == Material.LIVING_ADDITIVE_EQUAL
                     || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
                     || material == Material.DRAGON_DISSOLVE_MASK
@@ -603,7 +609,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline unculledGlintPipeline;
     private final BackendRenderPipeline heldItemNoDepthWritePipeline, heldItemNoDepthWriteUnculledPipeline;
     private final BackendRenderPipeline blockEntityCrumblingPipeline, blockEntityCrumblingUnculledPipeline;
-    private final BackendRenderPipeline footprintPipeline, blendedUnculledModelPipeline;
+    private final BackendRenderPipeline footprintPipeline, blendedModelPipeline, blendedUnculledModelPipeline;
     private final long layout;
     private final BackendRenderPipeline dragonRaysPipeline, dragonBeamPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline;
@@ -789,6 +795,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 blockEntityCrumblingUnculledPipeline = compileFeaturePipeline("Block entity crumbling overlay without culling", crumblingShaders,
                         crumblingDepth, false, crumblingColorTarget, colorFormat, depthFormat, PrimitiveTopology.QUADS);
                 var translucentModelTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA));
+                blendedModelPipeline = compileFeaturePipeline("Back-culled blended model with depth writes", shaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, true, true, translucentModelTarget, colorFormat, depthFormat);
                 blendedUnculledModelPipeline = compileFeaturePipeline("Unculled blended model with depth writes", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, false, translucentModelTarget, colorFormat, depthFormat);
                 translucentLivingModelPipeline = compileFeaturePipeline("Translucent living model", shaders,
@@ -1064,6 +1072,13 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
+    private static boolean hasMatchingAlphaBlend() {
+        return glGetInteger(GL_BLEND_SRC_ALPHA) == GL_SRC_ALPHA
+                && glGetInteger(GL_BLEND_DST_ALPHA) == GL_ONE_MINUS_SRC_ALPHA
+                && glGetInteger(GL_BLEND_EQUATION_RGB) == GL_FUNC_ADD
+                && glGetInteger(GL_BLEND_EQUATION_ALPHA) == GL_FUNC_ADD;
+    }
+
     private static boolean isLivingAdditive() {
         return glIsEnabled(GL_BLEND) && glGetInteger(GL_BLEND_SRC) == GL_ONE
                 && glGetInteger(GL_BLEND_DST) == GL_ONE;
@@ -1262,7 +1277,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case HELD_GLINT -> model.cullMode == VK_CULL_MODE_NONE ? unculledGlintPipeline : solidGlintPipeline;
                 case SHADOW -> shadowPipeline;
                 case FOOTPRINT -> footprintPipeline;
-                case MOB_APPEARANCE, BLENDED_LIVING_MODEL -> blendedUnculledModelPipeline;
+                case MOB_APPEARANCE -> blendedUnculledModelPipeline;
+                case BLENDED_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_BACK_BIT
+                        ? blendedModelPipeline : blendedUnculledModelPipeline;
                 case FIRE, EXPLOSION -> firePipeline;
                 case EXPERIENCE_ORB, ARROW -> opaqueLivingModelPipeline;
                 case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK -> switch (model.cullMode) {
@@ -1448,6 +1465,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         solidUnculledModelPipeline.close();
         shadowPipeline.close();
         footprintPipeline.close();
+        blendedModelPipeline.close();
         blendedUnculledModelPipeline.close();
         firePipeline.close();
         opaqueLivingModelPipeline.close();
