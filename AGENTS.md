@@ -18,17 +18,17 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Trace how spectator player silhouettes reach `ModelCapture.LIVING` with `GL_ALWAYS` in
-  `RenderGlobal.renderEntities`. Compare the 1.8.9 outline framebuffer and composite with the 26.3 outline
-  submissions before porting the silhouettes. Use a visible second player to exercise the outline target.
-- **Last verified renderer commit.** At `95cd2000`, RenderPearl preserves back-face culling and depth writes
-  for boat hulls that inherit spectator-outline blending. Production `check.py` matched 114/114 populated
-  frames after the fixture overrides were removed (`run-tztzmprs`). The fixture matched 194/194
-  (`run-zmr__0r2`), including 49 with inherited blending. Both runs covered all four configurations with zero
+- **Next step.** Trace draws that still use the native `MODEL_BLEND`, `OPAQUE_MODEL` and
+  `LIVING_TRANSLUCENT` branches in `ItemFeatureRenderer`. Choose one remaining state for the next
+  RenderPearl port and isolate an entity that exercises it in a same-frame fixture.
+- **Last verified renderer commit.** At `5f5734e4`, RenderPearl draws and composites spectator player outlines
+  using Radiant's team colors and effective Sobel blend state. Production `check.py` matched 107/107 populated
+  frames after the fixture overrides were removed (`run-pcm8ldua`). The fixture matched 183/183
+  (`run-cfex0v16`), including 76 with the outline composite active. Both runs covered all four configurations with zero
   differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The back-culled textured LEQUAL case with depth writes and source-alpha blending
-  for RGB and alpha now uses RenderPearl. Spectator player silhouettes and the outline composite need parity.
+  for RGB and alpha now uses RenderPearl.
   In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
