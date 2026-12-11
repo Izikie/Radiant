@@ -118,9 +118,9 @@ final class VulkanEntityOutlines implements AutoCloseable {
         }
     }
 
-    void addPasses(FrameGraphBuilder graph, MemoryStack stack, RenderArea view,
-                   ResourceHandle<RenderPassDescriptor> world, ResourceHandle<RenderPassDescriptor> main,
-                   VulkanRenderTarget color, boolean blendEdges, Consumer<VulkanRenderPass> drawModels) {
+    ResourceHandle<VulkanRenderTarget> addPostChain(FrameGraphBuilder graph, MemoryStack stack, RenderArea view,
+                                                    ResourceHandle<RenderPassDescriptor> world, boolean blendEdges,
+                                                    Consumer<VulkanRenderPass> drawModels) {
         int width = view.width();
         int height = view.height();
         if (outline == null || outline.view().getWidth(0) != width || outline.view().getHeight(0) != height) {
@@ -139,7 +139,12 @@ final class VulkanEntityOutlines implements AutoCloseable {
         var edges = filter(graph, stack, "Outline Sobel", mask, swapTarget, area, blendEdges ? blendedSobel : sobel);
         var wide = filter(graph, stack, "Outline horizontal blur", edges, mask, area, horizontal);
         var blurred = filter(graph, stack, "Outline vertical blur", wide, edges, area, vertical);
-        var filtered = filter(graph, stack, "Outline blit", blurred, wide, area, blit);
+        return filter(graph, stack, "Outline blit", blurred, wide, area, blit);
+    }
+
+    void addComposite(FrameGraphBuilder graph, MemoryStack stack, RenderArea view,
+                      ResourceHandle<RenderPassDescriptor> main, VulkanRenderTarget color,
+                      ResourceHandle<VulkanRenderTarget> filtered) {
         var blend = graph.addPass("outline composite");
         blend.reads(filtered);
         blend.readsAndWrites(main);

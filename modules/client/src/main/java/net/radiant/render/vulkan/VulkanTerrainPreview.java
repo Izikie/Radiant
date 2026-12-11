@@ -339,6 +339,10 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void withEntityOutline(Runnable render) {
+        if (active == null || !OpenGlHelper.isFramebufferEnabled()) {
+            render.run();
+            return;
+        }
         withModelCapture(ModelCapture.ENTITY_OUTLINE, render);
     }
 
@@ -352,7 +356,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     public static void compositeEntityOutline(Runnable composite) {
         VulkanTerrainPreview preview = active;
         if (preview != null && preview.comparison != null && preview.comparison.active()) {
-            preview.comparison.drawSky(composite);
+            preview.comparison.drawOverlay(composite);
         }
     }
 
