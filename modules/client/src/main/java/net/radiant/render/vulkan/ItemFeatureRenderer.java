@@ -606,6 +606,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline livingAdditivePipeline, livingAdditiveNoDepthWritePipeline;
     private final BackendRenderPipeline livingAdditiveEqualPipeline, livingAdditiveEqualUnculledPipeline;
     private final BackendRenderPipeline livingOpaqueEqualPipeline, livingOpaqueEqualUnculledPipeline;
+    private final BackendRenderPipeline livingOpaqueEqualFrontCulledPipeline;
     private final BackendRenderPipeline livingColorEqualPipeline, livingColorEqualUnculledPipeline;
     private final BackendRenderPipeline unculledGlintPipeline;
     private final BackendRenderPipeline heldItemNoDepthWritePipeline, heldItemNoDepthWriteUnculledPipeline;
@@ -809,6 +810,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         CompareOp.EQUAL, false, false, additiveModelTarget, colorFormat, depthFormat);
                 livingOpaqueEqualPipeline = compileFeaturePipeline("Depth-equal dissolve body", shaders,
                         CompareOp.EQUAL, true, true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                livingOpaqueEqualFrontCulledPipeline = compileFeaturePipeline("Front-culled depth-equal dissolve body", shaders,
+                        new DepthStencilState(CompareOp.EQUAL, true), VK_CULL_MODE_FRONT_BIT,
+                        ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
                 livingOpaqueEqualUnculledPipeline = compileFeaturePipeline("Depth-equal dissolve body without culling", shaders,
                         CompareOp.EQUAL, true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 var untexturedShaders = List.of(new CreateInfo.Shader("Item vertex", "main", solidVertex),
@@ -1269,12 +1273,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MOB_APPEARANCE -> mobAppearancePipeline;
                 case FIRE, EXPLOSION -> firePipeline;
                 case EXPERIENCE_ORB, ARROW -> opaqueLivingModelPipeline;
-                case OPAQUE_LIVING_MODEL -> switch (model.cullMode) {
+                case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK -> switch (model.cullMode) {
                     case VK_CULL_MODE_FRONT_BIT -> opaqueFrontCulledLivingModelPipeline;
                     case VK_CULL_MODE_NONE -> opaqueUnculledLivingModelPipeline;
                     default -> opaqueLivingModelPipeline;
                 };
-                case DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY -> model.cullMode == VK_CULL_MODE_NONE
+                case OPAQUE_CUSTOM_GEOMETRY -> model.cullMode == VK_CULL_MODE_NONE
                         ? opaqueUnculledLivingModelPipeline : opaqueLivingModelPipeline;
                 case TRANSLUCENT_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_NONE
                         ? translucentUnculledLivingModelPipeline : translucentLivingModelPipeline;
@@ -1282,8 +1286,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case LIVING_ADDITIVE_NO_DEPTH_WRITE -> livingAdditiveNoDepthWritePipeline;
                 case LIVING_ADDITIVE_EQUAL -> model.cullMode == VK_CULL_MODE_NONE
                         ? livingAdditiveEqualUnculledPipeline : livingAdditiveEqualPipeline;
-                case LIVING_OPAQUE_EQUAL -> model.cullMode == VK_CULL_MODE_NONE
-                        ? livingOpaqueEqualUnculledPipeline : livingOpaqueEqualPipeline;
+                case LIVING_OPAQUE_EQUAL -> switch (model.cullMode) {
+                    case VK_CULL_MODE_FRONT_BIT -> livingOpaqueEqualFrontCulledPipeline;
+                    case VK_CULL_MODE_NONE -> livingOpaqueEqualUnculledPipeline;
+                    default -> livingOpaqueEqualPipeline;
+                };
                 case LIVING_COLOR_EQUAL -> model.cullMode == VK_CULL_MODE_NONE
                         ? livingColorEqualUnculledPipeline : livingColorEqualPipeline;
                 case DRAGON_RAYS -> dragonRaysPipeline;
@@ -1331,9 +1338,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 };
                 GpuBuffer featureIndices = model.cullMode == VK_CULL_MODE_FRONT_BIT
                         && (model.material == Material.LIVING_ADDITIVE_EQUAL
-                            || model.material == Material.LIVING_OPAQUE_EQUAL
                             || model.material == Material.LIVING_COLOR_EQUAL
-                            || model.material == Material.DRAGON_DISSOLVE_MASK
                             || model.material == Material.OPAQUE_CUSTOM_GEOMETRY
                             || model.material == Material.SIGN_GLYPH
                             || model.material == Material.SIGN_DECORATION
@@ -1463,6 +1468,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         livingAdditiveEqualPipeline.close();
         livingAdditiveEqualUnculledPipeline.close();
         livingOpaqueEqualPipeline.close();
+        livingOpaqueEqualFrontCulledPipeline.close();
         livingOpaqueEqualUnculledPipeline.close();
         livingColorEqualPipeline.close();
         livingColorEqualUnculledPipeline.close();
