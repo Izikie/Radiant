@@ -18,16 +18,17 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Trace the blend state after the spectator outline pass in `RenderGlobal.renderEntities` and
-  check which base-model or vehicle draws reach the remaining native fallbacks through `ModelCapture.LIVING`.
-  For the next reachable draw, check its 26.3 submission and OpenGL appearance before porting it.
-- **Last verified renderer commit.** At `51b1a212`, RenderPearl draws opaque models with inherited depth writes
-  disabled. Production `check.py` matched 110/110 populated frames (`run-sub1bj9i`). The fixture matched 192/192
-  (`run-4oqsiwtq`), including 48 frames with the boat, wither skull and pig inheriting the powered creeper's
-  depth mask. Both runs covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+- **Next step.** Trace how spectator player silhouettes reach `ModelCapture.LIVING` with `GL_ALWAYS` in
+  `RenderGlobal.renderEntities`. Compare the 1.8.9 outline framebuffer and composite with the 26.3 outline
+  submissions before porting the silhouettes. Use a visible second player to exercise the outline target.
+- **Last verified renderer commit.** At `95cd2000`, RenderPearl preserves back-face culling and depth writes
+  for boat hulls that inherit spectator-outline blending. Production `check.py` matched 114/114 populated
+  frames after the fixture overrides were removed (`run-tztzmprs`). The fixture matched 194/194
+  (`run-zmr__0r2`), including 49 with inherited blending. Both runs covered all four configurations with zero
+  differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
-  in `ItemFeatureRenderer`. The textured LEQUAL case with both blending and depth writes disabled now uses RenderPearl
-  for back-face or disabled culling. Identify the draws that still reach the native branches.
+  in `ItemFeatureRenderer`. The back-culled textured LEQUAL case with depth writes and source-alpha blending
+  for RGB and alpha now uses RenderPearl. Spectator player silhouettes and the outline composite need parity.
   In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
