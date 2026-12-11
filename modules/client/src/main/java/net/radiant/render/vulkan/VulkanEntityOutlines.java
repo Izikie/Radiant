@@ -91,7 +91,7 @@ final class VulkanEntityOutlines implements AutoCloseable {
         var alphaBlend = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA));
         var compositeColor = new ColorTargetState(Optional.of(BlendFunction.ENTITY_OUTLINE_BLIT),
                 GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR);
-        try (var vertex = VulkanGraphics.spirvModule("layout(location=0) out vec2 texCoord;\n" + SCREEN,
+        try (var vertex = VulkanGraphics.spirvModule("#version 450\nlayout(location=0) out vec2 texCoord;\n" + SCREEN,
                 ShaderType.VERTEX, shaderc_glsl_vertex_shader, "outline_screen.vert")) {
             var stage = new CreateInfo.Shader("Outline screen vertex", "main", vertex);
             sobel = compile("Outline Sobel", stage, SOBEL, alphaBlend, FORMAT);
@@ -107,7 +107,7 @@ final class VulkanEntityOutlines implements AutoCloseable {
     }
 
     private BackendRenderPipeline compile(String name, CreateInfo.Shader vertex, String source, ColorTargetState color, int format) {
-        try (var fragment = VulkanGraphics.spirvModule(SAMPLE + source, ShaderType.FRAGMENT,
+        try (var fragment = VulkanGraphics.spirvModule("#version 450\n" + SAMPLE + source, ShaderType.FRAGMENT,
                 shaderc_glsl_fragment_shader, "outline_post.frag")) {
             var state = new CreateInfo(name, List.of(vertex, new CreateInfo.Shader(name, "main", fragment)),
                     List.of(), List.of(),
