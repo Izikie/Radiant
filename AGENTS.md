@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Diagnose the Ender Dragon's 46-pixel normal body color difference at pose `0x1.6p-3`.
-  Use the VBO-with-regions eye on/off control (`run-25rnf1cg`, sample 32 with eyes disabled) and the four-mode
-  fixed-pose sweep (`run-dtguis_0`, sample 76 in each configuration).
-- **Last verified renderer commit.** At `06374212`, RenderPearl drew the Ender Dragon's normal and depth-equal
-  dissolve bodies with 1.8.9 culling. The production `check.py` at `f1e24803` matched 110/110 populated frames
-  (`run-alna61ep`) with zero differing RGB pixels and zero Vulkan validation errors. The fixed-pose sweep
-  matched all 25,259 pixels changed by the depth-equal additive eye draw in 237 measured frames across all four
-  configurations. The full-frame fixture differences are recorded below.
+- **Next step.** Diagnose the Ender Dragon's two one-pixel dissolve body differences. Use the VBO-with-regions
+  control (`run-94ehvz6b`), with eyes disabled at pose `0x1.5d23dcp4` in sample 56 and
+  `0x1.2d23b2p4` in sample 58.
+- **Last verified renderer commit.** At `57a51a92`, higher-precision normal matrix inversion fixed the Ender
+  Dragon's 46-pixel normal body difference at pose `0x1.6p-3`. Production `check.py` matched 104/104 populated
+  frames (`run-m2ukmbd5`), and the normal-body fixture matched 177/177 populated frames (`run-lvnvqyht`),
+  including 56 frames at the fixed pose with eyes alternating on and off. Both runs covered all four
+  configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** Some model draws in `ItemFeatureRenderer` still record native Vulkan commands.
   In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
@@ -36,9 +36,9 @@ ordered section submissions, including translucent order.
   Sky shader compilation uses Radiant's shaderc path.
   The item-frame fixture differed by one red-channel level on the same enchanted sword pixel at `7f0663fc`
   (`run-wh1oi4h7`, display lists with render regions, sample 19) and `d6464a70` (`run-o0dqj7_g`, VBOs, sample 43).
-  The live-glint VBO rerun matched 52/52 frames. The cause remains open. The dragon body differs on 46 pixels
-  at normal pose `0x1.6p-3` and on one pixel each at dissolve poses `0x1.2d23b2p4` and `0x1.5d23dcp4`.
-  The differences persist with eyes and death rays disabled in the control. Other entity and block-entity
+  The live-glint VBO rerun matched 52/52 frames. The cause remains open. The dragon body differs on one pixel
+  each at dissolve poses `0x1.2d23b2p4` and `0x1.5d23dcp4` with eyes and death rays disabled. The same
+  fixture's expired phase captured sky alone in OpenGL while Vulkan still showed terrain. Other entity and block-entity
   draws and remaining frame composition need parity. The initial `living-overlays`
   run also showed a one-level red difference on one hurt warmup frame. One production rerun
   (`run-swdyiwm8`) differed on one block-gallery pixel. The causes remain open.
