@@ -6,7 +6,8 @@ opaque entity model pipeline. The depth-equal eyes match all four configurations
 An eye on/off control isolated the historical 46-pixel difference and two dissolve differences to the body.
 The normal body at `0x1.6p-3` matches after the normal matrix precision fix at `57a51a92`.
 Both fixed dissolve poses match after preserving triangle order in the front-culled mask and body draws at
-`ca021843`. The expired phase of the older fixture still needs investigation.
+`ca021843`. The eye-toggle fixture skipped the OpenGL depth reset during dissolve. With the reset restored,
+all 19 sampled frames after dragon removal matched across the four configurations.
 
 ### Original model and eyes parity
 
@@ -293,8 +294,8 @@ The full VBO-with-regions control (`run-94ehvz6b`) also matched all 12 fixed nor
 dissolve poses still differed on the original single pixels in all six frames per pose. Eyes-off
 sample 56 shows (21, 21, 21) in OpenGL and (19, 19, 19) in Vulkan at (446, 237) for `0x1.5d23dcp4`.
 Sample 58 shows (19, 19, 19) in OpenGL and (20, 20, 20) in Vulkan at (451, 237) for `0x1.2d23b2p4`.
-The run had zero Vulkan validation errors. The fixture's expired phase captured only sky on the
-OpenGL side while Vulkan still showed terrain, also seen before the fix in `run-grpuu_c_`.
+The run had zero Vulkan validation errors. The fixture's expired phase captured only the OpenGL clear color
+while Vulkan still showed terrain, also seen before the fix in `run-grpuu_c_`.
 
 ### Fixed-pose dissolve body
 
@@ -314,4 +315,34 @@ Production `check.py` at `ca021843` matched 45/45 populated frames across all fo
 (`run-t8qmcl7q`) with zero differing RGB pixels and zero Vulkan validation errors.
 
 Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-dissolve-fixed.init.gradle --warmup 1 --seconds 8`.
-This fixture samples the baseline and dissolve phases. The expired-phase discrepancy remains open.
+This fixture samples the baseline and dissolve phases.
+
+### Terrain after dragon removal
+
+The VBO-with-regions control (`run-94ehvz6b`) matched all 13 populated baseline frames with 265,384 visible
+pixels each. After dragon removal, samples 67–78 each had zero visible OpenGL pixels and 372,472 differing RGB
+pixels. The OpenGL PNGs for samples 67 and 78 each contain a single color. The paired Vulkan PNGs still show
+terrain.
+
+The dissolve draw in `RenderDragon.renderModel` leaves OpenGL at `GL_EQUAL` for the eyes. The normal
+`LayerEnderDragonEyes` path restores `GL_LEQUAL` after drawing. The eye-toggle fixture returned early when
+eyes were off, skipping that restore. Sample 66 was the last dissolve frame and had eyes off. The next
+frame cleared depth and drew sky and terrain with the stale `GL_EQUAL` test, which rejected their fragments.
+Vulkan used the depth state specified by its own pipelines.
+
+An ignored copy of the full fixture, `dragon-expiry-depth.init.gradle`, restores `GL_LEQUAL` before its
+eyes-off return. The probe logged `GL_EQUAL` on that path during dissolve and `GL_LEQUAL` immediately before
+dragon removal in all four configurations. The corrected run (`run-1fp21p76`) matched 104/104 populated
+frames, including all 19 expired frames. Each mode's expired frames had the same visible-pixel count as
+its baseline. Vulkan reported zero validation errors.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-expiry-depth.init.gradle --warmup 1 --seconds 3`.
+
+A VBO-with-regions repeat with every populated pair saved (`run-nx4_ffhx`) matched 25/25 populated frames.
+The four saved expired pairs, samples 25–28, matched pixel for pixel with 265,384 visible pixels each.
+Compared with the last baseline PNG, the expired PNGs had 8,104 one-level red or green differences in
+the top 180 rows, identical in OpenGL and Vulkan.
+
+The production rebuild and `check.py` (`run-hfh1bk_w`) matched 46/46 populated frames across all four
+configurations with zero differing RGB pixels and zero Vulkan validation errors. The rebuild ran at
+`eb6601e6`, which has the same renderer code as `ca021843`.
