@@ -52,7 +52,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER));
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SHADOW, FIRE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
-        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
+        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
         EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
@@ -156,10 +156,13 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 } else if (material == Material.MODEL_BLEND && cullFace == GL_NONE
                         && glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA) {
                     material = Material.BLENDED_LIVING_MODEL;
-                } else if (material == Material.LIVING_TRANSLUCENT && (cullFace == GL_NONE || cullFace == GL_BACK)
-                        && glIsEnabled(GL_BLEND)
-                        && glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA) {
-                    material = Material.TRANSLUCENT_LIVING_MODEL;
+                } else if (material == Material.LIVING_TRANSLUCENT && (cullFace == GL_NONE || cullFace == GL_BACK)) {
+                    // A living layer can leave depth writes disabled for the next opaque model.
+                    if (!glIsEnabled(GL_BLEND)) {
+                        material = Material.OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE;
+                    } else if (glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA) {
+                        material = Material.TRANSLUCENT_LIVING_MODEL;
+                    }
                 }
             }
             submitModel(batch, quads, material);
@@ -559,7 +562,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             pose.capture();
             int cullMode = VK_CULL_MODE_NONE;
             if ((material == Material.BUILT_IN_MODEL || material == Material.OPAQUE_MODEL || material == Material.OPAQUE_LIVING_MODEL
-                    || material == Material.OPAQUE_CUSTOM_GEOMETRY
+                    || material == Material.OPAQUE_CUSTOM_GEOMETRY || material == Material.OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE
                     || material == Material.TRANSLUCENT_LIVING_MODEL
                     || material == Material.LIVING_ADDITIVE_EQUAL
                     || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
@@ -590,6 +593,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline solidItemPipeline, solidGlintPipeline, solidUnculledModelPipeline, shadowPipeline, firePipeline;
     private final BackendRenderPipeline opaqueLivingModelPipeline, opaqueUnculledLivingModelPipeline;
     private final BackendRenderPipeline opaqueFrontCulledLivingModelPipeline;
+    private final BackendRenderPipeline opaqueLivingModelNoDepthWritePipeline, opaqueUnculledLivingModelNoDepthWritePipeline;
     private final BackendRenderPipeline translucentLivingModelPipeline, translucentUnculledLivingModelPipeline;
     private final BackendRenderPipeline livingAdditivePipeline, livingAdditiveNoDepthWritePipeline;
     private final BackendRenderPipeline livingAdditiveEqualPipeline, livingAdditiveEqualUnculledPipeline;
@@ -764,6 +768,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
                 opaqueUnculledLivingModelPipeline = compileFeaturePipeline("Opaque living model without culling", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                opaqueLivingModelNoDepthWritePipeline = compileFeaturePipeline("Opaque living model without depth writes", shaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, false, true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                opaqueUnculledLivingModelNoDepthWritePipeline = compileFeaturePipeline("Unculled opaque living model without depth writes",
+                        shaders, CompareOp.LESS_THAN_OR_EQUAL, false, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 var mapPixelsTarget = new ColorTargetState(new BlendFunction(BlendFactor.ONE,
                         BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE));
                 mapPixelsPipeline = compileFeaturePipeline("Map pixels", shaders, CompareOp.LESS_THAN_OR_EQUAL,
@@ -1195,7 +1203,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED -> "Experience orb";
                     case ARROW, ARROW_BLENDED -> "Arrow";
                     case EXPLOSION, EXPLOSION_BLENDED -> "Explosion particle";
-                    case OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL -> "Living model";
+                    case OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL -> "Living model";
                     case OPAQUE_CUSTOM_GEOMETRY -> "Opaque entity texture";
                     case LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE -> "Additive living layer";
                     case LIVING_ADDITIVE_EQUAL -> "Depth-equal eyes";
@@ -1264,6 +1272,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 };
                 case OPAQUE_CUSTOM_GEOMETRY -> model.cullMode == VK_CULL_MODE_NONE
                         ? opaqueUnculledLivingModelPipeline : opaqueLivingModelPipeline;
+                case OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE -> model.cullMode == VK_CULL_MODE_NONE
+                        ? opaqueUnculledLivingModelNoDepthWritePipeline : opaqueLivingModelNoDepthWritePipeline;
                 case TRANSLUCENT_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_NONE
                         ? translucentUnculledLivingModelPipeline : translucentLivingModelPipeline;
                 case LIVING_ADDITIVE -> livingAdditivePipeline;
@@ -1313,7 +1323,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case GLINT, HELD_GLINT -> glintTexture;
                     case BUILT_IN_MODEL, FRAMED_COMPASS, SHADOW, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED,
                             ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
-                            LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
+                            OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                             DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
                             BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE, OPAQUE_CUSTOM_GEOMETRY,
                             MAP_OPAQUE, MAP_PIXELS, WATER_SCREEN_EFFECT ->
@@ -1358,7 +1368,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             long modelPipeline = switch (model.material) {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
                         EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE,
-                        OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL, BLENDED_LIVING_MODEL,
+                        OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, BLENDED_LIVING_MODEL,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE,
@@ -1443,6 +1453,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         opaqueLivingModelPipeline.close();
         opaqueFrontCulledLivingModelPipeline.close();
         opaqueUnculledLivingModelPipeline.close();
+        opaqueLivingModelNoDepthWritePipeline.close();
+        opaqueUnculledLivingModelNoDepthWritePipeline.close();
         translucentLivingModelPipeline.close();
         translucentUnculledLivingModelPipeline.close();
         livingAdditivePipeline.close();
