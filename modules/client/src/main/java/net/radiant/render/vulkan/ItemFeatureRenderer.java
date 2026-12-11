@@ -58,7 +58,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SHADOW, FIRE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
-        EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE }
+        EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL,
+        BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -172,8 +173,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     material = Material.OPAQUE_LIVING_MODEL;
                 } else if (material == Material.MODEL_BLEND
                         && glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA
-                        && (cullFace == GL_NONE || (cullFace == GL_BACK && hasMatchingAlphaBlend()))) {
-                    material = Material.BLENDED_LIVING_MODEL;
+                        && (cullFace == GL_NONE || cullFace == GL_BACK)) {
+                    if (cullFace == GL_NONE || hasMatchingAlphaBlend()) {
+                        material = Material.BLENDED_LIVING_MODEL;
+                    } else if (hasAlphaReplacementBlend()) {
+                        material = Material.BLENDED_LIVING_MODEL_REPLACE_ALPHA;
+                    }
                 } else if (material == Material.LIVING_TRANSLUCENT && (cullFace == GL_NONE || cullFace == GL_BACK)) {
                     // A living layer can leave depth writes disabled for the next opaque model.
                     if (!glIsEnabled(GL_BLEND)) {
@@ -1109,6 +1114,13 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 && glGetInteger(GL_BLEND_EQUATION_ALPHA) == GL_FUNC_ADD;
     }
 
+    private static boolean hasAlphaReplacementBlend() {
+        return glGetInteger(GL_BLEND_SRC_ALPHA) == GL_ONE
+                && glGetInteger(GL_BLEND_DST_ALPHA) == GL_ZERO
+                && glGetInteger(GL_BLEND_EQUATION_RGB) == GL_FUNC_ADD
+                && glGetInteger(GL_BLEND_EQUATION_ALPHA) == GL_FUNC_ADD;
+    }
+
     private static boolean isLivingAdditive() {
         return glIsEnabled(GL_BLEND) && glGetInteger(GL_BLEND_SRC) == GL_ONE
                 && glGetInteger(GL_BLEND_DST) == GL_ONE;
@@ -1245,6 +1257,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case FOOTPRINT -> "Footprint particle";
                     case MOB_APPEARANCE -> "Elder guardian texture";
                     case BLENDED_LIVING_MODEL -> "Blended living model texture";
+                    case BLENDED_LIVING_MODEL_REPLACE_ALPHA -> "Blended living model texture with alpha replacement";
                     case EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED -> "Experience orb";
                     case ARROW, ARROW_BLENDED -> "Arrow";
                     case EXPLOSION, EXPLOSION_BLENDED -> "Explosion particle";
@@ -1312,6 +1325,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case TRANSLUCENT_ENTITY_OUTLINE -> translucentEntityOutlinePipeline;
                 case BLENDED_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_BACK_BIT
                         ? blendedModelPipeline : blendedUnculledModelPipeline;
+                case BLENDED_LIVING_MODEL_REPLACE_ALPHA -> solidItemPipeline;
                 case FIRE, EXPLOSION -> firePipeline;
                 case EXPERIENCE_ORB, ARROW -> opaqueLivingModelPipeline;
                 case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK -> switch (model.cullMode) {
@@ -1371,7 +1385,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 VulkanTexture texture = switch (model.material) {
                     case GLINT, HELD_GLINT -> glintTexture;
                     case BUILT_IN_MODEL, FRAMED_COMPASS, SHADOW, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED,
-                            ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
+                            ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL, BLENDED_LIVING_MODEL_REPLACE_ALPHA,
+                            OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                             DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
                             BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE, OPAQUE_CUSTOM_GEOMETRY,
@@ -1418,6 +1433,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
                         EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE,
                         OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, BLENDED_LIVING_MODEL,
+                        BLENDED_LIVING_MODEL_REPLACE_ALPHA,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE,
