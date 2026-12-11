@@ -18,15 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Trace the remaining native Vulkan built-in item draws from `RenderItem` through
-  `ItemFeatureRenderer.submitSpecial`. Identify the first reachable draw to port through RenderPearl and
+- **Next step.** Trace the remaining native Vulkan living-model draws through
+  `ItemFeatureRenderer.submitLivingModel`. Identify the first reachable draw to port through RenderPearl and
   check its 26.3 submission and OpenGL appearance.
-- **Last verified renderer commit.** At `ca021843`, preserving triangle order in front-culled dissolve draws
-  fixed both one-pixel Ender Dragon body differences. Production `check.py` matched 45/45 populated frames
-  (`run-t8qmcl7q`), and the fixed-pose fixture matched 77/77 (`run-logdyf7z`), including 37 dissolve frames
-  with eyes alternating on and off. Both runs covered all four configurations with zero differing RGB pixels
-  and zero Vulkan validation errors.
-- **Remaining gap.** Some model draws in `ItemFeatureRenderer` still record native Vulkan commands.
+- **Last verified renderer commit.** At `5828e7e5`, RenderPearl draws the regular chest fallback for framed
+  items assigned a `builtin/entity` model. Production `check.py` matched 45/45 populated frames
+  (`run-rssfq_8y`) and 44/44 after rebuilding without fixture overrides (`run-vvmtatbe`). The fixture
+  matched 121/121 (`run-ddui0990`), with all three fallbacks visible after the frame bodies in 120 frames.
+  All runs covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+- **Remaining gap.** The `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` fallback draws in
+  `ItemFeatureRenderer` still record native Vulkan commands.
   In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
