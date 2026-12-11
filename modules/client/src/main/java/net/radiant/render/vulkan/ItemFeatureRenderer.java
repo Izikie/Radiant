@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.texture.TextureCompass;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -1106,7 +1107,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer values = stack.mallocFloat(16);
             glGetFloatv(GL_MODELVIEW_MATRIX, values);
-            Matrix4f inverse = new Matrix4f().set(values).invert();
+            // Match the legacy normal matrix by rounding after inversion and before rescaling.
+            Matrix4f inverse = new Matrix4f(new Matrix4d().set(values).invert());
             float rescale = 1;
             if (glIsEnabled(GL_RESCALE_NORMAL)) {
                 rescale = 1 / new Vector3f(inverse.m02(), inverse.m12(), inverse.m22()).length();
