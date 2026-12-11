@@ -1,9 +1,10 @@
 # Item frames and their contents
 
-**Current state.** At `db15bd4e`, RenderPearl draws framed plain and patterned banners.
-The banner fixture matched 131/131 populated frames across all four terrain configurations,
-with all three banners visible and their frame bodies drawn first in every frame. Earlier
-fixtures verified the same order for framed chests at `64513981` and skulls at `fa6b2b0c`.
+**Current state.** At `5828e7e5`, all captured built-in item models submit through RenderPearl,
+including the regular chest fallback for framed items assigned a `builtin/entity` model. The
+fallback fixture matched 121/121 populated frames across all four terrain configurations. All
+three fallbacks were visible after their frame bodies in 120 frames. Earlier fixtures verified
+the same order for framed banners at `db15bd4e`, chests at `64513981` and skulls at `fa6b2b0c`.
 The framed compass fixture at `d6464a70` reproduced the intermittent one-level red
 difference on the enchanted sword.
 
@@ -178,3 +179,37 @@ Run the fixture with
 `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/framed-banners.init.gradle --warmup 2 --seconds 4`.
 Check visibility, draw order and saved RGB pairs with
 `renderer-port/local/parity/fixtures/verify-framed-banners.py` and the run directory.
+
+## Framed built-in item fallback through RenderPearl
+
+Minecraft 26.3's special item model delegates to its special renderer. `ChestSpecialRenderer`
+submits the chest model with its pose, light, overlay and sprite to the model feature. In Radiant,
+a resource pack can assign `builtin/entity` to another item. `RenderItem` then calls
+`TileEntityItemStackRenderer`, which renders a regular chest for an item without its own special
+renderer. The captured model already supplies the legacy geometry, pose, texture, lighting and
+culling state. At `5828e7e5`, `submitSpecial` sends this captured model to the same RenderPearl
+pipeline as a stock chest, in the original order after the frame body.
+
+The fixture registered the existing baked chest model for apples, sticks and books through
+`ItemModelMesher`, exercising normal item rendering from the point where the model resolves.
+The display-list control (`run-flti54vf`) matched 27/27 populated frames and logged native
+chest draws for all three items before the change. The RenderPearl fixture (`run-ddui0990`)
+checked both rotation phases and reported zero differing RGB pixels and zero Vulkan validation
+errors. The verifier checked that frame bodies drew before the chest lid, latch and base and
+compared all 63 saved RGB pairs. Shader packs, antialiasing and anisotropic filtering were off.
+
+| Terrain configuration | Exact/populated frames | All three fallbacks visible with body-first draws | Saved RGB pairs |
+| --- | ---: | ---: | ---: |
+| Display lists | 27/27 | 27 | 14 |
+| Display lists with render regions | 40/40 | 39 | 20 |
+| VBOs | 26/26 | 26 | 14 |
+| VBOs with render regions | 28/28 | 28 | 15 |
+
+Production `check.py` at `5828e7e5` matched 45/45 populated frames (`run-rssfq_8y`) and
+44/44 after rebuilding without fixture overrides (`run-vvmtatbe`). Both runs covered all
+four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+
+Run the fixture with
+`python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/framed-built-in-fallback.init.gradle --warmup 2 --seconds 3`.
+Check visibility, draw order and saved RGB pairs with
+`renderer-port/local/parity/fixtures/verify-framed-built-in-fallback.py` and the run directory.
