@@ -5,7 +5,8 @@ healing beam use RenderPearl. The End Crystal base and animated inner and outer 
 opaque entity model pipeline. The depth-equal eyes match all four configurations in the fixed-pose sweep.
 An eye on/off control isolated the historical 46-pixel difference and two dissolve differences to the body.
 The normal body at `0x1.6p-3` matches after the normal matrix precision fix at `57a51a92`.
-The two dissolve poses still need investigation.
+Both fixed dissolve poses match after preserving triangle order in the front-culled mask and body draws at
+`ca021843`. The expired phase of the older fixture still needs investigation.
 
 ### Original model and eyes parity
 
@@ -294,3 +295,23 @@ sample 56 shows (21, 21, 21) in OpenGL and (19, 19, 19) in Vulkan at (446, 237) 
 Sample 58 shows (19, 19, 19) in OpenGL and (20, 20, 20) in Vulkan at (451, 237) for `0x1.2d23b2p4`.
 The run had zero Vulkan validation errors. The fixture's expired phase captured only sky on the
 OpenGL side while Vulkan still showed terrain, also seen before the fix in `run-grpuu_c_`.
+
+### Fixed-pose dissolve body
+
+With the mask omitted and the textured body drawn with a less-or-equal depth test, both original pixels
+matched in all four sampled frames of the VBO-with-regions diagnostic (`run-egz6x66r`, samples 21–24).
+At `ca021843`, the mask and the depth-equal body select front-face culling for mirrored parts and keep the
+OpenGL triangle vertex order, as the opaque body already does. The mask shares the opaque model pipeline,
+and the textured body uses a front-culled variant of its depth-equal pipeline.
+
+The fixed-pose fixture (`run-logdyf7z`) matched 77/77 populated frames, including 37 dissolve frames at
+death tick 86 across all four configurations. Each mode sampled both poses with eyes on and off and death
+rays disabled. In the eyes-off pairs, sample 14 at (451, 237) was (19, 19, 19) and sample 16 at (446, 237)
+was (21, 21, 21) on both backends in every mode. All 340 visible eye pixels matched, with zero differing
+RGB pixels and zero Vulkan validation errors in the run.
+
+Production `check.py` at `ca021843` matched 45/45 populated frames across all four configurations
+(`run-t8qmcl7q`) with zero differing RGB pixels and zero Vulkan validation errors.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-dissolve-fixed.init.gradle --warmup 1 --seconds 8`.
+This fixture samples the baseline and dissolve phases. The expired-phase discrepancy remains open.
