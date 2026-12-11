@@ -33,7 +33,7 @@ import static org.lwjgl.vulkan.VK10.VK_FORMAT_UNDEFINED;
 
 final class VulkanEntityOutlines implements AutoCloseable {
     static final int FORMAT = VK_FORMAT_R8G8B8A8_UNORM;
-    private static final Vector4fc TRANSPARENT = new Vector4f();
+    private static final Vector4fc TRANSPARENT = new Vector4f(0);
     private static final String SCREEN = """
             void main() {
                 vec2 uv = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
