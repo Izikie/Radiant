@@ -61,3 +61,29 @@ across display lists and VBOs with render regions off and on, including all
 by 31,163 to 32,189 RGB pixels between the posed and translucent phases.
 The five one-level red-channel differences from `run-_391usfl` did not recur.
 Both runs reported zero differing RGB pixels and zero Vulkan validation errors.
+
+## Opaque models with inherited depth writes disabled
+
+At `51b1a212`, RenderPearl draws opaque models that inherit disabled depth writes from
+an earlier entity. A visible powered creeper's charge layer leaves the depth mask off.
+With entity shadows disabled, the next boat, wither skull and pig can all draw with that
+mask. OpenGL still tests depth with LEQUAL, disables blending and keeps each model's
+cull state. This lets later draws overwrite earlier ones where their silhouettes overlap.
+
+In 26.3, `LivingEntityRenderer`, `AbstractBoatRenderer` and `WitherSkullRenderer` submit
+their visible models using the model's render type. `SubmitNodeCollection` routes the
+opaque type to the solid phase and `ModelFeatureRenderer` stages it by render type.
+Radiant uses the RenderPearl opaque model submission with depth writes disabled for
+the captured state, keeping the 1.8.9 draw order and alpha test. The boat uses
+back-face culling. The skull and pig draw without culling.
+
+The native display-list control (`run-6_g4dgt1`) entered `LIVING_TRANSLUCENT` for all three
+models and differed at 7,727 RGB pixels in the first affected frame, sample 31. At
+`51b1a212`, production `check.py` matched 110/110 populated frames in `run-sub1bj9i`.
+The focused fixture (`run-4oqsiwtq`) matched 192/192 populated frames, including 48 in the
+inherited-depth phase. Each of the four configurations recorded all three models using
+the new pipeline state, and all 24 saved RGB pairs from that phase were identical.
+Both verified runs reported zero differing RGB pixels and zero Vulkan validation errors.
+
+Reproduce the fixture in this checkout with
+`python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/inherited-model-depth.init.gradle --warmup 2 --seconds 2`.
