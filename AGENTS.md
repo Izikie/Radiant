@@ -18,16 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Trace the remaining native Vulkan living-model draws through
-  `ItemFeatureRenderer.submitLivingModel`. Identify the first reachable draw to port through RenderPearl and
-  check its 26.3 submission and OpenGL appearance.
-- **Last verified renderer commit.** At `5828e7e5`, RenderPearl draws the regular chest fallback for framed
-  items assigned a `builtin/entity` model. Production `check.py` matched 45/45 populated frames
-  (`run-rssfq_8y`) and 44/44 after rebuilding without fixture overrides (`run-vvmtatbe`). The fixture
-  matched 121/121 (`run-ddui0990`), with all three fallbacks visible after the frame bodies in 120 frames.
-  All runs covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
-- **Remaining gap.** The `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` fallback draws in
-  `ItemFeatureRenderer` still record native Vulkan commands.
+- **Next step.** Check which native fallback states still reach `ItemFeatureRenderer.submitLivingModel` through
+  `ModelCapture.LIVING`, including the base entity and vehicle callers that bypass `supportsLivingLayer`.
+  For the next reachable draw, check its 26.3 submission and OpenGL appearance before porting it.
+- **Last verified renderer commit.** At `8137ae2b`, RenderPearl draws slime shells with depth writes and
+  source-alpha blending. Production `check.py` matched 105/105 populated frames (`run-2rw69lac`) and 111/111
+  after rebuilding without fixture overrides (`run-y4mn_kxw`). The fixture matched 288/288 (`run-2qhm6r0m`),
+  including 145 with shells enabled. All runs covered all four configurations with zero differing RGB pixels
+  and zero Vulkan validation errors.
+- **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
+  in `ItemFeatureRenderer`. Their remaining reachable draws need to be identified.
   In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
