@@ -4,7 +4,8 @@ The dragon's normal body, depth-equal dissolve body and eyes, hurt overlay, diss
 healing beam use RenderPearl. The End Crystal base and animated inner and outer parts use the RenderPearl
 opaque entity model pipeline. The depth-equal eyes match all four configurations in the fixed-pose sweep.
 An eye on/off control isolated the historical 46-pixel difference and two dissolve differences to the body.
-The body differences remain open at the recorded poses.
+The normal body at `0x1.6p-3` matches after the normal matrix precision fix at `57a51a92`.
+The two dissolve poses still need investigation.
 
 ### Original model and eyes parity
 
@@ -260,3 +261,36 @@ and zero Vulkan validation errors.
 
 Run the isolated comparison with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-eyes-isolated.init.gradle --warmup 2 --seconds 3`.
 Run the on/off control with `python renderer-port/tools/terrain_parity.py run --mode vbo-regions --init-script renderer-port/local/parity/fixtures/dragon-eyes-control.init.gradle --warmup 1 --seconds 3`.
+
+### Fixed-pose normal body color
+
+The normal body at `0x1.6p-3` showed the same 46 differing pixels through RenderPearl and the native
+Vulkan draw (`run-grpuu_c_`). Disabling fog on both draws made those pixels match. Disabling OpenGL
+dithering left the difference (`run-hk1u8md3`).
+
+The floating-point OpenGL reference probe (`run-7wrnzoqk`) isolated the primary diffuse value by
+bypassing fog and RGB modulation by the texture and lightmap. At pixel (409, 118), OpenGL produced
+`0x1.79348p-1` and Vulkan produced `0x1.79347ep-1`. In the same probe, axis-aligned diagnostic lights
+measured the normal's Y and Z components as `-0x1.dc36c4p-5` and `0x1.ff225cp-1`. The float inverse
+used by Vulkan produced `-0x1.dc36c2p-5` and `0x1.ff225ap-1` after rescaling. The fog mix made this
+one-step lighting difference visible in the 8-bit output.
+
+At `57a51a92`, model lighting inverts the model-view matrix in double precision and rounds the
+inverse to float before applying the legacy normal rescale. That order reproduces the two measured
+OpenGL components and supplies the corrected diffuse value to RenderPearl. Production `check.py`
+matched 104/104 populated frames across all four configurations (`run-m2ukmbd5`) with zero differing
+RGB pixels and zero Vulkan validation errors.
+
+The normal-body fixture (`run-lvnvqyht`) matched 177/177 populated frames with zero differing RGB
+pixels and zero Vulkan validation errors. The fixed pose contributed 56 exact frames, seven with
+eyes enabled and seven with eyes disabled in each of the four configurations. In the paired sample
+38 captures, both backends produced (20, 20, 20) at the former mismatch at (409, 118).
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/dragon-normal-verified.init.gradle --warmup 2 --seconds 3`.
+
+The full VBO-with-regions control (`run-94ehvz6b`) also matched all 12 fixed normal frames. Both
+dissolve poses still differed on the original single pixels in all six frames per pose. Eyes-off
+sample 56 shows (21, 21, 21) in OpenGL and (19, 19, 19) in Vulkan at (446, 237) for `0x1.5d23dcp4`.
+Sample 58 shows (19, 19, 19) in OpenGL and (20, 20, 20) in Vulkan at (451, 237) for `0x1.2d23b2p4`.
+The run had zero Vulkan validation errors. The fixture's expired phase captured only sky on the
+OpenGL side while Vulkan still showed terrain, also seen before the fix in `run-grpuu_c_`.
