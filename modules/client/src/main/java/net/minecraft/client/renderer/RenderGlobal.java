@@ -228,7 +228,9 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
         if (this.isRenderEntityOutlines()) {
             GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
-            this.entityOutlineFramebuffer.framebufferRenderExt(this.mc.displayWidth, this.mc.displayHeight, false);
+            Runnable composite = () -> this.entityOutlineFramebuffer.framebufferRenderExt(this.mc.displayWidth, this.mc.displayHeight, false);
+            VulkanTerrainPreview.compositeEntityOutline(composite);
+            composite.run();
             GlStateManager.disableBlend();
         }
     }

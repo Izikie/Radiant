@@ -58,7 +58,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SHADOW, FIRE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
-        EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL }
+        EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -92,13 +92,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
         final Batch litParticles = new Batch();
         final Batch firstPersonItems = new Batch();
         final Batch screenEffects = new Batch();
+        final Batch entityOutlines = new Batch();
         private VulkanTextureBindings.Image glintTexture;
         private int glintId = -1;
         private final Map<Integer, VulkanTextureBindings.Image> textureImages = new HashMap<>();
         private final Map<int[], VulkanTextureBindings.Image> compassFrames = new IdentityHashMap<>();
 
         boolean isEmpty() {
-            return drops.isEmpty() && litParticles.isEmpty() && firstPersonItems.isEmpty() && screenEffects.isEmpty();
+            return drops.isEmpty() && litParticles.isEmpty() && firstPersonItems.isEmpty() && screenEffects.isEmpty() && entityOutlines.isEmpty();
         }
 
         void clear() {
@@ -106,6 +107,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             litParticles.clear();
             firstPersonItems.clear();
             screenEffects.clear();
+            entityOutlines.clear();
         }
 
         void invalidateTextures() {
@@ -129,6 +131,16 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
         void submitMobAppearance(Batch batch, int[] quads) {
             submitModel(batch, quads, Material.MOB_APPEARANCE);
+        }
+
+        void submitEntityOutline(int[] quads) {
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                FloatBuffer color = stack.mallocFloat(4);
+                glGetFloatv(GL_CURRENT_COLOR, color);
+                var tint = new Vector4f(color.get(0), color.get(1), color.get(2), color.get(3));
+                Material material = tint.w < 1.0f ? Material.TRANSLUCENT_ENTITY_OUTLINE : Material.ENTITY_OUTLINE;
+                submit(entityOutlines, quads, material, null, false, false, 0, 0, tint, NO_OVERLAY);
+            }
         }
 
         void submitLivingModel(Batch batch, int[] quads, boolean useLivingPipelines) {
@@ -597,6 +609,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final VulkanDevice renderDevice;
     private final VkDevice device;
     private final BackendRenderPipeline solidItemPipeline, solidGlintPipeline, solidUnculledModelPipeline, shadowPipeline, firePipeline;
+    private final BackendRenderPipeline entityOutlinePipeline, translucentEntityOutlinePipeline;
     private final BackendRenderPipeline opaqueLivingModelPipeline, opaqueUnculledLivingModelPipeline;
     private final BackendRenderPipeline opaqueFrontCulledLivingModelPipeline;
     private final BackendRenderPipeline opaqueLivingModelNoDepthWritePipeline, opaqueUnculledLivingModelNoDepthWritePipeline;
@@ -716,6 +729,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     .replace("vec4 texel = textureLod(itemTexture, uv, lod);", "vec4 texel = vec4(1);")
                     .replace("color.a = texel.a;", "");
             String solidHeader = header.replace("layout(push_constant)", "layout(std140, set=0, binding=3)");
+            String outlineFragment = """
+                    layout(location=1) flat in vec4 tint;
+                    layout(location=0) out vec4 color;
+                    void main() {
+                        if (tint.a <= draw.fogColorAndAlphaRef.a) discard;
+                        color = tint;
+                    }
+                    """;
             boolean emulateDamageBias = VulkanGraphics.emulateD24Bias(depthFormat);
             String crumblingFragment = emulateDamageBias ? itemFragment.replace(
                     "color.rgb = applyFog(color.rgb, eyeZ);",
@@ -728,6 +749,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                          ShaderType.VERTEX, shaderc_glsl_vertex_shader, "item.vert");
                  var solidFragment = VulkanGraphics.spirvModule(solidHeader + itemFragment,
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "item.frag");
+                 var outlineSpirv = VulkanGraphics.spirvModule(solidHeader + outlineFragment,
+                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "entity_outline.frag");
                  var crumblingSpirv = emulateDamageBias ? VulkanGraphics.spirvModule(solidHeader + crumblingFragment,
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "block_entity_crumbling.frag") : null;
                  var untexturedSolidFragment = VulkanGraphics.spirvModule(solidHeader + untexturedItemFragment,
@@ -742,6 +765,13 @@ final class ItemFeatureRenderer implements AutoCloseable {
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "dragon_beam.frag")) {
                 var shaders = List.of(new CreateInfo.Shader("Item vertex", "main", solidVertex),
                         new CreateInfo.Shader("Item fragment", "main", solidFragment));
+                var outlineShaders = List.of(new CreateInfo.Shader("Outline model vertex", "main", solidVertex),
+                        new CreateInfo.Shader("Outline model color", "main", outlineSpirv));
+                entityOutlinePipeline = compileFeaturePipeline("Entity outline model", outlineShaders, null, false,
+                        ColorTargetState.DEFAULT, VulkanEntityOutlines.FORMAT, VK_FORMAT_UNDEFINED, PrimitiveTopology.QUADS);
+                translucentEntityOutlinePipeline = compileFeaturePipeline("Translucent entity outline model", outlineShaders,
+                        null, false, new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA)),
+                        VulkanEntityOutlines.FORMAT, VK_FORMAT_UNDEFINED, PrimitiveTopology.QUADS);
                 var itemColorTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA,
                         BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO));
                 solidItemPipeline = compileFeaturePipeline("Solid item", shaders, CompareOp.LESS_THAN_OR_EQUAL, true,
@@ -1165,7 +1195,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         // Keep textures referenced by an already submitted draw until that frame finishes.
         var images = Collections.newSetFromMap(new IdentityHashMap<VulkanTextureBindings.Image, Boolean>());
         images.addAll(submissions.textureImages.values());
-        var batches = List.of(submissions.drops, submissions.litParticles, submissions.firstPersonItems, submissions.screenEffects);
+        var batches = List.of(submissions.drops, submissions.litParticles, submissions.firstPersonItems, submissions.screenEffects, submissions.entityOutlines);
         int geometryBytes = 0;
         int models = 0;
         for (Batch batch : batches) {
@@ -1278,6 +1308,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case SHADOW -> shadowPipeline;
                 case FOOTPRINT -> footprintPipeline;
                 case MOB_APPEARANCE -> blendedUnculledModelPipeline;
+                case ENTITY_OUTLINE -> entityOutlinePipeline;
+                case TRANSLUCENT_ENTITY_OUTLINE -> translucentEntityOutlinePipeline;
                 case BLENDED_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_BACK_BIT
                         ? blendedModelPipeline : blendedUnculledModelPipeline;
                 case FIRE, EXPLOSION -> firePipeline;
@@ -1393,6 +1425,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         MAP_OPAQUE, MAP_PIXELS, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, FRAMED_COMPASS,
                         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT ->
                         throw new IllegalStateException("Draw requires a RenderPearl pipeline");
+                case ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE -> throw new IllegalStateException("Missing outline pipeline");
                 case MODEL_BLEND -> modelBlendPipeline;
                 case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
                 case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
@@ -1468,6 +1501,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         blendedModelPipeline.close();
         blendedUnculledModelPipeline.close();
         firePipeline.close();
+        entityOutlinePipeline.close();
+        translucentEntityOutlinePipeline.close();
         opaqueLivingModelPipeline.close();
         opaqueFrontCulledLivingModelPipeline.close();
         opaqueUnculledLivingModelPipeline.close();

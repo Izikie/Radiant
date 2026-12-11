@@ -60,7 +60,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private Extraction frame;
     private boolean frameStarted;
     private ItemFeatureRenderer.Batch itemBatch;
-    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_CRUMBLING }
+    private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, ENTITY_OUTLINE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_CRUMBLING }
 
     private ModelCapture modelCapture;
     private boolean blockModel;
@@ -338,6 +338,17 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         withModelCapture(ModelCapture.MOB_APPEARANCE, render);
     }
 
+    public static void withEntityOutline(Runnable render) {
+        withModelCapture(ModelCapture.ENTITY_OUTLINE, render);
+    }
+
+    public static void compositeEntityOutline(Runnable composite) {
+        VulkanTerrainPreview preview = active;
+        if (preview != null && preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawSky(composite);
+        }
+    }
+
     public static void withLivingModel(Runnable render) {
         withModelCapture(ModelCapture.LIVING, render);
     }
@@ -432,6 +443,10 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         switch (preview.modelCapture) {
             case SPECIAL_ITEM -> items.submitSpecial(preview.itemBatch, quads);
             case MOB_APPEARANCE -> items.submitMobAppearance(preview.itemBatch, quads);
+            case ENTITY_OUTLINE -> {
+                items.submitEntityOutline(quads);
+                return;
+            }
             case LIVING, LIVING_MODEL_LAYER -> items.submitLivingModel(preview.itemBatch, quads, true);
             case LIVING_LAYER -> items.submitLivingModel(preview.itemBatch, quads, false);
             case DRAGON_DISSOLVE_MASK -> items.submitDragonDissolveMask(preview.itemBatch, quads);

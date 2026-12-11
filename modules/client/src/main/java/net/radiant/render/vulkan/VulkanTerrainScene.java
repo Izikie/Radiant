@@ -40,6 +40,7 @@ final class VulkanTerrainScene implements VulkanScene {
     private VulkanCelestialPipeline celestial;
     private VulkanCloudPipeline cloudPipeline;
     private VulkanBlockOutlinePipeline outlinePipeline;
+    private VulkanEntityOutlines entityOutlines;
     final VulkanBlockOutlinePipeline.State outline = new VulkanBlockOutlinePipeline.State();
     private VulkanBlockDamagePipeline damagePipeline;
     final VulkanBlockDamagePipeline.State damage = new VulkanBlockDamagePipeline.State();
@@ -147,6 +148,8 @@ final class VulkanTerrainScene implements VulkanScene {
         if (outlinePipeline != null) outlinePipeline.close();
         outlinePipeline = new VulkanBlockOutlinePipeline(renderDevice);
         outlinePipeline.initialize(colorFormat, depthFormat());
+        if (entityOutlines != null) entityOutlines.close();
+        entityOutlines = new VulkanEntityOutlines(renderDevice, colorFormat);
         if (damagePipeline != null) damagePipeline.close();
         damagePipeline = new VulkanBlockDamagePipeline(renderDevice);
         damagePipeline.initialize(colorFormat, depthFormat());
@@ -258,10 +261,16 @@ final class VulkanTerrainScene implements VulkanScene {
             }
             if (!items.screenEffects.isEmpty()) {
                 FramePass screen = graph.addPass("screen effects");
-                screen.readsAndWrites(hudTarget);
+                hudTarget = screen.readsAndWrites(hudTarget);
                 OptionalDouble clearDepth = items.firstPersonItems.isEmpty() ? OptionalDouble.of(1.0) : OptionalDouble.empty();
                 screen.executes(() -> drawHudBatch(stack, color, depth, view, "Screen effects", clearDepth,
                         items.screenEffects, handVertex + items.firstPersonItems.vertexCount()));
+            }
+            if (!items.entityOutlines.isEmpty()) {
+                int outlineVertex = handVertex + items.firstPersonItems.vertexCount() + items.screenEffects.vertexCount();
+                entityOutlines.addPasses(graph, stack, view, mainOutput, hudTarget, color,
+                        pass -> itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap,
+                                items.entityOutlines, outlineVertex));
             }
         }
         graph.execute(GraphicsResourceAllocator.UNPOOLED);
@@ -359,6 +368,7 @@ final class VulkanTerrainScene implements VulkanScene {
 
     @Override
     public void close() {
+        if (entityOutlines != null) entityOutlines.close();
         if (itemRenderer != null) itemRenderer.close();
         if (particlePipeline != null) particlePipeline.close();
         if (damagePipeline != null) damagePipeline.close();
