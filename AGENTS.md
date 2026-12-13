@@ -18,18 +18,20 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the guardian attack beam using 26.3's textured entity cutout submission. Use the
-  active-beam entity sequence to verify the beam and the following boat in all four configurations.
-- **Last verified renderer commit.** At `7bdc79f4`, RenderPearl preserves front- and back-face culling
-  for the dragon's wings and legs under inherited spectator blending. Production `check.py` matched
-  117/117 populated frames (`run-9ze85z0r`). The spectator fixture matched 143/143 populated frames
-  (`run-lvc2ao9k`), including matching alpha over restored pixels in 12 saved frame pairs. Both runs
-  covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+- **Next step.** Port mob leashes through 26.3's leash feature submission. Verify both attachment ends
+  and occlusion in all four configurations.
+- **Last verified renderer commit.** At `69b6cc72`, the guardian attack beam uses the RenderPearl entity
+  cutout pipeline. Production `check.py` matched 103/103 populated frames after the fixture rebuild
+  (`run-odxtnnj9`). The active-beam sequence matched 192 frames with the beam followed by the boat
+  (`run-9anl19ad` and `run-bk2trzm_`). Both checks covered all four configurations with zero differing
+  RGB pixels and zero Vulkan validation errors in the passing runs.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
   trace at `50006d0c` (`run-vis25t8q`) did not exercise them. The active guardian beam and slime shell
   sequence at `71b431ec` (`run-y_fkayy0`, VBOs) selected RenderPearl for the following models.
-  The guardian beam itself still needs a Vulkan submission.
+  One initial guardian fixture frame (`run-9anl19ad`, display lists with render regions, sample 20)
+  differed by one green-channel level on nine target pig pixels. The discrepancy did not recur in
+  the same-mode rerun. Its cause remains open.
   In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
