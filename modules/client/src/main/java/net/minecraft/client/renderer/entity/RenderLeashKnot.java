@@ -4,6 +4,7 @@ import net.minecraft.client.model.ModelLeashKnot;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.EntityLeashKnot;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 public class RenderLeashKnot extends Render<EntityLeashKnot> {
     private static final ResourceLocation LEASH_KNOT_TEXTURES = new ResourceLocation("textures/entity/lead_knot.png");
@@ -23,7 +24,8 @@ public class RenderLeashKnot extends Render<EntityLeashKnot> {
         GlStateManager.scale(-1.0F, -1.0F, 1.0F);
         GlStateManager.enableAlpha();
         this.bindEntityTexture(entity);
-        this.leashKnotModel.render(entity, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, f);
+        VulkanTerrainPreview.withLivingModel(() ->
+                this.leashKnotModel.render(entity, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, f));
         GlStateManager.popMatrix();
         super.doRender(entity, x, y, z, entityYaw, partialTicks);
     }
