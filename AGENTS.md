@@ -18,15 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the baked ground-model draws from `RenderSnowball` through 26.3's thrown-item
-  submission. Start with snowballs, eggs, ender pearls and experience bottles. Verify foreground
-  occlusion in all four configurations.
-- **Last verified renderer commit.** At `d7c797dc`, both fireball sizes use RenderPearl thrown-item
-  submission with Radiant's fire-charge billboard. Production `check.py` matched 103/103 populated
-  frames after rebuilding without fixture overrides (`run-bb55e52v`). The fireball fixture
-  (`run-vm1oxlf6`) matched 287/287 populated frames, including 283 with both billboards submitted
-  across clear, partly covered and fully covered phases. Both checks covered all four configurations
-  with zero differing RGB pixels and zero Vulkan validation errors.
+- **Next step.** Port the Eye of Ender's baked ground model through 26.3's thrown-item submission.
+  Verify the legacy full-bright lightmap and foreground occlusion in all four configurations.
+- **Last verified renderer commit.** At `cd91f631`, snowballs, eggs, ender pearls and experience bottles
+  use RenderPearl baked thrown-item submission, including both bottle glint layers. Production `check.py`
+  matched 111/111 populated frames after rebuilding without fixture overrides (`run-o73rpdlx`).
+  The mixed-timing fixture (`run-e1ykmpd0`) matched 436/436 populated frames, including 434 with all
+  six draws across clear, partly covered and fully covered phases. Both checks covered all four
+  configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
   trace at `50006d0c` (`run-vis25t8q`) did not exercise them. The active guardian beam and slime shell
