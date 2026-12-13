@@ -1,5 +1,11 @@
 # Base living-entity models
 
+RenderPearl draws textured base models with opaque, translucent and inherited blend state. Opaque variants
+preserve the current depth-write and cull state. Back-culled blended models with depth writes can blend
+alpha with the RGB factors or replace destination alpha, depending on the effective OpenGL state.
+The isolated boat fixture at `50390c2b` matched 190 populated frames across all four configurations,
+including 48 with alpha replacement. Other states can still select the native model fallback pipelines.
+
 At `6fd23fc7`, `RendererLivingEntity.renderModel` submits the posed model's textured parts in entity draw order. Vulkan uses the same model geometry, current lightmap, camera-relative transforms and alpha test as the OpenGL draw. The visible-to-player invisibility branch uses source-alpha blending with depth writes disabled.
 
 All 242 populated frames in `run-8vi7_ngs` matched same-frame OpenGL with zero differing RGB pixels and zero Vulkan validation errors across display lists and VBOs with render regions off and on. The fixture spawned pigs at different distances, changed their head and leg poses, switched one to the child model, added a flying bat, and made the closest pig translucent. The first visible model captures differed from baseline by 51,694 to 51,822 pixels. Three removal captures showed one-level terrain differences relative to the earlier baseline. Those pixels matched Vulkan in the same frame.
@@ -112,3 +118,31 @@ After removing the fixture overrides, production matched 114/114 frames with zer
 validation errors in `run-tztzmprs`.
 
 Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/inherited-model-blend.init.gradle --warmup 2 --seconds 2`.
+
+## Back-culled models with alpha replacement
+
+A production VBO trace at `24a736bb` (`run-ubgzoqg4`) matched 52/52 populated frames without selecting
+the native `MODEL_BLEND`, `OPAQUE_MODEL` or `LIVING_TRANSLUCENT` materials. The special
+`withLivingLayer` caller is the untextured dragon hurt overlay. Its depth-equal state takes a separate
+branch before the fallback selection. The native materials can still be selected when captured texture,
+depth, blend or cull state falls outside the RenderPearl variants.
+
+In 26.3, `AbstractBoatRenderer.submit` records the hull with its animated pose, texture and light for
+`ModelFeatureRenderer`. At `50390c2b`, Radiant's textured back-culled model submission reuses the
+RenderPearl pipeline with LEQUAL, depth writes, source-alpha RGB blending and source alpha replacing
+destination alpha. Routing requires additive equations for RGB and alpha and alpha factors of one and
+zero. The model retains its submission order, texture, light and tint.
+
+The fixture (`run-uoor9e0c`) isolates one boat and uses a spectator outline phase to enable inherited
+blending. It overrides the hull's alpha factors to one and zero and applies a half-alpha tint so the
+blend is visible. All 190 populated frames matched same-frame OpenGL across display lists and VBOs,
+each with render regions off and on, with zero differing RGB pixels and zero validation errors.
+The new material was logged in all four configurations. Each captured blend phase had 12 populated
+frames and six saved pairs. The hull region in each pair differed from the opaque hull by at least
+9,165 pixels. These comparisons measured RGB.
+
+Production `check.py` rebuilt without the fixture overrides and matched 111/111 populated frames
+at `50390c2b` (`run-tltami56`) across all four configurations, with zero differing RGB pixels and
+zero Vulkan validation errors.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/model-blend-alpha-replacement.init.gradle --warmup 2 --seconds 2`.
