@@ -18,17 +18,18 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Trace draws that still use the native `MODEL_BLEND`, `OPAQUE_MODEL` and
-  `LIVING_TRANSLUCENT` branches in `ItemFeatureRenderer`. Choose one remaining state for the next
-  RenderPearl port and isolate an entity that exercises it in a same-frame fixture.
-- **Last verified renderer commit.** At `5f5734e4`, RenderPearl draws and composites spectator player outlines
-  using Radiant's team colors and effective Sobel blend state. Production `check.py` matched 107/107 populated
-  frames after the fixture overrides were removed (`run-pcm8ldua`). The fixture matched 183/183
-  (`run-cfex0v16`), including 76 with the outline composite active. Both runs covered all four configurations with zero
-  differing RGB pixels and zero Vulkan validation errors.
+- **Next step.** Trace the remaining native model branches outside the default benchmark, starting with
+  nested entity draws in spawner previews. Identify a draw and its effective state before isolating it
+  for the next RenderPearl port.
+- **Last verified renderer commit.** At `50390c2b`, RenderPearl draws textured back-culled models with LEQUAL,
+  depth writes, source-alpha RGB blending and alpha replacement. Production `check.py` matched 111/111
+  populated frames (`run-tltami56`). The isolated boat fixture matched 190/190 (`run-uoor9e0c`), including
+  48 with the exercised blend state. Both runs covered all four configurations with zero differing RGB
+  pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
-  in `ItemFeatureRenderer`. The back-culled textured LEQUAL case with depth writes and source-alpha blending
-  for RGB and alpha now uses RenderPearl.
+  in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) did not exercise them.
+  RenderPearl handles back-culled textured LEQUAL models with depth writes and source-alpha RGB blending
+  when alpha uses the same factors or replaces destination alpha.
   In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
