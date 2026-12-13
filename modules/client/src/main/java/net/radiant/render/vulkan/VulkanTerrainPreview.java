@@ -671,10 +671,11 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview == null || preview.itemBatch == null || mesh.getVertexCount() == 0) return;
         preview.ensureAtlas(Minecraft.get());
         int[] vertices = mesh.getVertexState().getRawBuffer();
+        var format = mesh.getVertexFormat();
         if (preview.comparison != null && preview.comparison.active()) {
-            preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_TEX_NORMAL);
+            preview.comparison.drawOverlay(vertices, format);
         }
-        preview.terrain.items.submitThrownItem(preview.itemBatch, vertices);
+        preview.terrain.items.submitThrownItem(preview.itemBatch, vertices, format.equals(DefaultVertexFormats.ITEM));
     }
 
     public static void withBlockModel(Runnable render) {

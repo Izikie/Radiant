@@ -59,7 +59,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SHADOW, FIRE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
         EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL,
-        BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH, THROWN_ITEM }
+        BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH,
+        THROWN_ITEM, BAKED_THROWN_ITEM }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -352,10 +353,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submit(batch, expandPositionTexNormal(vertices), Material.OPAQUE_CUSTOM_GEOMETRY, boundTexture(), false);
         }
 
-        void submitThrownItem(Batch batch, int[] vertices) {
+        void submitThrownItem(Batch batch, int[] vertices, boolean baked) {
             int minFilter = glGetTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER);
-            submit(batch, expandPositionTexNormal(vertices), Material.THROWN_ITEM, null,
-                    minFilter != GL_NEAREST && minFilter != GL_LINEAR);
+            boolean mipmapped = minFilter != GL_NEAREST && minFilter != GL_LINEAR;
+            if (baked) {
+                submit(batch, vertices, Material.BAKED_THROWN_ITEM, null, mipmapped);
+            } else {
+                submit(batch, expandPositionTexNormal(vertices), Material.THROWN_ITEM, null, mipmapped);
+            }
         }
 
         private static int[] expandPositionTexNormal(int[] vertices) {
@@ -607,7 +612,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             var pose = new VulkanFogState();
             pose.capture();
             int cullMode = VK_CULL_MODE_NONE;
-            if ((material == Material.THROWN_ITEM || material == Material.BUILT_IN_MODEL
+            if ((material == Material.THROWN_ITEM || material == Material.BAKED_THROWN_ITEM || material == Material.BUILT_IN_MODEL
                     || material == Material.OPAQUE_MODEL || material == Material.OPAQUE_LIVING_MODEL
                     || material == Material.OPAQUE_CUSTOM_GEOMETRY || material == Material.OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE
                     || material == Material.TRANSLUCENT_LIVING_MODEL || material == Material.BLENDED_LIVING_MODEL
@@ -1352,7 +1357,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             BackendRenderPipeline featurePipeline = switch (model.material) {
                 case ATLAS, EXPLOSION_BLENDED, EXPERIENCE_ORB_BLENDED, ARROW_BLENDED -> solidItemPipeline;
                 case GLINT -> solidGlintPipeline;
-                case BUILT_IN_MODEL, HELD_ITEM, FRAMED_COMPASS -> model.cullMode == VK_CULL_MODE_NONE
+                case BUILT_IN_MODEL, HELD_ITEM, FRAMED_COMPASS, BAKED_THROWN_ITEM -> model.cullMode == VK_CULL_MODE_NONE
                         ? solidUnculledModelPipeline : solidItemPipeline;
                 case HELD_ITEM_NO_DEPTH_WRITE -> model.cullMode == VK_CULL_MODE_NONE
                         ? heldItemNoDepthWriteUnculledPipeline : heldItemNoDepthWritePipeline;
@@ -1448,6 +1453,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             || model.material == Material.MAP_OPAQUE
                             || model.material == Material.MAP_PIXELS
                             || model.material == Material.HELD_ITEM
+                            || model.material == Material.BAKED_THROWN_ITEM
                             || model.material == Material.FRAMED_COMPASS
                             || model.material == Material.HELD_ITEM_NO_DEPTH_WRITE
                             || model.material == Material.HELD_GLINT
@@ -1475,7 +1481,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 nativeBindings = true;
             }
             long modelPipeline = switch (model.material) {
-                case ATLAS, GLINT, THROWN_ITEM, BUILT_IN_MODEL, SHADOW, FIRE, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
+                case ATLAS, GLINT, THROWN_ITEM, BAKED_THROWN_ITEM, BUILT_IN_MODEL, SHADOW, FIRE, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
                         EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE,
                         OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, BLENDED_LIVING_MODEL,
                         BLENDED_LIVING_MODEL_REPLACE_ALPHA,

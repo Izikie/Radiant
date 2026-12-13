@@ -40,6 +40,8 @@ import org.lwjgl.opengl.GL11;
 import java.util.List;
 
 public class RenderItem implements IResourceManagerReloadListener {
+    private enum ModelCapture { NONE, ITEM, THROWN_ITEM }
+
     private static final ResourceLocation RES_ITEM_GLINT = new ResourceLocation("textures/misc/enchanted_item_glint.png");
     private boolean notRenderingEffectsInGUI = true;
     public float zLevel;
@@ -84,10 +86,10 @@ public class RenderItem implements IResourceManagerReloadListener {
     }
 
     public void renderModel(IBakedModel model, int color) {
-        this.renderModel(model, color, null, false, false);
+        this.renderModel(model, color, null, ModelCapture.NONE, false);
     }
 
-    private void renderModel(IBakedModel model, int color, ItemStack stack, boolean capture, boolean glint) {
+    private void renderModel(IBakedModel model, int color, ItemStack stack, ModelCapture capture, boolean glint) {
         Tessellator tessellator = Tessellator.get();
         WorldRenderer worldrenderer = tessellator.getWorldRenderer();
         boolean flag = Minecraft.get().getTextureMapBlocks().isTextureBound();
@@ -104,7 +106,13 @@ public class RenderItem implements IResourceManagerReloadListener {
         }
 
         this.renderQuads(worldrenderer, model.getGeneralQuads(), color, stack);
-        if (capture && !flag1 && (flag || glint)) VulkanTerrainPreview.submitItemModel(worldrenderer, glint);
+        if (!flag1 && (flag || glint)) {
+            if (capture == ModelCapture.THROWN_ITEM && !glint) {
+                VulkanTerrainPreview.submitThrownItem(worldrenderer);
+            } else if (capture != ModelCapture.NONE) {
+                VulkanTerrainPreview.submitItemModel(worldrenderer, glint);
+            }
+        }
         tessellator.draw();
 
         if (flag1) {
@@ -114,14 +122,14 @@ public class RenderItem implements IResourceManagerReloadListener {
     }
 
     public void renderItem(ItemStack stack, IBakedModel model) {
-        this.renderItem(stack, model, false);
+        this.renderItem(stack, model, ModelCapture.NONE);
     }
 
     void renderDroppedItem(ItemStack stack, IBakedModel model) {
-        this.renderItem(stack, model, true);
+        this.renderItem(stack, model, ModelCapture.ITEM);
     }
 
-    private void renderItem(ItemStack stack, IBakedModel model, boolean capture) {
+    private void renderItem(ItemStack stack, IBakedModel model, ModelCapture capture) {
         if (stack != null) {
             GlStateManager.pushMatrix();
             GlStateManager.scale(0.5F, 0.5F, 0.5F);
@@ -131,7 +139,7 @@ public class RenderItem implements IResourceManagerReloadListener {
                 GlStateManager.translate(-0.5F, -0.5F, -0.5F);
                 GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
                 GlStateManager.enableRescaleNormal();
-                if (capture) {
+                if (capture != ModelCapture.NONE) {
                     VulkanTerrainPreview.withSpecialItem(() -> TileEntityItemStackRenderer.INSTANCE.renderByItem(stack));
                 } else {
                     TileEntityItemStackRenderer.INSTANCE.renderByItem(stack);
@@ -165,7 +173,7 @@ public class RenderItem implements IResourceManagerReloadListener {
         }
     }
 
-    private void renderEffect(IBakedModel model, boolean capture) {
+    private void renderEffect(IBakedModel model, ModelCapture capture) {
         if (!Config.isCustomItems() || CustomItems.isUseGlint()) {
             if (!Config.isShaders() || !Shaders.isShadowPass) {
                 GlStateManager.depthMask(false);
@@ -285,6 +293,13 @@ public class RenderItem implements IResourceManagerReloadListener {
         }
     }
 
+    void renderThrownItem(ItemStack stack) {
+        if (stack != null) {
+            IBakedModel model = this.itemModelMesher.getItemModel(stack);
+            this.renderItemModelTransform(stack, model, ItemCameraTransforms.TransformType.GROUND, ModelCapture.THROWN_ITEM);
+        }
+    }
+
     public void renderItemModelForEntity(ItemStack stack, EntityLivingBase entityToRenderFor, ItemCameraTransforms.TransformType cameraTransformType) {
         if (stack != null && entityToRenderFor != null) {
             IBakedModel ibakedmodel = this.itemModelMesher.getItemModel(stack);
@@ -319,6 +334,12 @@ public class RenderItem implements IResourceManagerReloadListener {
     }
 
     protected void renderItemModelTransform(ItemStack stack, IBakedModel model, ItemCameraTransforms.TransformType cameraTransformType) {
+        ModelCapture capture = VulkanTerrainPreview.capturingTransformedItems() ? ModelCapture.ITEM : ModelCapture.NONE;
+        this.renderItemModelTransform(stack, model, cameraTransformType, capture);
+    }
+
+    private void renderItemModelTransform(ItemStack stack, IBakedModel model,
+                                          ItemCameraTransforms.TransformType cameraTransformType, ModelCapture capture) {
         this.textureManager.bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
         this.textureManager.getTexture(TextureMap.LOCATION_BLOCKS_TEXTURE).setBlurMipmap(false, false);
         this.preTransform(stack);
@@ -335,7 +356,7 @@ public class RenderItem implements IResourceManagerReloadListener {
             GlStateManager.cullFace(GL11.GL_FRONT);
         }
 
-        this.renderItem(stack, model, VulkanTerrainPreview.capturingTransformedItems());
+        this.renderItem(stack, model, capture);
         GlStateManager.cullFace(GL11.GL_BACK);
         GlStateManager.popMatrix();
         GlStateManager.disableRescaleNormal();
