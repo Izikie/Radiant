@@ -59,7 +59,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SHADOW, FIRE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
         EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL,
-        BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH }
+        BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH, THROWN_ITEM }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -349,6 +349,16 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
 
         void submitOpaqueEntityGeometry(Batch batch, int[] vertices) {
+            submit(batch, expandPositionTexNormal(vertices), Material.OPAQUE_CUSTOM_GEOMETRY, boundTexture(), false);
+        }
+
+        void submitThrownItem(Batch batch, int[] vertices) {
+            int minFilter = glGetTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER);
+            submit(batch, expandPositionTexNormal(vertices), Material.THROWN_ITEM, null,
+                    minFilter != GL_NEAREST && minFilter != GL_LINEAR);
+        }
+
+        private static int[] expandPositionTexNormal(int[] vertices) {
             // POSITION_TEX_NORMAL has no color field. Insert opaque white before UV and normal.
             int[] quads = new int[vertices.length / 6 * WORDS_PER_VERTEX];
             for (int src = 0, dst = 0; src < vertices.length; src += 6, dst += WORDS_PER_VERTEX) {
@@ -356,7 +366,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 quads[dst + 3] = -1;
                 System.arraycopy(vertices, src + 3, quads, dst + 4, 3);
             }
-            submit(batch, quads, Material.OPAQUE_CUSTOM_GEOMETRY, boundTexture(), false);
+            return quads;
         }
 
         void submitFishingLine(Batch batch, int[] vertices) {
@@ -597,7 +607,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
             var pose = new VulkanFogState();
             pose.capture();
             int cullMode = VK_CULL_MODE_NONE;
-            if ((material == Material.BUILT_IN_MODEL || material == Material.OPAQUE_MODEL || material == Material.OPAQUE_LIVING_MODEL
+            if ((material == Material.THROWN_ITEM || material == Material.BUILT_IN_MODEL
+                    || material == Material.OPAQUE_MODEL || material == Material.OPAQUE_LIVING_MODEL
                     || material == Material.OPAQUE_CUSTOM_GEOMETRY || material == Material.OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE
                     || material == Material.TRANSLUCENT_LIVING_MODEL || material == Material.BLENDED_LIVING_MODEL
                     || material == Material.BLENDED_LIVING_MODEL_REPLACE_ALPHA
@@ -1360,7 +1371,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? solidUnculledModelPipeline : solidItemPipeline;
                 case FIRE, EXPLOSION -> firePipeline;
                 case EXPERIENCE_ORB, ARROW -> opaqueLivingModelPipeline;
-                case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK -> switch (model.cullMode) {
+                case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK, THROWN_ITEM -> switch (model.cullMode) {
                     case VK_CULL_MODE_FRONT_BIT -> opaqueFrontCulledLivingModelPipeline;
                     case VK_CULL_MODE_NONE -> opaqueUnculledLivingModelPipeline;
                     default -> opaqueLivingModelPipeline;
@@ -1464,7 +1475,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 nativeBindings = true;
             }
             long modelPipeline = switch (model.material) {
-                case ATLAS, GLINT, BUILT_IN_MODEL, SHADOW, FIRE, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
+                case ATLAS, GLINT, THROWN_ITEM, BUILT_IN_MODEL, SHADOW, FIRE, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
                         EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE,
                         OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, BLENDED_LIVING_MODEL,
                         BLENDED_LIVING_MODEL_REPLACE_ALPHA,

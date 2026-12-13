@@ -666,6 +666,17 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
+    public static void submitThrownItem(WorldRenderer mesh) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || preview.itemBatch == null || mesh.getVertexCount() == 0) return;
+        preview.ensureAtlas(Minecraft.get());
+        int[] vertices = mesh.getVertexState().getRawBuffer();
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_TEX_NORMAL);
+        }
+        preview.terrain.items.submitThrownItem(preview.itemBatch, vertices);
+    }
+
     public static void withBlockModel(Runnable render) {
         VulkanTerrainPreview preview = active;
         if (preview == null || preview.itemBatch == null) {
