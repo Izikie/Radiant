@@ -60,7 +60,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
         EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL,
         BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH,
-        THROWN_ITEM, BAKED_THROWN_ITEM }
+        THROWN_ITEM, BAKED_THROWN_ITEM, THROWN_ITEM_GLINT }
 
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
@@ -353,7 +353,13 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submit(batch, expandPositionTexNormal(vertices), Material.OPAQUE_CUSTOM_GEOMETRY, boundTexture(), false);
         }
 
-        void submitThrownItem(Batch batch, int[] vertices, boolean baked) {
+        void submitThrownItem(Batch batch, int[] vertices, boolean baked, boolean glint) {
+            if (glint) {
+                captureGlintTexture();
+                transformTextureUv(vertices, true, true);
+                submit(batch, vertices, Material.THROWN_ITEM_GLINT, null, false);
+                return;
+            }
             int minFilter = glGetTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER);
             boolean mipmapped = minFilter != GL_NEAREST && minFilter != GL_LINEAR;
             if (baked) {
@@ -569,11 +575,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         void submit(Batch batch, int[] quads, boolean glint, boolean framed) {
             boolean transformed = framed || batch == firstPersonItems;
             if (glint) {
-                int id = glGetInteger(GL_TEXTURE_BINDING_2D);
-                if (id != glintId) {
-                    glintTexture = VulkanTextureBindings.Image.capture();
-                    glintId = id;
-                }
+                captureGlintTexture();
                 transformTextureUv(quads, transformed, framed);
             }
             Material material;
@@ -587,6 +589,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 material = glint ? Material.GLINT : Material.ATLAS;
             }
             submit(batch, quads, material, null, false);
+        }
+
+        private void captureGlintTexture() {
+            int id = glGetInteger(GL_TEXTURE_BINDING_2D);
+            if (id != glintId) {
+                glintTexture = VulkanTextureBindings.Image.capture();
+                glintId = id;
+            }
         }
 
         private void submit(Batch batch, int[] quads, Material material, VulkanTextureBindings.Image texture, boolean mipmapped) {
@@ -612,7 +622,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
             var pose = new VulkanFogState();
             pose.capture();
             int cullMode = VK_CULL_MODE_NONE;
-            if ((material == Material.THROWN_ITEM || material == Material.BAKED_THROWN_ITEM || material == Material.BUILT_IN_MODEL
+            if ((material == Material.THROWN_ITEM || material == Material.BAKED_THROWN_ITEM
+                    || material == Material.THROWN_ITEM_GLINT || material == Material.BUILT_IN_MODEL
                     || material == Material.OPAQUE_MODEL || material == Material.OPAQUE_LIVING_MODEL
                     || material == Material.OPAQUE_CUSTOM_GEOMETRY || material == Material.OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE
                     || material == Material.TRANSLUCENT_LIVING_MODEL || material == Material.BLENDED_LIVING_MODEL
@@ -1117,7 +1128,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         transformTextureUv(vertices, false, false);
     }
 
-    private static void transformTextureUv(int[] vertices, boolean transformedGlint, boolean framed) {
+    private static void transformTextureUv(int[] vertices, boolean transformedGlint, boolean quadSlotOrder) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer values = stack.mallocFloat(16);
             glGetFloatv(GL_TEXTURE_MATRIX, values);
@@ -1129,8 +1140,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     float s = uv.x;
                     float t = uv.y;
                     int slot = (i / WORDS_PER_VERTEX) & 3;
-                    // OpenGL accumulates Y first at slots 1 and 2 of framed glint quads.
-                    if (framed && (slot == 1 || slot == 2)) {
+                    // OpenGL accumulates Y first at slots 1 and 2 of framed and thrown glint quads.
+                    if (quadSlotOrder && (slot == 1 || slot == 2)) {
                         uv.x = Math.fma(s, textureMatrix.m00(), Math.fma(t, textureMatrix.m10(), textureMatrix.m30()));
                         uv.y = Math.fma(s, textureMatrix.m01(), Math.fma(t, textureMatrix.m11(), textureMatrix.m31()));
                     } else {
@@ -1361,7 +1372,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? solidUnculledModelPipeline : solidItemPipeline;
                 case HELD_ITEM_NO_DEPTH_WRITE -> model.cullMode == VK_CULL_MODE_NONE
                         ? heldItemNoDepthWriteUnculledPipeline : heldItemNoDepthWritePipeline;
-                case HELD_GLINT -> model.cullMode == VK_CULL_MODE_NONE ? unculledGlintPipeline : solidGlintPipeline;
+                case HELD_GLINT, THROWN_ITEM_GLINT -> model.cullMode == VK_CULL_MODE_NONE ? unculledGlintPipeline : solidGlintPipeline;
                 case SHADOW -> shadowPipeline;
                 case FOOTPRINT -> footprintPipeline;
                 case MOB_APPEARANCE -> blendedUnculledModelPipeline;
@@ -1433,7 +1444,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             };
             if (featurePipeline != null) {
                 VulkanTexture texture = switch (model.material) {
-                    case GLINT, HELD_GLINT -> glintTexture;
+                    case GLINT, HELD_GLINT, THROWN_ITEM_GLINT -> glintTexture;
                     case BUILT_IN_MODEL, FRAMED_COMPASS, SHADOW, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED,
                             ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL, BLENDED_LIVING_MODEL_REPLACE_ALPHA,
                             OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
@@ -1457,6 +1468,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             || model.material == Material.FRAMED_COMPASS
                             || model.material == Material.HELD_ITEM_NO_DEPTH_WRITE
                             || model.material == Material.HELD_GLINT
+                            || model.material == Material.THROWN_ITEM_GLINT
                             || model.material == Material.END_PORTAL_BASE
                             || model.material == Material.END_PORTAL_ADDITIVE
                             || model.material == Material.MOVING_BLOCK
@@ -1481,7 +1493,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 nativeBindings = true;
             }
             long modelPipeline = switch (model.material) {
-                case ATLAS, GLINT, THROWN_ITEM, BAKED_THROWN_ITEM, BUILT_IN_MODEL, SHADOW, FIRE, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
+                case ATLAS, GLINT, THROWN_ITEM, BAKED_THROWN_ITEM, THROWN_ITEM_GLINT, BUILT_IN_MODEL,
+                        SHADOW, FIRE, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
                         EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE,
                         OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, BLENDED_LIVING_MODEL,
                         BLENDED_LIVING_MODEL_REPLACE_ALPHA,

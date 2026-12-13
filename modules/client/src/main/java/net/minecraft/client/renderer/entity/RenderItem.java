@@ -107,9 +107,9 @@ public class RenderItem implements IResourceManagerReloadListener {
 
         this.renderQuads(worldrenderer, model.getGeneralQuads(), color, stack);
         if (!flag1 && (flag || glint)) {
-            if (capture == ModelCapture.THROWN_ITEM && !glint) {
-                VulkanTerrainPreview.submitThrownItem(worldrenderer);
-            } else if (capture != ModelCapture.NONE) {
+            if (capture == ModelCapture.THROWN_ITEM) {
+                VulkanTerrainPreview.submitThrownItem(worldrenderer, glint);
+            } else if (capture == ModelCapture.ITEM) {
                 VulkanTerrainPreview.submitItemModel(worldrenderer, glint);
             }
         }
