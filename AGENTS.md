@@ -18,17 +18,18 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Trace native model fallbacks in entity sequences outside the default benchmark, starting
-  with draws after guardian attack beams and translucent entity layers. Identify a draw that selects a
-  fallback and capture its effective state before isolating it for RenderPearl.
-- **Last verified renderer commit.** At `6b8faf62`, RenderPearl preserves culling and alpha replacement
-  for textured LEQUAL models with depth writes and source-alpha RGB blending. Production `check.py`
-  matched 105/105 populated frames (`run-wgtnxtpl`). The spawner boat fixture matched 139/139
-  populated frames (`run-wza99_vo`), including 669 matching hull alpha pixels across 83 samples. Both
-  runs covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+- **Next step.** Port the guardian attack beam using 26.3's textured entity cutout submission. Use the
+  active-beam entity sequence to verify the beam and the following boat in all four configurations.
+- **Last verified renderer commit.** At `7bdc79f4`, RenderPearl preserves front- and back-face culling
+  for the dragon's wings and legs under inherited spectator blending. Production `check.py` matched
+  117/117 populated frames (`run-9ze85z0r`). The spectator fixture matched 143/143 populated frames
+  (`run-lvc2ao9k`), including matching alpha over restored pixels in 12 saved frame pairs. Both runs
+  covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
-  trace at `50006d0c` (`run-vis25t8q`) did not exercise them.
+  trace at `50006d0c` (`run-vis25t8q`) did not exercise them. The active guardian beam and slime shell
+  sequence at `71b431ec` (`run-y_fkayy0`, VBOs) selected RenderPearl for the following models.
+  The guardian beam itself still needs a Vulkan submission.
   In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
