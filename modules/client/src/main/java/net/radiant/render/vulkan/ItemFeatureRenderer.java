@@ -62,6 +62,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH,
         THROWN_ITEM, BAKED_THROWN_ITEM, THROWN_ITEM_GLINT }
 
+    private enum TextureUvOrder { MATRIX, X_FIRST, Y_FIRST, QUAD_SLOTS }
+
     private static final int MODEL_COLOR_BYTES = 8 * Float.BYTES;
     private static final Vector4f WHITE = new Vector4f(1);
     private static final Vector4f NO_OVERLAY = new Vector4f(0, 0, 0, -1);
@@ -356,7 +358,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         void submitThrownItem(Batch batch, int[] vertices, boolean baked, boolean glint) {
             if (glint) {
                 captureGlintTexture();
-                transformTextureUv(vertices, true, true);
+                // Match legacy glint sampling when the interpolated UV is on a filter boundary.
+                transformTextureUv(vertices, TextureUvOrder.Y_FIRST);
                 submit(batch, vertices, Material.THROWN_ITEM_GLINT, null, false);
                 return;
             }
@@ -576,7 +579,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
             boolean transformed = framed || batch == firstPersonItems;
             if (glint) {
                 captureGlintTexture();
-                transformTextureUv(quads, transformed, framed);
+                TextureUvOrder uvOrder = framed ? TextureUvOrder.QUAD_SLOTS
+                        : transformed ? TextureUvOrder.X_FIRST : TextureUvOrder.MATRIX;
+                transformTextureUv(quads, uvOrder);
             }
             Material material;
             if (transformed) {
@@ -1125,10 +1130,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     private static void transformTextureUv(int[] vertices) {
-        transformTextureUv(vertices, false, false);
+        transformTextureUv(vertices, TextureUvOrder.MATRIX);
     }
 
-    private static void transformTextureUv(int[] vertices, boolean transformedGlint, boolean quadSlotOrder) {
+    private static void transformTextureUv(int[] vertices, TextureUvOrder order) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer values = stack.mallocFloat(16);
             glGetFloatv(GL_TEXTURE_MATRIX, values);
@@ -1136,12 +1141,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
             Vector4f uv = new Vector4f();
             for (int i = 4; i < vertices.length; i += WORDS_PER_VERTEX) {
                 uv.set(Float.intBitsToFloat(vertices[i]), Float.intBitsToFloat(vertices[i + 1]), 0, 1);
-                if (transformedGlint) {
+                if (order != TextureUvOrder.MATRIX) {
                     float s = uv.x;
                     float t = uv.y;
                     int slot = (i / WORDS_PER_VERTEX) & 3;
-                    // OpenGL accumulates Y first at slots 1 and 2 of framed and thrown glint quads.
-                    if (quadSlotOrder && (slot == 1 || slot == 2)) {
+                    // Framed glint changes the accumulation order at slots 1 and 2.
+                    if (order == TextureUvOrder.Y_FIRST || order == TextureUvOrder.QUAD_SLOTS && (slot == 1 || slot == 2)) {
                         uv.x = Math.fma(s, textureMatrix.m00(), Math.fma(t, textureMatrix.m10(), textureMatrix.m30()));
                         uv.y = Math.fma(s, textureMatrix.m01(), Math.fma(t, textureMatrix.m11(), textureMatrix.m31()));
                     } else {
