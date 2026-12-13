@@ -6,7 +6,7 @@ import net.minecraft.item.ItemStack;
 
 public class RenderPotion extends RenderSnowball<EntityPotion> {
     public RenderPotion(RenderManager renderManagerIn, RenderItem itemRendererIn) {
-        super(renderManagerIn, Items.POTION, itemRendererIn);
+        super(renderManagerIn, Items.POTION, itemRendererIn, true);
     }
 
     @Override
