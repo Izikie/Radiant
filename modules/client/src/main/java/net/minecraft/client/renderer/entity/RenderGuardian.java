@@ -12,6 +12,7 @@ import net.minecraft.entity.monster.EntityGuardian;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.Vec3;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class RenderGuardian extends RenderLiving<EntityGuardian> {
@@ -137,6 +138,7 @@ public class RenderGuardian extends RenderLiving<EntityGuardian> {
             worldrenderer.pos(d6, d0, d7).tex(1.0D, d24 + 0.5D).color(j, k, l, 255).endVertex();
             worldrenderer.pos(d10, d0, d11).tex(1.0D, d24).color(j, k, l, 255).endVertex();
             worldrenderer.pos(d8, d0, d9).tex(0.5D, d24).color(j, k, l, 255).endVertex();
+            VulkanTerrainPreview.submitGuardianBeam(worldrenderer);
             tessellator.draw();
             GlStateManager.popMatrix();
         }

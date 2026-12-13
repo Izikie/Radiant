@@ -344,6 +344,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submit(batch, expandPositionTex(vertices), material, boundTexture(), false, true);
         }
 
+        void submitGuardianBeam(Batch batch, int[] vertices) {
+            submit(batch, expandPositionTexColor(vertices), Material.OPAQUE_CUSTOM_GEOMETRY, boundTexture(), false);
+        }
+
         void submitOpaqueEntityGeometry(Batch batch, int[] vertices) {
             // POSITION_TEX_NORMAL has no color field. Insert opaque white before UV and normal.
             int[] quads = new int[vertices.length / 6 * WORDS_PER_VERTEX];
