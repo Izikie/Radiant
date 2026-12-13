@@ -18,13 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port large and small fireballs through 26.3's thrown-item submission using
-  Radiant's fire-charge billboard geometry. Verify both scales with foreground occlusion in all four configurations.
-- **Last verified renderer commit.** At `2d5004d7`, the fence leash knot uses RenderPearl entity
-  model submission. Production `check.py` matched 96/96 populated frames after rebuilding without
-  fixture overrides (`run-gbwiih50`). The pig-to-fence fixture (`run-6t7l213u`) matched 146/146
-  populated frames, including 95 with the knot visible and 50 with it occluded. Both checks covered
-  all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+- **Next step.** Port the baked ground-model draws from `RenderSnowball` through 26.3's thrown-item
+  submission. Start with snowballs, eggs, ender pearls and experience bottles. Verify foreground
+  occlusion in all four configurations.
+- **Last verified renderer commit.** At `d7c797dc`, both fireball sizes use RenderPearl thrown-item
+  submission with Radiant's fire-charge billboard. Production `check.py` matched 103/103 populated
+  frames after rebuilding without fixture overrides (`run-bb55e52v`). The fireball fixture
+  (`run-vm1oxlf6`) matched 287/287 populated frames, including 283 with both billboards submitted
+  across clear, partly covered and fully covered phases. Both checks covered all four configurations
+  with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
   trace at `50006d0c` (`run-vis25t8q`) did not exercise them. The active guardian beam and slime shell
@@ -35,6 +37,9 @@ ordered section submissions, including translucent order.
   In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
   774 arm pixels differed by one green-channel level
   before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
+  In the first fireball production rebuild (`run-tsuk_x8z`, display lists, sample 20),
+  1,833 first-person arm pixels differed by one blue-channel level during the block gallery.
+  The difference did not recur in the production rerun. Its cause remains open.
   The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
   One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
   standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
