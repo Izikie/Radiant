@@ -587,6 +587,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             if ((material == Material.BUILT_IN_MODEL || material == Material.OPAQUE_MODEL || material == Material.OPAQUE_LIVING_MODEL
                     || material == Material.OPAQUE_CUSTOM_GEOMETRY || material == Material.OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE
                     || material == Material.TRANSLUCENT_LIVING_MODEL || material == Material.BLENDED_LIVING_MODEL
+                    || material == Material.BLENDED_LIVING_MODEL_REPLACE_ALPHA
                     || material == Material.LIVING_ADDITIVE_EQUAL
                     || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
                     || material == Material.DRAGON_DISSOLVE_MASK
