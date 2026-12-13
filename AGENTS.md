@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the splash potion's baked ground model from `RenderPotion` through 26.3's
-  thrown-item submission. Verify the potion tint, glint and foreground occlusion in all four configurations.
-- **Last verified renderer commit.** At `a57b8f85`, the Eye of Ender uses RenderPearl baked thrown-item
-  submission with Radiant's full-bright lightmap coordinates. Production `check.py` matched 111/111
-  populated frames after rebuilding without fixture overrides (`run-2w6qmukl`). The dark-scene fixture
-  (`run-eadq50pw`) matched 316/316 populated frames, including 314 with the eye submitted across clear,
-  partly covered and fully covered phases. Both checks covered all four configurations with zero
-  differing RGB pixels and zero Vulkan validation errors.
+- **Next step.** Port the firework rocket's baked ground model using 26.3's `FireworkEntityRenderer`
+  item submission and Radiant's billboard pose. Verify foreground occlusion in all four configurations.
+- **Last verified renderer commit.** At `5b298eca`, splash potions use RenderPearl baked thrown-item
+  submission with Radiant's liquid tint and both animated glint layers. Production `check.py` matched
+  108/108 populated frames after rebuilding without fixture overrides (`run-w5xgr_ez`). The potion fixture
+  (`run-eany7_s6`) matched 308/308 populated frames, including 307 with the base and both glint layers submitted
+  across clear, partly covered and fully covered phases. Both checks covered all four configurations with
+  zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
   trace at `50006d0c` (`run-vis25t8q`) did not exercise them. The active guardian beam and slime shell
