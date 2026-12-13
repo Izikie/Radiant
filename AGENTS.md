@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the Eye of Ender's baked ground model through 26.3's thrown-item submission.
-  Verify the legacy full-bright lightmap and foreground occlusion in all four configurations.
-- **Last verified renderer commit.** At `cd91f631`, snowballs, eggs, ender pearls and experience bottles
-  use RenderPearl baked thrown-item submission, including both bottle glint layers. Production `check.py`
-  matched 111/111 populated frames after rebuilding without fixture overrides (`run-o73rpdlx`).
-  The mixed-timing fixture (`run-e1ykmpd0`) matched 436/436 populated frames, including 434 with all
-  six draws across clear, partly covered and fully covered phases. Both checks covered all four
-  configurations with zero differing RGB pixels and zero Vulkan validation errors.
+- **Next step.** Port the splash potion's baked ground model from `RenderPotion` through 26.3's
+  thrown-item submission. Verify the potion tint, glint and foreground occlusion in all four configurations.
+- **Last verified renderer commit.** At `a57b8f85`, the Eye of Ender uses RenderPearl baked thrown-item
+  submission with Radiant's full-bright lightmap coordinates. Production `check.py` matched 111/111
+  populated frames after rebuilding without fixture overrides (`run-2w6qmukl`). The dark-scene fixture
+  (`run-eadq50pw`) matched 316/316 populated frames, including 314 with the eye submitted across clear,
+  partly covered and fully covered phases. Both checks covered all four configurations with zero
+  differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
   trace at `50006d0c` (`run-vis25t8q`) did not exercise them. The active guardian beam and slime shell
