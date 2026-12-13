@@ -171,10 +171,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 int cullFace = glIsEnabled(GL_CULL_FACE) ? glGetInteger(GL_CULL_FACE_MODE) : GL_NONE;
                 if (material == Material.OPAQUE_MODEL && cullFace != GL_FRONT_AND_BACK) {
                     material = Material.OPAQUE_LIVING_MODEL;
-                } else if (material == Material.MODEL_BLEND
-                        && glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA
-                        && (cullFace == GL_NONE || cullFace == GL_BACK)) {
-                    if (hasAlphaReplacementBlend()) {
+                } else if (material == Material.MODEL_BLEND && cullFace != GL_FRONT_AND_BACK && hasSourceAlphaBlend()) {
+                    if (cullFace != GL_FRONT && hasAlphaReplacementBlend()) {
                         material = Material.BLENDED_LIVING_MODEL_REPLACE_ALPHA;
                     } else if (cullFace == GL_NONE || hasMatchingAlphaBlend()) {
                         material = Material.BLENDED_LIVING_MODEL;
@@ -629,6 +627,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline heldItemNoDepthWritePipeline, heldItemNoDepthWriteUnculledPipeline;
     private final BackendRenderPipeline blockEntityCrumblingPipeline, blockEntityCrumblingUnculledPipeline;
     private final BackendRenderPipeline footprintPipeline, blendedModelPipeline, blendedUnculledModelPipeline;
+    private final BackendRenderPipeline blendedFrontCulledModelPipeline;
     private final long layout;
     private final BackendRenderPipeline dragonRaysPipeline, dragonBeamPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline;
@@ -835,6 +834,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         CompareOp.LESS_THAN_OR_EQUAL, true, true, translucentModelTarget, colorFormat, depthFormat);
                 blendedUnculledModelPipeline = compileFeaturePipeline("Unculled blended model with depth writes", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, false, translucentModelTarget, colorFormat, depthFormat);
+                blendedFrontCulledModelPipeline = compileFeaturePipeline("Front-culled blended model with depth writes", shaders,
+                        new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true), VK_CULL_MODE_FRONT_BIT,
+                        translucentModelTarget, colorFormat, depthFormat, PrimitiveTopology.QUADS);
                 translucentLivingModelPipeline = compileFeaturePipeline("Translucent living model", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, false, true, translucentModelTarget, colorFormat, depthFormat);
                 translucentUnculledLivingModelPipeline = compileFeaturePipeline("Translucent living model without culling", shaders,
@@ -1108,6 +1110,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
+    private static boolean hasSourceAlphaBlend() {
+        return glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA;
+    }
+
     private static boolean hasMatchingAlphaBlend() {
         return glGetInteger(GL_BLEND_SRC_ALPHA) == GL_SRC_ALPHA
                 && glGetInteger(GL_BLEND_DST_ALPHA) == GL_ONE_MINUS_SRC_ALPHA
@@ -1133,7 +1139,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 && !glGetBoolean(GL_DEPTH_WRITEMASK);
     }
 
-    static boolean supportsLivingLayer() {
+    static boolean supportsLivingLayer(boolean useLivingPipelines) {
         boolean textured = glIsEnabled(GL_TEXTURE_2D);
         boolean culled = glIsEnabled(GL_CULL_FACE);
         if (culled && glGetInteger(GL_CULL_FACE_MODE) == GL_FRONT_AND_BACK) return false;
@@ -1145,7 +1151,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA;
         }
         if (!textured || depthFunc != GL_LEQUAL) return false;
-        if (culled) return glGetBoolean(GL_DEPTH_WRITEMASK) && !glIsEnabled(GL_BLEND);
+        if (culled) return glGetBoolean(GL_DEPTH_WRITEMASK) && (!glIsEnabled(GL_BLEND)
+                || (useLivingPipelines && hasSourceAlphaBlend() && hasMatchingAlphaBlend()));
         return isLivingAdditive() || (glGetBoolean(GL_DEPTH_WRITEMASK)
                 && (!glIsEnabled(GL_BLEND) || (glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA
                 && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA)));
@@ -1324,8 +1331,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MOB_APPEARANCE -> blendedUnculledModelPipeline;
                 case ENTITY_OUTLINE -> entityOutlinePipeline;
                 case TRANSLUCENT_ENTITY_OUTLINE -> translucentEntityOutlinePipeline;
-                case BLENDED_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_BACK_BIT
-                        ? blendedModelPipeline : blendedUnculledModelPipeline;
+                case BLENDED_LIVING_MODEL -> switch (model.cullMode) {
+                    case VK_CULL_MODE_FRONT_BIT -> blendedFrontCulledModelPipeline;
+                    case VK_CULL_MODE_BACK_BIT -> blendedModelPipeline;
+                    default -> blendedUnculledModelPipeline;
+                };
                 case BLENDED_LIVING_MODEL_REPLACE_ALPHA -> model.cullMode == VK_CULL_MODE_NONE
                         ? solidUnculledModelPipeline : solidItemPipeline;
                 case FIRE, EXPLOSION -> firePipeline;
@@ -1517,6 +1527,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         shadowPipeline.close();
         footprintPipeline.close();
         blendedModelPipeline.close();
+        blendedFrontCulledModelPipeline.close();
         blendedUnculledModelPipeline.close();
         firePipeline.close();
         entityOutlinePipeline.close();

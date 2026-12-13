@@ -446,7 +446,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (!capturingModel() || vertices.length == 0) return;
         if ((preview.modelCapture == ModelCapture.LIVING_MODEL_LAYER || preview.modelCapture == ModelCapture.LIVING_LAYER
                 || preview.modelCapture == ModelCapture.DRAGON_DISSOLVE_MASK)
-                && !ItemFeatureRenderer.supportsLivingLayer()) return;
+                && !ItemFeatureRenderer.supportsLivingLayer(preview.modelCapture == ModelCapture.LIVING_MODEL_LAYER)) return;
         preview.ensureAtlas(Minecraft.get());
         // Snapshot current model color before replaying the legacy display list.
         var items = preview.terrain.items;
