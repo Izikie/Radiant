@@ -174,10 +174,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 } else if (material == Material.MODEL_BLEND
                         && glGetInteger(GL_BLEND_SRC) == GL_SRC_ALPHA && glGetInteger(GL_BLEND_DST) == GL_ONE_MINUS_SRC_ALPHA
                         && (cullFace == GL_NONE || cullFace == GL_BACK)) {
-                    if (cullFace == GL_NONE || hasMatchingAlphaBlend()) {
-                        material = Material.BLENDED_LIVING_MODEL;
-                    } else if (hasAlphaReplacementBlend()) {
+                    if (hasAlphaReplacementBlend()) {
                         material = Material.BLENDED_LIVING_MODEL_REPLACE_ALPHA;
+                    } else if (cullFace == GL_NONE || hasMatchingAlphaBlend()) {
+                        material = Material.BLENDED_LIVING_MODEL;
                     }
                 } else if (material == Material.LIVING_TRANSLUCENT && (cullFace == GL_NONE || cullFace == GL_BACK)) {
                     // A living layer can leave depth writes disabled for the next opaque model.
@@ -1325,7 +1325,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case TRANSLUCENT_ENTITY_OUTLINE -> translucentEntityOutlinePipeline;
                 case BLENDED_LIVING_MODEL -> model.cullMode == VK_CULL_MODE_BACK_BIT
                         ? blendedModelPipeline : blendedUnculledModelPipeline;
-                case BLENDED_LIVING_MODEL_REPLACE_ALPHA -> solidItemPipeline;
+                case BLENDED_LIVING_MODEL_REPLACE_ALPHA -> model.cullMode == VK_CULL_MODE_NONE
+                        ? solidUnculledModelPipeline : solidItemPipeline;
                 case FIRE, EXPLOSION -> firePipeline;
                 case EXPERIENCE_ORB, ARROW -> opaqueLivingModelPipeline;
                 case OPAQUE_LIVING_MODEL, DRAGON_DISSOLVE_MASK -> switch (model.cullMode) {
