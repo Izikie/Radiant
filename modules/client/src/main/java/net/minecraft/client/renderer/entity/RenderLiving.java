@@ -12,6 +12,7 @@ import net.minecraft.entity.EntityHanging;
 import net.minecraft.entity.EntityLiving;
 import net.optifine.Config;
 import net.optifine.shaders.Shaders;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 public abstract class RenderLiving<T extends EntityLiving> extends RendererLivingEntity<T> {
     public RenderLiving(RenderManager rendermanagerIn, ModelBase modelbaseIn, float shadowsizeIn) {
@@ -115,6 +116,7 @@ public abstract class RenderLiving<T extends EntityLiving> extends RendererLivin
                     worldrenderer.pos(x + d13 * f3 + 0.025D, y + d14 * (f3 * f3 + f3) * 0.5D + ((24.0F - j) / 18.0F + 0.125F) + 0.025D, z + d15 * f3).color(f, f1, f2, 1.0F).endVertex();
                 }
 
+                VulkanTerrainPreview.submitLeash(worldrenderer);
                 tessellator.draw();
                 worldrenderer.begin(5, DefaultVertexFormats.POSITION_COLOR);
 
@@ -134,6 +136,7 @@ public abstract class RenderLiving<T extends EntityLiving> extends RendererLivin
                     worldrenderer.pos(x + d13 * f7 + 0.025D, y + d14 * (f7 * f7 + f7) * 0.5D + ((24.0F - k) / 18.0F + 0.125F), z + d15 * f7 + 0.025D).color(f4, f5, f6, 1.0F).endVertex();
                 }
 
+                VulkanTerrainPreview.submitLeash(worldrenderer);
                 tessellator.draw();
 
                 if (Config.isShaders()) {
