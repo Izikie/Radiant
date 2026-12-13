@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port mob leashes through 26.3's leash feature submission. Verify both attachment ends
-  and occlusion in all four configurations.
-- **Last verified renderer commit.** At `69b6cc72`, the guardian attack beam uses the RenderPearl entity
-  cutout pipeline. Production `check.py` matched 103/103 populated frames after the fixture rebuild
-  (`run-odxtnnj9`). The active-beam sequence matched 192 frames with the beam followed by the boat
-  (`run-9anl19ad` and `run-bk2trzm_`). Both checks covered all four configurations with zero differing
-  RGB pixels and zero Vulkan validation errors in the passing runs.
+- **Next step.** Port the fence leash knot through 26.3's entity model submission. Verify the knot
+  with an attached leash and foreground occlusion in all four configurations.
+- **Last verified renderer commit.** At `fcf0cae3`, mob leashes use the RenderPearl triangle-strip
+  pipeline with legacy OpenGL color bands. Production `check.py` matched 109/109 populated frames
+  after the fixture rebuild (`run-o8c3vf47`). The pig-to-fence fixture matched 99 frames with both
+  attachment ends visible, including 51 with the middle occluded (`run-nno2r4i_`). Both checks
+  covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
   trace at `50006d0c` (`run-vis25t8q`) did not exercise them. The active guardian beam and slime shell
