@@ -8,6 +8,8 @@ The normal body at `0x1.6p-3` matches after the normal matrix precision fix at `
 Both fixed dissolve poses match after preserving triangle order in the front-culled mask and body draws at
 `ca021843`. The eye-toggle fixture skipped the OpenGL depth reset during dissolve. With the reset restored,
 all 19 sampled frames after dragon removal matched across the four configurations.
+At `7bdc79f4`, the normal wing and leg draws also preserve front- and back-face culling when spectator
+outlines leave source-alpha blending enabled. All 143 frames in the spectator fixture matched.
 
 ### Original model and eyes parity
 
@@ -346,3 +348,34 @@ the top 180 rows, identical in OpenGL and Vulkan.
 The production rebuild and `check.py` (`run-hfh1bk_w`) matched 46/46 populated frames across all four
 configurations with zero differing RGB pixels and zero Vulkan validation errors. The rebuild ran at
 `eb6601e6`, which has the same renderer code as `ca021843`.
+
+### Normal wings and legs under spectator blending
+
+The entity sequence trace at `71b431ec` (`run-y_fkayy0`, VBOs) recorded an active guardian beam
+followed by a boat, and a saddled pig after a translucent slime shell. The unlit boat inherited
+disabled blending with SRC_ALPHA/ONE RGB factors and ONE/ZERO alpha factors from the beam. The
+pig inherited disabled blending with SRC_ALPHA/ONE_MINUS_SRC_ALPHA for both RGB and alpha.
+Both had a bound texture, LEQUAL, depth writes and culling disabled. Both selected
+`OPAQUE_LIVING_MODEL`. The slime shell selected `BLENDED_LIVING_MODEL` while its blend was enabled.
+The guardian attack beam itself has no comparison submission.
+
+The spectator trace (`run-g52vwh2d`, VBOs) then showed the dragon's wing and leg submissions rejected
+by the layer capture guard with either GL_BACK or GL_FRONT active. Both used a bound texture,
+LEQUAL with depth writes, a GREATER 0.1 alpha test, and FUNC_ADD with SRC_ALPHA/ONE_MINUS_SRC_ALPHA
+for RGB and alpha. The ordinary comparison replay shared the rejected draw's guard, so its exact
+frames omitted the affected pixels on both sides.
+
+In 26.3, `EnderDragonRenderer` submits the normal model body to the model feature renderer, and
+`EnderDragonModel` has separate left and right parts. At `7bdc79f4`, the legacy mirrored parts retain
+their front-face culling and original quad order while using a RenderPearl variant with the inherited
+source-alpha blend and depth state. Back-culled parts use the existing blended model pipeline.
+
+Production `check.py` matched 117/117 populated frames (`run-9ze85z0r`). The spectator fixture
+(`run-lvc2ao9k`) matched 143/143 populated frames. Both runs had zero differing RGB pixels and zero
+Vulkan validation errors across display lists and VBOs with render regions off and on. The fixture
+logged both cull directions using `BLENDED_LIVING_MODEL` in each configuration. Compared with the
+earlier VBO capture, the restored draws changed 31,500 RGB pixels in the fixed VBO pose. Same-frame
+alpha also matched over the pixels changed relative to that capture in 12 saved spectator frame
+pairs across the four configurations.
+
+Reproduce with `python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/spectator-dragon.init.gradle --warmup 1 --seconds 2`.
