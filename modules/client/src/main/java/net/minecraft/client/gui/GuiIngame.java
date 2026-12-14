@@ -131,7 +131,11 @@ public class GuiIngame extends Gui {
         if (this.showCrosshair()) {
             GlStateManager.tryBlendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
             GlStateManager.enableAlpha();
-            this.drawTexturedModalRect(i / 2 - 7, j / 2 - 7, 0, 0, 16, 16);
+            int x = i / 2 - 7;
+            int y = j / 2 - 7;
+            Runnable crosshair = () -> this.drawTexturedModalRect(x, y, 0, 0, 16, 16);
+            VulkanTerrainPreview.submitCrosshair(scaledresolution, x, y, crosshair);
+            crosshair.run();
         }
 
         GlStateManager.enableAlpha();

@@ -517,6 +517,22 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         submitGuiBlit(VulkanGuiRenderer.Pipeline.TEXTURED, size, 1.0F, 1.0F, alpha, sprite, mesh);
     }
 
+    public static void submitCrosshair(ScaledResolution size, int x, int y, Runnable reference) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        double width = size.getScaledWidth_double();
+        double height = size.getScaledHeight_double();
+        preview.terrain.gui.blits.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.CROSSHAIR,
+                preview.terrain.items.boundTexture(),
+                (float) (x / width), (float) (y / height),
+                (float) ((x + 16) / width), (float) ((y + 16) / height),
+                0.0F, 0.0F, 16.0F / 256.0F, 16.0F / 256.0F, 1.0F, 1.0F, 1.0F, glGetFloat(GL_ALPHA_TEST_REF)));
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(reference);
+        }
+    }
+
     private static void submitGuiBlit(VulkanGuiRenderer.Pipeline pipeline, ScaledResolution size,
                                       float red, float greenBlue, float alpha, TextureAtlasSprite sprite, WorldRenderer mesh) {
         var preview = active;
@@ -526,6 +542,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
         preview.terrain.gui.blits.add(new VulkanGuiRenderer.Blit(pipeline,
                 sprite == null ? preview.terrain.items.boundTexture() : null,
+                0.0F, 0.0F,
                 (float) (size.getScaledWidth() / size.getScaledWidth_double()),
                 (float) (size.getScaledHeight() / size.getScaledHeight_double()),
                 sprite == null ? 0.0F : sprite.getMinU(), sprite == null ? 0.0F : sprite.getMinV(),

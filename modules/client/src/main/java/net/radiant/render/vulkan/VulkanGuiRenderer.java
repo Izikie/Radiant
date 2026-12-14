@@ -21,7 +21,7 @@ import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_vertex_shader;
 
 /** Prepares extracted GUI elements as textured quads for the main target. */
 final class VulkanGuiRenderer implements AutoCloseable {
-    private static final int CAMERA_OVERLAYS = 3;
+    private static final int HUD_QUADS = 4;
     private static final int STRIDE = 9 * Float.BYTES;
     private static final int QUAD_BYTES = 4 * STRIDE;
     private static final String VERTEX = """
@@ -56,14 +56,14 @@ final class VulkanGuiRenderer implements AutoCloseable {
             """;
 
     // A blit with no standalone image samples the animated block atlas.
-    record Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float width, float height,
+    record Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
                 float minU, float minV, float maxU, float maxV, float red, float greenBlue, float alpha, float cutoff) {
         void buildVertices(ByteBuffer output) {
             // The shared indices use the legacy quad's top-left to bottom-right diagonal.
-            vertex(output, 0, height, minU, maxV);
-            vertex(output, width, height, maxU, maxV);
-            vertex(output, width, 0, maxU, minV);
-            vertex(output, 0, 0, minU, minV);
+            vertex(output, left, bottom, minU, maxV);
+            vertex(output, right, bottom, maxU, maxV);
+            vertex(output, right, top, maxU, minV);
+            vertex(output, left, top, minU, minV);
         }
 
         private void vertex(ByteBuffer output, float x, float y, float u, float v) {
@@ -74,7 +74,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
     enum Pipeline {
         VIGNETTE("Vignette", new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_COLOR, BlendFactor.ONE, BlendFactor.ZERO)),
-        TEXTURED("GUI textured", new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO));
+        TEXTURED("GUI textured", new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
+        CROSSHAIR("Crosshair", BlendFunction.INVERT);
 
         final String label;
         final BlendFunction blend;
@@ -87,7 +88,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
     }
 
     static final class RenderState {
-        final List<Blit> blits = new ArrayList<>(CAMERA_OVERLAYS);
+        final List<Blit> blits = new ArrayList<>(HUD_QUADS);
 
         void clear() {
             blits.clear();
@@ -120,7 +121,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             }
         }
         vertices = device.createBuffer(() -> "GUI vertices", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE,
-                CAMERA_OVERLAYS * QUAD_BYTES);
+                HUD_QUADS * QUAD_BYTES);
         mapped = vertices.map(false, true);
     }
 
