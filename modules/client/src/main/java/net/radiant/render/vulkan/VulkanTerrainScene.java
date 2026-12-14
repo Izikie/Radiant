@@ -254,9 +254,11 @@ final class VulkanTerrainScene implements VulkanScene {
         if (atlas != null) {
             ResourceHandle<RenderPassDescriptor> hudTarget = mainOutput;
             int handVertex = items.drops.vertexCount() + items.litParticles.vertexCount();
+            int screenVertex = handVertex + items.firstPersonItems.vertexCount();
+            int crosshairVertex = screenVertex + items.screenEffects.vertexCount();
             ResourceHandle<VulkanRenderTarget> filteredOutline = null;
             if (!items.entityOutlines.isEmpty()) {
-                int outlineVertex = handVertex + items.firstPersonItems.vertexCount() + items.screenEffects.vertexCount();
+                int outlineVertex = crosshairVertex + items.debugCrosshair.vertexCount();
                 filteredOutline = entityOutlines.addPostChain(graph, stack, view, mainOutput, blendOutlineEdges,
                         pass -> itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap,
                                 items.entityOutlines, outlineVertex));
@@ -272,7 +274,15 @@ final class VulkanTerrainScene implements VulkanScene {
                 hudTarget = screen.readsAndWrites(hudTarget);
                 OptionalDouble clearDepth = items.firstPersonItems.isEmpty() ? OptionalDouble.of(1.0) : OptionalDouble.empty();
                 screen.executes(() -> drawHudBatch(stack, color, depth, view, "Screen effects", clearDepth,
-                        items.screenEffects, handVertex + items.firstPersonItems.vertexCount()));
+                        items.screenEffects, screenVertex));
+            }
+            if (!items.debugCrosshair.isEmpty()) {
+                FramePass crosshair = graph.addPass("3d crosshair");
+                hudTarget = crosshair.readsAndWrites(hudTarget);
+                OptionalDouble clearDepth = items.firstPersonItems.isEmpty() && items.screenEffects.isEmpty()
+                        ? OptionalDouble.of(1.0) : OptionalDouble.empty();
+                crosshair.executes(() -> drawHudBatch(stack, color, depth, view, "3d crosshair", clearDepth,
+                        items.debugCrosshair, crosshairVertex));
             }
             if (filteredOutline != null) {
                 entityOutlines.addComposite(graph, stack, view, hudTarget, color, filteredOutline);

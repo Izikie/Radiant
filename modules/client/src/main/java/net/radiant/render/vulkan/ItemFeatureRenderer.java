@@ -104,6 +104,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         final Batch litParticles = new Batch();
         final Batch firstPersonItems = new Batch();
         final Batch screenEffects = new Batch();
+        final Batch debugCrosshair = new Batch();
         final Batch entityOutlines = new Batch();
         private VulkanTextureBindings.Image glintTexture;
         private int glintId = -1;
@@ -111,7 +112,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         private final Map<int[], VulkanTextureBindings.Image> compassFrames = new IdentityHashMap<>();
 
         boolean isEmpty() {
-            return drops.isEmpty() && litParticles.isEmpty() && firstPersonItems.isEmpty() && screenEffects.isEmpty() && entityOutlines.isEmpty();
+            return drops.isEmpty() && litParticles.isEmpty() && firstPersonItems.isEmpty() && screenEffects.isEmpty()
+                    && debugCrosshair.isEmpty() && entityOutlines.isEmpty();
         }
 
         void clear() {
@@ -119,6 +121,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             litParticles.clear();
             firstPersonItems.clear();
             screenEffects.clear();
+            debugCrosshair.clear();
             entityOutlines.clear();
         }
 
@@ -417,18 +420,26 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
 
         void submitGizmoLines(Batch batch, List<VulkanTerrainPreview.GizmoLineMesh> meshes) {
+            // Block selection leaves its two-pixel line width active for subsequent entity draws.
+            boolean wide = glGetFloat(GL_LINE_WIDTH) > 1;
+            Material material = wide ? Material.GIZMO_WIDE_LINES : Material.GIZMO_LINES;
+            if (batch == entityOutlines) {
+                material = wide ? Material.GIZMO_OUTLINE_WIDE_LINES : Material.GIZMO_OUTLINE_LINES;
+            }
+            submitLineMeshes(batch, meshes, material);
+        }
+
+        void submitDebugCrosshair(List<VulkanTerrainPreview.GizmoLineMesh> meshes) {
+            submitLineMeshes(debugCrosshair, meshes, Material.GIZMO_LINES);
+        }
+
+        private void submitLineMeshes(Batch batch, List<VulkanTerrainPreview.GizmoLineMesh> meshes, Material material) {
             int segmentCount = meshes.stream().mapToInt(VulkanTerrainPreview.GizmoLineMesh::segmentCount).sum();
             int[] segments = new int[segmentCount * 2 * WORDS_PER_VERTEX];
             int offset = 0;
             for (var mesh : meshes) {
                 int step = mesh.mode() == GL_LINE_STRIP ? 4 : 8;
                 offset = appendLineSegments(mesh.vertices(), step, segments, offset);
-            }
-            // Block selection leaves its two-pixel line width active for subsequent entity draws.
-            boolean wide = glGetFloat(GL_LINE_WIDTH) > 1;
-            Material material = wide ? Material.GIZMO_WIDE_LINES : Material.GIZMO_LINES;
-            if (batch == entityOutlines) {
-                material = wide ? Material.GIZMO_OUTLINE_WIDE_LINES : Material.GIZMO_OUTLINE_LINES;
             }
             submit(batch, segments, material, null, false);
         }
@@ -1387,7 +1398,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         // Keep textures referenced by an already submitted draw until that frame finishes.
         var images = Collections.newSetFromMap(new IdentityHashMap<VulkanTextureBindings.Image, Boolean>());
         images.addAll(submissions.textureImages.values());
-        var batches = List.of(submissions.drops, submissions.litParticles, submissions.firstPersonItems, submissions.screenEffects, submissions.entityOutlines);
+        var batches = List.of(submissions.drops, submissions.litParticles, submissions.firstPersonItems,
+                submissions.screenEffects, submissions.debugCrosshair, submissions.entityOutlines);
         int geometryBytes = 0;
         int models = 0;
         for (Batch batch : batches) {

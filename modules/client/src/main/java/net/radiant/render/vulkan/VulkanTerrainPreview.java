@@ -567,6 +567,23 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         return preview == null || preview.itemBatch == null ? null : new GizmoLines(preview, outline);
     }
 
+    public static void drawDebugCrosshair(Consumer<Consumer<WorldRenderer>> draw) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || !preview.frameStarted) {
+            draw.accept(null);
+            return;
+        }
+        List<GizmoLineMesh> meshes = new ArrayList<>();
+        draw.accept(mesh -> meshes.add(new GizmoLineMesh(mesh.getVertexState().getRawBuffer(), mesh.getDrawMode())));
+        preview.ensureAtlas(Minecraft.get());
+        preview.terrain.items.submitDebugCrosshair(meshes);
+        if (preview.comparison != null && preview.comparison.active()) {
+            for (GizmoLineMesh mesh : meshes) {
+                preview.comparison.drawOverlay(mesh.vertices(), DefaultVertexFormats.POSITION_COLOR, mesh.mode());
+            }
+        }
+    }
+
     /** Ordered line primitives for one debug entity, with the legacy draw state still active. */
     public static final class GizmoLines implements Consumer<WorldRenderer> {
         private final VulkanTerrainPreview preview;
