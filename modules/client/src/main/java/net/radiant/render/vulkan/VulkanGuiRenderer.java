@@ -9,11 +9,13 @@ import com.mojang.renderpearl.backend.api.BackendRenderPipeline.CreateInfo;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
+import net.minecraft.client.gui.ScaledResolution;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_fragment_shader;
@@ -21,7 +23,7 @@ import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_vertex_shader;
 
 /** Prepares extracted GUI elements as textured quads for the main target. */
 final class VulkanGuiRenderer implements AutoCloseable {
-    private static final int HUD_QUADS = 4;
+    private static final int HUD_QUADS = 6;
     private static final int STRIDE = 9 * Float.BYTES;
     private static final int QUAD_BYTES = 4 * STRIDE;
     private static final String VERTEX = """
@@ -58,6 +60,16 @@ final class VulkanGuiRenderer implements AutoCloseable {
     // A blit with no standalone image samples the animated block atlas.
     record Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
                 float minU, float minV, float maxU, float maxV, float red, float greenBlue, float alpha, float cutoff) {
+        static Blit widget(Pipeline pipeline, VulkanTextureBindings.Image image, ScaledResolution size,
+                           int x, int y, int u, int v, int width, int height, float cutoff) {
+            double screenWidth = size.getScaledWidth_double();
+            double screenHeight = size.getScaledHeight_double();
+            return new Blit(pipeline, image, (float) (x / screenWidth), (float) (y / screenHeight),
+                    (float) ((x + width) / screenWidth), (float) ((y + height) / screenHeight),
+                    u / 256.0F, v / 256.0F, (u + width) / 256.0F, (v + height) / 256.0F,
+                    1.0F, 1.0F, 1.0F, cutoff);
+        }
+
         void buildVertices(ByteBuffer output) {
             // The shared indices use the legacy quad's top-left to bottom-right diagonal.
             vertex(output, left, bottom, minU, maxV);
@@ -89,17 +101,18 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
     static final class RenderState {
         final List<Blit> blits = new ArrayList<>(HUD_QUADS);
+        // OpenGL extracts the hotbar before the crosshair. GuiRenderer consumes it in the next stratum.
+        final List<Blit> hotbar = new ArrayList<>(2);
 
         void clear() {
             blits.clear();
+            hotbar.clear();
         }
     }
 
-    private record Uploaded(VulkanTextureBindings.Image image, VulkanTexture texture) {}
-
     private final VulkanDevice device;
     private final EnumMap<Pipeline, BackendRenderPipeline> pipelines = new EnumMap<>(Pipeline.class);
-    private final EnumMap<Pipeline, Uploaded> textures = new EnumMap<>(Pipeline.class);
+    private final IdentityHashMap<VulkanTextureBindings.Image, VulkanTexture> textures = new IdentityHashMap<>();
     private final GpuBuffer vertices;
     private final GpuBufferSlice.MappedView mapped;
 
@@ -126,16 +139,17 @@ final class VulkanGuiRenderer implements AutoCloseable {
     }
 
     void prepare(RenderState state) {
+        state.blits.addAll(state.hotbar);
+        state.hotbar.clear();
+        textures.entrySet().removeIf(entry -> {
+            if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
+            entry.getValue().close();
+            return true;
+        });
         var output = mapped.data().duplicate().order(ByteOrder.nativeOrder());
         for (Blit blit : state.blits) {
             if (blit.image() != null) {
-                Pipeline type = blit.pipeline();
-                Uploaded uploaded = textures.get(type);
-                if (uploaded == null || uploaded.image() != blit.image()) {
-                    var replacement = blit.image().uploadSampled(device, type.label);
-                    if (uploaded != null) uploaded.texture().close();
-                    textures.put(type, new Uploaded(blit.image(), replacement));
-                }
+                textures.computeIfAbsent(blit.image(), image -> image.uploadSampled(device, blit.pipeline().label));
             }
             blit.buildVertices(output);
         }
@@ -145,7 +159,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         pass.setIndexBuffer(quadIndices, IndexType.INT);
         for (int index = 0; index < state.blits.size(); index++) {
             Blit blit = state.blits.get(index);
-            VulkanTexture texture = blit.image() == null ? atlas : textures.get(blit.pipeline()).texture();
+            VulkanTexture texture = blit.image() == null ? atlas : textures.get(blit.image());
             pass.setPipeline(pipelines.get(blit.pipeline()));
             pass.setUniform(0, texture.renderPearlBinding());
             pass.setVertexBuffer(0, vertices.slice(index * QUAD_BYTES, QUAD_BYTES));
@@ -155,7 +169,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
     @Override
     public void close() {
-        for (Uploaded uploaded : textures.values()) uploaded.texture().close();
+        for (VulkanTexture texture : textures.values()) texture.close();
         mapped.close();
         vertices.close();
         for (BackendRenderPipeline pipeline : pipelines.values()) pipeline.close();

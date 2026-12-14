@@ -521,15 +521,30 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         var preview = active;
         if (preview == null || !preview.frameStarted) return;
 
-        double width = size.getScaledWidth_double();
-        double height = size.getScaledHeight_double();
-        preview.terrain.gui.blits.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.CROSSHAIR,
-                preview.terrain.items.boundTexture(),
-                (float) (x / width), (float) (y / height),
-                (float) ((x + 16) / width), (float) ((y + 16) / height),
-                0.0F, 0.0F, 16.0F / 256.0F, 16.0F / 256.0F, 1.0F, 1.0F, 1.0F, glGetFloat(GL_ALPHA_TEST_REF)));
+        preview.terrain.gui.blits.add(VulkanGuiRenderer.Blit.widget(VulkanGuiRenderer.Pipeline.CROSSHAIR,
+                preview.terrain.items.boundTexture(), size, x, y, 0, 0, 16, 16, glGetFloat(GL_ALPHA_TEST_REF)));
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(reference);
+        }
+    }
+
+    public static void submitHotbar(ScaledResolution size, int x, int y, int selectionX,
+                                    Runnable background, Runnable selection) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        var widgets = preview.terrain.items.boundTexture();
+        float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
+        var hotbar = preview.terrain.gui.hotbar;
+        hotbar.add(VulkanGuiRenderer.Blit.widget(VulkanGuiRenderer.Pipeline.TEXTURED,
+                widgets, size, x, y, 0, 0, 182, 22, cutoff));
+        hotbar.add(VulkanGuiRenderer.Blit.widget(VulkanGuiRenderer.Pipeline.TEXTURED,
+                widgets, size, selectionX, y - 1, 0, 22, 24, 22, cutoff));
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(() -> {
+                background.run();
+                selection.run();
+            });
         }
     }
 
