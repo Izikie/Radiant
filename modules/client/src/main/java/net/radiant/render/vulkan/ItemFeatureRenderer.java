@@ -767,7 +767,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline endPortalBasePipeline, endPortalBaseUnculledPipeline;
     private final BackendRenderPipeline endPortalAdditivePipeline, endPortalAdditiveUnculledPipeline;
     private final BackendRenderPipeline mapPixelsPipeline, mapPixelsUnculledPipeline;
-    private final BackendRenderPipeline blockModelPipeline, blockModelUnculledPipeline;
+    private final BackendRenderPipeline blockModelPipeline, blockModelFrontCullPipeline, blockModelUnculledPipeline;
     private final BackendRenderPipeline blockModelFlashPipeline, blockModelFlashUnculledPipeline;
     private final BackendRenderPipeline blockModelFlashOffsetPipeline, blockModelFlashOffsetUnculledPipeline;
     private final BackendRenderPipeline signGlyphPipeline;
@@ -991,6 +991,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 var flashOffsetDepth = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true, -3, emulateDamageBias ? 0 : -3);
                 blockModelPipeline = compileFeaturePipeline("Block model", shaders, CompareOp.LESS_THAN_OR_EQUAL, true,
                         true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                blockModelFrontCullPipeline = compileFeaturePipeline("Block model with front culling", shaders,
+                        new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true), VK_CULL_MODE_FRONT_BIT,
+                        ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
                 blockModelUnculledPipeline = compileFeaturePipeline("Block model without culling", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 blockModelFlashPipeline = compileFeaturePipeline("Block model flash", untexturedShaders,
@@ -1520,7 +1523,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case MOVING_BLOCK -> model.cullMode == VK_CULL_MODE_NONE ? movingBlockUnculledPipeline : movingBlockPipeline;
                 case MOVING_BLOCK_OPAQUE -> model.cullMode == VK_CULL_MODE_NONE
                         ? movingBlockOpaqueUnculledPipeline : movingBlockOpaquePipeline;
-                case BLOCK_MODEL -> model.cullMode == VK_CULL_MODE_NONE ? blockModelUnculledPipeline : blockModelPipeline;
+                case BLOCK_MODEL -> switch (model.cullMode) {
+                    case VK_CULL_MODE_FRONT_BIT -> blockModelFrontCullPipeline;
+                    case VK_CULL_MODE_BACK_BIT -> blockModelPipeline;
+                    default -> blockModelUnculledPipeline;
+                };
                 case BLOCK_MODEL_FLASH -> model.cullMode == VK_CULL_MODE_NONE
                         ? blockModelFlashUnculledPipeline : blockModelFlashPipeline;
                 case BLOCK_MODEL_FLASH_OFFSET -> model.cullMode == VK_CULL_MODE_NONE
@@ -1717,6 +1724,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         mapPixelsPipeline.close();
         mapPixelsUnculledPipeline.close();
         blockModelPipeline.close();
+        blockModelFrontCullPipeline.close();
         blockModelUnculledPipeline.close();
         blockModelFlashPipeline.close();
         blockModelFlashUnculledPipeline.close();

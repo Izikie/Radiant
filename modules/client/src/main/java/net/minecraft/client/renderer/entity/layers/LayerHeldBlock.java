@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderEnderman;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.monster.EntityEnderman;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 public class LayerHeldBlock implements LayerRenderer<EntityEnderman> {
     private final RenderEnderman endermanRenderer;
@@ -37,7 +38,7 @@ public class LayerHeldBlock implements LayerRenderer<EntityEnderman> {
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, j, k);
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             this.endermanRenderer.bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-            blockrendererdispatcher.renderBlockBrightness(iblockstate, 1.0F);
+            VulkanTerrainPreview.withBlockModel(() -> blockrendererdispatcher.renderBlockBrightness(iblockstate, 1.0F));
             GlStateManager.popMatrix();
             GlStateManager.disableRescaleNormal();
         }

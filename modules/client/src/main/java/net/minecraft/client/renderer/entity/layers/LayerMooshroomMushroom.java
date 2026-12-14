@@ -12,6 +12,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.optifine.Config;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class LayerMooshroomMushroom implements LayerRenderer<EntityMooshroom> {
@@ -60,7 +61,8 @@ public class LayerMooshroomMushroom implements LayerRenderer<EntityMooshroom> {
             if (hasTextureMushroom) {
                 this.modelRendererMushroom.render(0.0625F);
             } else {
-                blockrendererdispatcher.renderBlockBrightness(Blocks.RED_MUSHROOM.getDefaultState(), 1.0F);
+                VulkanTerrainPreview.withBlockModel(() ->
+                        blockrendererdispatcher.renderBlockBrightness(Blocks.RED_MUSHROOM.getDefaultState(), 1.0F));
             }
 
             GlStateManager.popMatrix();
@@ -72,7 +74,8 @@ public class LayerMooshroomMushroom implements LayerRenderer<EntityMooshroom> {
             if (hasTextureMushroom) {
                 this.modelRendererMushroom.render(0.0625F);
             } else {
-                blockrendererdispatcher.renderBlockBrightness(Blocks.RED_MUSHROOM.getDefaultState(), 1.0F);
+                VulkanTerrainPreview.withBlockModel(() ->
+                        blockrendererdispatcher.renderBlockBrightness(Blocks.RED_MUSHROOM.getDefaultState(), 1.0F));
             }
 
             GlStateManager.popMatrix();
@@ -87,7 +90,8 @@ public class LayerMooshroomMushroom implements LayerRenderer<EntityMooshroom> {
             if (hasTextureMushroom) {
                 this.modelRendererMushroom.render(0.0625F);
             } else {
-                blockrendererdispatcher.renderBlockBrightness(Blocks.RED_MUSHROOM.getDefaultState(), 1.0F);
+                VulkanTerrainPreview.withBlockModel(() ->
+                        blockrendererdispatcher.renderBlockBrightness(Blocks.RED_MUSHROOM.getDefaultState(), 1.0F));
             }
 
             GlStateManager.popMatrix();

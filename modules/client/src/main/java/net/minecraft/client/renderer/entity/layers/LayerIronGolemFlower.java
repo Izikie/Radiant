@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.entity.RenderIronGolem;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.entity.monster.EntityIronGolem;
 import net.minecraft.init.Blocks;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 public class LayerIronGolemFlower implements LayerRenderer<EntityIronGolem> {
     private final RenderIronGolem ironGolemRenderer;
@@ -34,7 +35,8 @@ public class LayerIronGolemFlower implements LayerRenderer<EntityIronGolem> {
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, j, k);
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             this.ironGolemRenderer.bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-            blockrendererdispatcher.renderBlockBrightness(Blocks.RED_FLOWER.getDefaultState(), 1.0F);
+            VulkanTerrainPreview.withBlockModel(() ->
+                    blockrendererdispatcher.renderBlockBrightness(Blocks.RED_FLOWER.getDefaultState(), 1.0F));
             GlStateManager.popMatrix();
             GlStateManager.disableRescaleNormal();
         }
