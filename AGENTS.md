@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port entity debug hitboxes through the 26.3 gizmo feature referenced by
-  `EntityHitboxDebugRenderer`. Verify Radiant's bounding boxes, eye-height lines and view vectors with foreground
-  occlusion in all four configurations.
-- **Last verified renderer commit.** At `c68cba0b`, `submitNameTag` routes standing and sneaking labels through
-  ordered RenderPearl text draws. Production `check.py` matched 43/43 populated frames after rebuilding
-  without fixture overrides (`run-qaglo9k4`). The fixture (`run-5fq2pr_m`) matched 188/188 populated frames
-  with both labels submitted in 173 frames across clear, partly covered and fully covered phases.
+- **Next step.** Port Radiant's F3 world-direction crosshair in `EntityRenderer.renderWorldDirections` through
+  the 26.3 `DebugCrosshairRenderer`. Verify camera rotation and the debug-visibility settings in all four
+  configurations.
+- **Last verified renderer commit.** At `1d4bc4bc`, RenderPearl gizmo draws reproduce entity boxes,
+  eye-height lines and view vectors. Production `check.py` matched 42/42 populated frames after rebuilding
+  without fixture overrides (`run-mx9ixo2_`). The fixture (`run-am3okv5a`) matched 222/222 populated frames,
+  with gizmos submitted in 221 frames at both line widths across clear, partly covered and fully covered phases.
   Both checks covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
@@ -40,6 +40,7 @@ ordered section submissions, including translucent order.
   1,833 first-person arm pixels differed by one blue-channel level during the block gallery.
   The difference did not recur in the production rerun. Its cause remains open.
   The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
+  Two-pixel entity gizmos still use a one-pixel Vulkan fallback without that extension.
   One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
   standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
   Sky shader compilation uses Radiant's shaderc path.
