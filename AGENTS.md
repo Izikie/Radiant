@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Begin 2D HUD composition with `GuiIngame.renderVignette` through the 26.3 `Hud` and
-  `GuiRenderer` submission path. Verify brightness, world-border tint and HUD visibility in all four configurations.
-- **Last verified renderer commit.** At `33d61c53`, the F3 world-direction crosshair draws in the 3D HUD
-  after screen effects. Production `check.py` matched 100/100 populated frames after rebuilding without fixture
-  overrides (`run-a9sxqzfx`). The fixture (`run-qs0t7sd2`) matched 628/628 populated frames, including
-  214 with visible axes at three camera angles and 323 with the crosshair disabled by its visibility settings.
-  Both checks covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
+- **Next step.** Port `GuiIngame.renderPumpkinOverlay` through the 26.3 `Hud` camera overlay and
+  `GuiRenderer` submission path. Verify texture coverage and first-person visibility in all four configurations.
+- **Last verified renderer commit.** At `d1e499a0`, the vignette draws in `GUI before blur`.
+  Production `check.py` matched 109/109 populated frames after rebuilding without fixture overrides
+  (`run-tweo59c6`). The fixture (`run-hsc0f9m2`) matched 449/449 populated frames and exercised brightness
+  smoothing, world-border tint and HUD visibility. Both checks covered all four configurations with zero
+  differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
   trace at `50006d0c` (`run-vis25t8q`) did not exercise them. The active guardian beam and slime shell
@@ -46,7 +46,7 @@ ordered section submissions, including translucent order.
   The item-frame fixture differed by one red-channel level on the same enchanted sword pixel at `7f0663fc`
   (`run-wh1oi4h7`, display lists with render regions, sample 19) and `d6464a70` (`run-o0dqj7_g`, VBOs, sample 43).
   The live-glint VBO rerun matched 52/52 frames. The cause remains open. Other entity and block-entity
-  draws and remaining frame composition need parity. The initial `living-overlays`
+  draws, the rest of the 2D HUD and remaining frame composition need parity. The initial `living-overlays`
   run also showed a one-level red difference on one hurt warmup frame. One production rerun
   (`run-swdyiwm8`) differed on one block-gallery pixel. The causes remain open.
 
