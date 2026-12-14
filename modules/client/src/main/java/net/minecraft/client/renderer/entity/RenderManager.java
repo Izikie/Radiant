@@ -325,7 +325,7 @@ public class RenderManager {
             GlStateManager.disableLighting();
             GlStateManager.disableCull();
             GlStateManager.disableBlend();
-            var gizmos = VulkanTerrainPreview.collectGizmoLines();
+            var gizmos = VulkanTerrainPreview.collectGizmoLines(this.renderOutlines);
             float f = entityIn.width / 2.0F;
             AxisAlignedBB axisalignedbb = entityIn.getEntityBoundingBox();
             AxisAlignedBB axisalignedbb1 = new AxisAlignedBB(axisalignedbb.minX - entityIn.posX + x, axisalignedbb.minY - entityIn.posY + y, axisalignedbb.minZ - entityIn.posZ + z, axisalignedbb.maxX - entityIn.posX + x, axisalignedbb.maxY - entityIn.posY + y, axisalignedbb.maxZ - entityIn.posZ + z);

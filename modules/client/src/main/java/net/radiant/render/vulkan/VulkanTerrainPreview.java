@@ -562,18 +562,20 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.terrain.items.submitFishingLine(preview.itemBatch, vertices);
     }
 
-    public static GizmoLines collectGizmoLines() {
+    public static GizmoLines collectGizmoLines(boolean outline) {
         VulkanTerrainPreview preview = active;
-        return preview == null || preview.itemBatch == null ? null : new GizmoLines(preview);
+        return preview == null || preview.itemBatch == null ? null : new GizmoLines(preview, outline);
     }
 
     /** Ordered line primitives for one debug entity, with the legacy draw state still active. */
     public static final class GizmoLines implements Consumer<WorldRenderer> {
         private final VulkanTerrainPreview preview;
+        private final boolean outline;
         private final List<GizmoLineMesh> meshes = new ArrayList<>();
 
-        private GizmoLines(VulkanTerrainPreview preview) {
+        private GizmoLines(VulkanTerrainPreview preview, boolean outline) {
             this.preview = preview;
+            this.outline = outline;
         }
 
         @Override
@@ -583,8 +585,9 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
         public void submit() {
             preview.ensureAtlas(Minecraft.get());
-            preview.terrain.items.submitGizmoLines(preview.itemBatch, meshes);
-            if (preview.comparison != null && preview.comparison.active()) {
+            var items = preview.terrain.items;
+            items.submitGizmoLines(outline ? items.entityOutlines : preview.itemBatch, meshes);
+            if (!outline && preview.comparison != null && preview.comparison.active()) {
                 for (GizmoLineMesh mesh : meshes) {
                     preview.comparison.drawOverlay(mesh.vertices(), DefaultVertexFormats.POSITION_COLOR, mesh.mode());
                 }
