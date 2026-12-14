@@ -57,7 +57,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER));
 
     private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SHADOW, FIRE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
-        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
+        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, LIGHTNING, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
         EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL,
         BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH,
         THROWN_ITEM, BAKED_THROWN_ITEM, THROWN_ITEM_GLINT }
@@ -393,6 +393,23 @@ final class ItemFeatureRenderer implements AutoCloseable {
             submit(batch, segments, Material.FISHING_LINE, null, false);
         }
 
+        void submitLightning(Batch batch, int[] strips, int stripWords) {
+            int[] quads = new int[strips.length / stripWords * 16 * WORDS_PER_VERTEX];
+            int dst = 0;
+            for (int segment = 0; segment < strips.length; segment += stripWords) {
+                for (int side = segment; side + 8 < segment + stripWords; side += 8) {
+                    // The third and fourth quad vertices are reversed relative to the strip.
+                    // This keeps both the winding and the shared diagonal.
+                    System.arraycopy(strips, side, quads, dst, 4);
+                    System.arraycopy(strips, side + 4, quads, dst + WORDS_PER_VERTEX, 4);
+                    System.arraycopy(strips, side + 12, quads, dst + 2 * WORDS_PER_VERTEX, 4);
+                    System.arraycopy(strips, side + 8, quads, dst + 3 * WORDS_PER_VERTEX, 4);
+                    dst += 4 * WORDS_PER_VERTEX;
+                }
+            }
+            submit(batch, quads, Material.LIGHTNING, null, false);
+        }
+
         void submitLeash(Batch batch, int[] vertices) {
             boolean flat = glGetInteger(GL_SHADE_MODEL) == GL_FLAT;
             int[] strip = new int[vertices.length / 4 * WORDS_PER_VERTEX];
@@ -630,7 +647,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
             if ((material == Material.THROWN_ITEM || material == Material.BAKED_THROWN_ITEM
                     || material == Material.THROWN_ITEM_GLINT || material == Material.BUILT_IN_MODEL
                     || material == Material.OPAQUE_MODEL || material == Material.OPAQUE_LIVING_MODEL
-                    || material == Material.OPAQUE_CUSTOM_GEOMETRY || material == Material.OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE
+                    || material == Material.OPAQUE_CUSTOM_GEOMETRY || material == Material.LIGHTNING
+                    || material == Material.OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE
                     || material == Material.TRANSLUCENT_LIVING_MODEL || material == Material.BLENDED_LIVING_MODEL
                     || material == Material.BLENDED_LIVING_MODEL_REPLACE_ALPHA
                     || material == Material.LIVING_ADDITIVE_EQUAL
@@ -677,6 +695,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline blendedFrontCulledModelPipeline;
     private final long layout;
     private final BackendRenderPipeline dragonRaysPipeline, dragonBeamPipeline;
+    private final BackendRenderPipeline lightningPipeline, lightningUnculledPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline;
     private final BackendRenderPipeline fishingLinePipeline;
     private final BackendRenderPipeline leashPipeline, smoothLeashPipeline;
@@ -947,6 +966,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 var raysColorTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE));
                 dragonRaysPipeline = compileFeaturePipeline("Dragon death rays", smoothUntexturedShaders, CompareOp.LESS_THAN_OR_EQUAL,
                         false, true, raysColorTarget, colorFormat, depthFormat, PrimitiveTopology.TRIANGLES);
+                lightningPipeline = compileFeaturePipeline("Lightning", untexturedShaders, CompareOp.LESS_THAN_OR_EQUAL,
+                        true, true, raysColorTarget, colorFormat, depthFormat);
+                lightningUnculledPipeline = compileFeaturePipeline("Lightning without culling", untexturedShaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, true, false, raysColorTarget, colorFormat, depthFormat);
                 leashPipeline = compileFeaturePipeline("Mob leash", untexturedShaders, CompareOp.LESS_THAN_OR_EQUAL,
                         true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.TRIANGLE_STRIP);
                 smoothLeashPipeline = compileFeaturePipeline("Smooth mob leash", smoothUntexturedShaders, CompareOp.LESS_THAN_OR_EQUAL,
@@ -1416,6 +1439,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? livingColorEqualUnculledPipeline : livingColorEqualPipeline;
                 case DRAGON_RAYS -> dragonRaysPipeline;
                 case FISHING_LINE -> fishingLinePipeline;
+                case LIGHTNING -> model.cullMode == VK_CULL_MODE_NONE ? lightningUnculledPipeline : lightningPipeline;
                 case LEASH -> leashPipeline;
                 case LEASH_SMOOTH -> smoothLeashPipeline;
                 case DRAGON_BEAM -> dragonBeamPipeline;
@@ -1464,6 +1488,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         && (model.material == Material.LIVING_ADDITIVE_EQUAL
                             || model.material == Material.LIVING_COLOR_EQUAL
                             || model.material == Material.OPAQUE_CUSTOM_GEOMETRY
+                            || model.material == Material.LIGHTNING
                             || model.material == Material.SIGN_GLYPH
                             || model.material == Material.SIGN_DECORATION
                             || model.material == Material.MAP_OPAQUE
@@ -1504,7 +1529,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, BLENDED_LIVING_MODEL,
                         BLENDED_LIVING_MODEL_REPLACE_ALPHA,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE,
+                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE, LIGHTNING,
                         LEASH, LEASH_SMOOTH,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE,
                         MOVING_BLOCK, MOVING_BLOCK_OPAQUE, BLOCK_MODEL, BLOCK_MODEL_FLASH, BLOCK_MODEL_FLASH_OFFSET,
@@ -1612,6 +1637,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         heldItemNoDepthWritePipeline.close();
         heldItemNoDepthWriteUnculledPipeline.close();
         dragonRaysPipeline.close();
+        lightningPipeline.close();
+        lightningUnculledPipeline.close();
         dragonBeamPipeline.close();
         blockEntityCrumblingPipeline.close();
         blockEntityCrumblingUnculledPipeline.close();

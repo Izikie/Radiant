@@ -6,11 +6,17 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 import java.util.Random;
 
 public class RenderLightningBolt extends Render<EntityLightningBolt> {
+    private static final int TRUNK_SEGMENTS = 8;
+    private static final int BRANCH_COUNT = 3;
+    private static final int BRANCH_SEGMENTS = 3;
+    private static final int LAYER_COUNT = 4;
+
     public RenderLightningBolt(RenderManager renderManagerIn) {
         super(renderManagerIn);
     }
@@ -23,33 +29,26 @@ public class RenderLightningBolt extends Render<EntityLightningBolt> {
         GlStateManager.disableLighting();
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
-        double[] adouble = new double[8];
-        double[] adouble1 = new double[8];
+        var lightning = VulkanTerrainPreview.beginLightning(LAYER_COUNT * (TRUNK_SEGMENTS + (BRANCH_COUNT - 1) * BRANCH_SEGMENTS));
+        double[] adouble = new double[TRUNK_SEGMENTS];
+        double[] adouble1 = new double[TRUNK_SEGMENTS];
         double d0 = 0.0D;
         double d1 = 0.0D;
         Random random = new Random(entity.boltVertex);
 
-        for (int i = 7; i >= 0; --i) {
+        for (int i = TRUNK_SEGMENTS - 1; i >= 0; --i) {
             adouble[i] = d0;
             adouble1[i] = d1;
             d0 += (random.nextInt(11) - 5);
             d1 += (random.nextInt(11) - 5);
         }
 
-        for (int k1 = 0; k1 < 4; ++k1) {
+        for (int k1 = 0; k1 < LAYER_COUNT; ++k1) {
             Random random1 = new Random(entity.boltVertex);
 
-            for (int j = 0; j < 3; ++j) {
-                int k = 7;
-                int l = 0;
-
-                if (j > 0) {
-                    k = 7 - j;
-                }
-
-                if (j > 0) {
-                    l = k - 2;
-                }
+            for (int j = 0; j < BRANCH_COUNT; ++j) {
+                int k = TRUNK_SEGMENTS - 1 - j;
+                int l = j == 0 ? 0 : k - BRANCH_SEGMENTS + 1;
 
                 double d2 = adouble[k] - d0;
                 double d3 = adouble1[k] - d1;
@@ -66,11 +65,7 @@ public class RenderLightningBolt extends Render<EntityLightningBolt> {
                         d3 += (random1.nextInt(31) - 15);
                     }
 
-                    worldrenderer.begin(5, DefaultVertexFormats.POSITION_COLOR);
-                    float f = 0.5F;
-                    float f1 = 0.45F;
-                    float f2 = 0.45F;
-                    float f3 = 0.5F;
+                    worldrenderer.begin(GL11.GL_TRIANGLE_STRIP, DefaultVertexFormats.POSITION_COLOR);
                     double d6 = 0.1D + k1 * 0.2D;
 
                     if (j == 0) {
@@ -110,11 +105,13 @@ public class RenderLightningBolt extends Render<EntityLightningBolt> {
                         worldrenderer.pos(d8 + d4, y + ((i1 + 1) * 16), d9 + d5).color(0.45F, 0.45F, 0.5F, 0.3F).endVertex();
                     }
 
+                    if (lightning != null) lightning.addSegment(worldrenderer);
                     tessellator.draw();
                 }
             }
         }
 
+        if (lightning != null) lightning.submit();
         GlStateManager.disableBlend();
         GlStateManager.enableLighting();
         GlStateManager.enableTexture2D();

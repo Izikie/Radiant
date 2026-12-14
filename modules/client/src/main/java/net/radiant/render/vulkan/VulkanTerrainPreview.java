@@ -542,6 +542,38 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.terrain.items.submitLeash(preview.itemBatch, vertices);
     }
 
+    public static LightningGeometry beginLightning(int segments) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || preview.itemBatch == null) return null;
+        preview.ensureAtlas(Minecraft.get());
+        return new LightningGeometry(preview, segments);
+    }
+
+    public static final class LightningGeometry {
+        private static final int STRIP_WORDS = 10 * 4; // Five pairs of position-color vertices.
+        private final VulkanTerrainPreview preview;
+        private final int[] strips;
+        private int offset;
+
+        private LightningGeometry(VulkanTerrainPreview preview, int segments) {
+            this.preview = preview;
+            strips = new int[segments * STRIP_WORDS];
+        }
+
+        public void addSegment(WorldRenderer mesh) {
+            int[] vertices = mesh.getVertexState().getRawBuffer();
+            if (preview.comparison != null && preview.comparison.active()) {
+                preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_COLOR, GL_TRIANGLE_STRIP);
+            }
+            System.arraycopy(vertices, 0, strips, offset, STRIP_WORDS);
+            offset += STRIP_WORDS;
+        }
+
+        public void submit() {
+            preview.terrain.items.submitLightning(preview.itemBatch, strips, STRIP_WORDS);
+        }
+    }
+
     public static void submitEntityFire(WorldRenderer mesh) {
         submitPositionTex(mesh, true);
     }
