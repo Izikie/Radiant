@@ -293,7 +293,7 @@ final class VulkanTerrainScene implements VulkanScene {
                 hudTarget = entityOutlines.addComposite(graph, stack, view, hudTarget, color, filteredOutline);
             }
         }
-        if (gui.vignette != null) {
+        if (!gui.blits.isEmpty()) {
             FramePass guiPass = graph.addPass("GUI before blur");
             var guiTarget = guiPass.readsAndWrites(hudTarget);
             guiPass.executes(() -> {
@@ -301,7 +301,7 @@ final class VulkanTerrainScene implements VulkanScene {
                 var pass = (VulkanRenderPass) encoder.createRenderPass(guiTarget.get());
                 try {
                     VulkanGraphics.viewport(stack, pass.commandBuffer(), view.x(), view.y(), view.width(), view.height());
-                    guiRenderer.draw(pass, quadIndices);
+                    guiRenderer.draw(gui, pass, quadIndices);
                 } finally {
                     encoder.submitRenderPass();
                 }

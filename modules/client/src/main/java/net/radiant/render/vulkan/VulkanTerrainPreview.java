@@ -506,15 +506,24 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void submitVignette(ScaledResolution size, float red, float greenBlue, WorldRenderer mesh) {
+        submitGuiBlit(VulkanGuiRenderer.Pipeline.VIGNETTE, size, red, greenBlue, mesh);
+    }
+
+    public static void submitPumpkinOverlay(ScaledResolution size, WorldRenderer mesh) {
+        submitGuiBlit(VulkanGuiRenderer.Pipeline.TEXTURED, size, 1.0F, 1.0F, mesh);
+    }
+
+    private static void submitGuiBlit(VulkanGuiRenderer.Pipeline pipeline, ScaledResolution size,
+                                      float red, float greenBlue, WorldRenderer mesh) {
         var preview = active;
         if (preview == null || !preview.frameStarted) return;
 
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
-        preview.terrain.gui.vignette = new VulkanGuiRenderer.Blit(
+        preview.terrain.gui.blits.put(pipeline, new VulkanGuiRenderer.Blit(
                 preview.terrain.items.boundTexture(),
                 (float) (size.getScaledWidth() / size.getScaledWidth_double()),
                 (float) (size.getScaledHeight() / size.getScaledHeight_double()),
-                Math.clamp(red, 0.0F, 1.0F), Math.clamp(greenBlue, 0.0F, 1.0F), cutoff);
+                Math.clamp(red, 0.0F, 1.0F), Math.clamp(greenBlue, 0.0F, 1.0F), cutoff));
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_TEX);
         }
