@@ -37,6 +37,7 @@ import net.minecraft.world.World;
 import net.optifine.entity.model.CustomEntityModels;
 import net.optifine.player.PlayerItemsLayer;
 import net.optifine.shaders.Shaders;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -324,14 +325,15 @@ public class RenderManager {
             GlStateManager.disableLighting();
             GlStateManager.disableCull();
             GlStateManager.disableBlend();
+            var gizmos = VulkanTerrainPreview.collectGizmoLines();
             float f = entityIn.width / 2.0F;
             AxisAlignedBB axisalignedbb = entityIn.getEntityBoundingBox();
             AxisAlignedBB axisalignedbb1 = new AxisAlignedBB(axisalignedbb.minX - entityIn.posX + x, axisalignedbb.minY - entityIn.posY + y, axisalignedbb.minZ - entityIn.posZ + z, axisalignedbb.maxX - entityIn.posX + x, axisalignedbb.maxY - entityIn.posY + y, axisalignedbb.maxZ - entityIn.posZ + z);
-            RenderGlobal.drawOutlinedBoundingBox(axisalignedbb1, 255, 255, 255, 255);
+            RenderGlobal.drawOutlinedBoundingBox(axisalignedbb1, 255, 255, 255, 255, gizmos);
 
             if (entityIn instanceof EntityLivingBase) {
                 float f1 = 0.01F;
-                RenderGlobal.drawOutlinedBoundingBox(new AxisAlignedBB(x - f, y + entityIn.getEyeHeight() - 0.009999999776482582D, z - f, x + f, y + entityIn.getEyeHeight() + 0.009999999776482582D, z + f), 255, 0, 0, 255);
+                RenderGlobal.drawOutlinedBoundingBox(new AxisAlignedBB(x - f, y + entityIn.getEyeHeight() - 0.009999999776482582D, z - f, x + f, y + entityIn.getEyeHeight() + 0.009999999776482582D, z + f), 255, 0, 0, 255, gizmos);
             }
 
             Tessellator tessellator = Tessellator.get();
@@ -340,6 +342,10 @@ public class RenderManager {
             worldrenderer.begin(3, DefaultVertexFormats.POSITION_COLOR);
             worldrenderer.pos(x, y + entityIn.getEyeHeight(), z).color(0, 0, 255, 255).endVertex();
             worldrenderer.pos(x + vec3.xCoord() * 2.0D, y + entityIn.getEyeHeight() + vec3.yCoord() * 2.0D, z + vec3.zCoord() * 2.0D).color(0, 0, 255, 255).endVertex();
+            if (gizmos != null) {
+                gizmos.accept(worldrenderer);
+                gizmos.submit();
+            }
             tessellator.draw();
             GlStateManager.enableTexture2D();
             GlStateManager.enableLighting();

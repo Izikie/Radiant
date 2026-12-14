@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.opengl.GL11.*;
@@ -559,6 +560,42 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             preview.comparison.drawOverlay(vertices, DefaultVertexFormats.POSITION_COLOR, mesh.getDrawMode());
         }
         preview.terrain.items.submitFishingLine(preview.itemBatch, vertices);
+    }
+
+    public static GizmoLines collectGizmoLines() {
+        VulkanTerrainPreview preview = active;
+        return preview == null || preview.itemBatch == null ? null : new GizmoLines(preview);
+    }
+
+    /** Ordered line primitives for one debug entity, with the legacy draw state still active. */
+    public static final class GizmoLines implements Consumer<WorldRenderer> {
+        private final VulkanTerrainPreview preview;
+        private final List<GizmoLineMesh> meshes = new ArrayList<>();
+
+        private GizmoLines(VulkanTerrainPreview preview) {
+            this.preview = preview;
+        }
+
+        @Override
+        public void accept(WorldRenderer mesh) {
+            meshes.add(new GizmoLineMesh(mesh.getVertexState().getRawBuffer(), mesh.getDrawMode()));
+        }
+
+        public void submit() {
+            preview.ensureAtlas(Minecraft.get());
+            preview.terrain.items.submitGizmoLines(preview.itemBatch, meshes);
+            if (preview.comparison != null && preview.comparison.active()) {
+                for (GizmoLineMesh mesh : meshes) {
+                    preview.comparison.drawOverlay(mesh.vertices(), DefaultVertexFormats.POSITION_COLOR, mesh.mode());
+                }
+            }
+        }
+    }
+
+    record GizmoLineMesh(int[] vertices, int mode) {
+        int segmentCount() {
+            return mode == GL_LINE_STRIP ? vertices.length / 4 - 1 : vertices.length / 8;
+        }
     }
 
     public static void submitLeash(WorldRenderer mesh) {

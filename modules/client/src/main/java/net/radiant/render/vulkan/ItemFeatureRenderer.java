@@ -61,7 +61,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, LIGHTNING, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
         EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL,
         BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH,
-        THROWN_ITEM, BAKED_THROWN_ITEM, THROWN_ITEM_GLINT,
+        THROWN_ITEM, BAKED_THROWN_ITEM, THROWN_ITEM_GLINT, GIZMO_LINES,
         NAME_TAG_GLYPH, NAME_TAG_DECORATION, NAME_TAG_BACKGROUND, NAME_TAG_SEE_THROUGH_GLYPH, NAME_TAG_SEE_THROUGH_COLOR }
 
     private enum TextureUvOrder { MATRIX, X_FIRST, Y_FIRST, QUAD_SLOTS }
@@ -411,11 +411,27 @@ final class ItemFeatureRenderer implements AutoCloseable {
         void submitFishingLine(Batch batch, int[] vertices) {
             // Submit pairs of consecutive strip vertices to the line-list pipeline.
             int[] segments = new int[(vertices.length / 4 - 1) * 2 * WORDS_PER_VERTEX];
-            for (int src = 0, dst = 0; src + 4 < vertices.length; src += 4, dst += 2 * WORDS_PER_VERTEX) {
+            appendLineSegments(vertices, 4, segments, 0);
+            submit(batch, segments, Material.FISHING_LINE, null, false);
+        }
+
+        void submitGizmoLines(Batch batch, List<VulkanTerrainPreview.GizmoLineMesh> meshes) {
+            int segmentCount = meshes.stream().mapToInt(VulkanTerrainPreview.GizmoLineMesh::segmentCount).sum();
+            int[] segments = new int[segmentCount * 2 * WORDS_PER_VERTEX];
+            int offset = 0;
+            for (var mesh : meshes) {
+                int step = mesh.mode() == GL_LINE_STRIP ? 4 : 8;
+                offset = appendLineSegments(mesh.vertices(), step, segments, offset);
+            }
+            submit(batch, segments, Material.GIZMO_LINES, null, false);
+        }
+
+        private static int appendLineSegments(int[] vertices, int step, int[] segments, int dst) {
+            for (int src = 0; src + 4 < vertices.length; src += step, dst += 2 * WORDS_PER_VERTEX) {
                 System.arraycopy(vertices, src, segments, dst, 4);
                 System.arraycopy(vertices, src + 4, segments, dst + WORDS_PER_VERTEX, 4);
             }
-            submit(batch, segments, Material.FISHING_LINE, null, false);
+            return dst;
         }
 
         void submitLightning(Batch batch, int[] strips, int stripWords) {
@@ -725,6 +741,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline lightningPipeline, lightningUnculledPipeline;
     private final long modelBlendPipeline, livingTranslucentPipeline;
     private final BackendRenderPipeline fishingLinePipeline;
+    private final BackendRenderPipeline gizmoLinePipeline;
     private final BackendRenderPipeline leashPipeline, smoothLeashPipeline;
     private final BackendRenderPipeline beaconCorePipeline, beaconGlowPipeline;
     private final BackendRenderPipeline movingBlockPipeline, movingBlockUnculledPipeline;
@@ -956,6 +973,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         new CreateInfo.Shader("Untextured item fragment", "main", untexturedSolidFragment));
                 fishingLinePipeline = compileFeaturePipeline("Fishing line", untexturedShaders, CompareOp.LESS_THAN_OR_EQUAL,
                         true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.DEBUG_LINES);
+                gizmoLinePipeline = compileFeaturePipeline("Gizmo lines", untexturedShaders, CompareOp.LESS_THAN_OR_EQUAL,
+                        false, false, ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.DEBUG_LINES);
                 var flashOffsetShaders = offsetFlashSpirv == null ? untexturedShaders : List.of(
                         new CreateInfo.Shader("Item vertex", "main", solidVertex),
                         new CreateInfo.Shader("Block model flash fragment", "main", offsetFlashSpirv));
@@ -1491,6 +1510,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? livingColorEqualUnculledPipeline : livingColorEqualPipeline;
                 case DRAGON_RAYS -> dragonRaysPipeline;
                 case FISHING_LINE -> fishingLinePipeline;
+                case GIZMO_LINES -> gizmoLinePipeline;
                 case LIGHTNING -> model.cullMode == VK_CULL_MODE_NONE ? lightningUnculledPipeline : lightningPipeline;
                 case LEASH -> leashPipeline;
                 case LEASH_SMOOTH -> smoothLeashPipeline;
@@ -1585,7 +1605,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         BLENDED_LIVING_MODEL_REPLACE_ALPHA,
                         LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE, LIGHTNING,
-                        LEASH, LEASH_SMOOTH,
+                        LEASH, LEASH_SMOOTH, GIZMO_LINES,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE,
                         NAME_TAG_GLYPH, NAME_TAG_DECORATION, NAME_TAG_BACKGROUND, NAME_TAG_SEE_THROUGH_GLYPH, NAME_TAG_SEE_THROUGH_COLOR,
                         MOVING_BLOCK, MOVING_BLOCK_OPAQUE, BLOCK_MODEL, BLOCK_MODEL_FLASH, BLOCK_MODEL_FLASH_OFFSET,
@@ -1624,7 +1644,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         pass.setUniform(0, texture.renderPearlBinding());
         pass.setUniform(1, terrain.frameUniforms());
         pass.setUniform(2, lightmap.renderPearlBinding());
-        boolean nonIndexed = model.material == Material.DRAGON_RAYS || model.material == Material.FISHING_LINE
+        boolean nonIndexed = model.material == Material.DRAGON_RAYS || model.material == Material.FISHING_LINE || model.material == Material.GIZMO_LINES
                 || model.material == Material.LEASH || model.material == Material.LEASH_SMOOTH;
         if (!nonIndexed) pass.setIndexBuffer(indices, IndexType.INT);
         pass.setVertexBuffer(0, vertices.slice());
@@ -1699,6 +1719,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         blockEntityCrumblingPipeline.close();
         blockEntityCrumblingUnculledPipeline.close();
         fishingLinePipeline.close();
+        gizmoLinePipeline.close();
         leashPipeline.close();
         smoothLeashPipeline.close();
         signGlyphPipeline.close();
