@@ -424,14 +424,14 @@ public class FontRenderer implements IResourceManagerReloadListener {
     }
 
     private void captureGlyph(float right, float italic, float u0, float v0, float u1, float v1) {
-        if (!VulkanTerrainPreview.capturingSignText()) return;
+        if (!VulkanTerrainPreview.capturingText()) return;
         int top = Float.floatToRawIntBits(this.posY);
         int bottom = Float.floatToRawIntBits(this.posY + 7.99F);
         int leftU = Float.floatToRawIntBits(u0);
         int rightU = Float.floatToRawIntBits(u1);
         int topV = Float.floatToRawIntBits(v0);
         int bottomV = Float.floatToRawIntBits(v1);
-        VulkanTerrainPreview.submitSignGlyph(new int[]{
+        VulkanTerrainPreview.submitGlyph(new int[]{
                 Float.floatToRawIntBits(this.posX + italic), top, 0, leftU, topV,
                 Float.floatToRawIntBits(this.posX - italic), bottom, 0, leftU, bottomV,
                 Float.floatToRawIntBits(right + italic), top, 0, rightU, topV,
@@ -449,7 +449,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
             worldRenderer.pos((this.posX + p_doDraw_1_), (this.posY + (this.FONT_HEIGHT / 2F)), 0.0D).endVertex();
             worldRenderer.pos((this.posX + p_doDraw_1_), (this.posY + (this.FONT_HEIGHT / 2F) - 1.0F), 0.0D).endVertex();
             worldRenderer.pos(this.posX, (this.posY + (this.FONT_HEIGHT / 2F) - 1.0F), 0.0D).endVertex();
-            VulkanTerrainPreview.submitSignDecoration(worldRenderer);
+            VulkanTerrainPreview.submitTextDecoration(worldRenderer);
             tessellator.draw();
             GlStateManager.enableTexture2D();
         }
@@ -464,7 +464,7 @@ public class FontRenderer implements IResourceManagerReloadListener {
             worldRenderer.pos((this.posX + p_doDraw_1_), (this.posY + this.FONT_HEIGHT), 0.0D).endVertex();
             worldRenderer.pos((this.posX + p_doDraw_1_), (this.posY + this.FONT_HEIGHT - 1.0F), 0.0D).endVertex();
             worldRenderer.pos((this.posX + i), (this.posY + this.FONT_HEIGHT - 1.0F), 0.0D).endVertex();
-            VulkanTerrainPreview.submitSignDecoration(worldRenderer);
+            VulkanTerrainPreview.submitTextDecoration(worldRenderer);
             tessellator.draw();
             GlStateManager.enableTexture2D();
         }

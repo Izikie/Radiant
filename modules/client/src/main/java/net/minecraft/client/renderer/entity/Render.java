@@ -297,7 +297,6 @@ public abstract class Render<T extends Entity> implements IEntityRenderer {
         double d0 = entityIn.getDistanceSqToEntity(this.renderManager.livingPlayer);
 
         if (d0 <= (maxDistance * maxDistance)) {
-            FontRenderer fontrenderer = this.getFontRendererFromRenderManager();
             float f = 1.6F;
             float f1 = 0.016666668F * f;
             GlStateManager.pushMatrix();
@@ -311,32 +310,36 @@ public abstract class Render<T extends Entity> implements IEntityRenderer {
             GlStateManager.disableDepth();
             GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-            Tessellator tessellator = Tessellator.get();
-            WorldRenderer worldrenderer = tessellator.getWorldRenderer();
-            int i = 0;
-
-            if (str.equals("deadmau5")) {
-                i = -10;
-            }
-
-            int j = fontrenderer.getStringWidth(str) / 2;
-            GlStateManager.disableTexture2D();
-            worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-            worldrenderer.pos((-j - 1), (-1 + i), 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-            worldrenderer.pos((-j - 1), (8 + i), 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-            worldrenderer.pos((j + 1), (8 + i), 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-            worldrenderer.pos((j + 1), (-1 + i), 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
-            tessellator.draw();
-            GlStateManager.enableTexture2D();
-            fontrenderer.drawString(str, -fontrenderer.getStringWidth(str) / 2, i, 553648127);
-            GlStateManager.enableDepth();
-            GlStateManager.depthMask(true);
-            fontrenderer.drawString(str, -fontrenderer.getStringWidth(str) / 2, i, -1);
+            this.submitNameTag(str, str.equals("deadmau5") ? -10 : 0, true);
             GlStateManager.enableLighting();
             GlStateManager.disableBlend();
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             GlStateManager.popMatrix();
         }
+    }
+
+    protected void submitNameTag(String text, int y, boolean seeThrough) {
+        FontRenderer font = this.getFontRendererFromRenderManager();
+        int halfWidth = font.getStringWidth(text) / 2;
+        VulkanTerrainPreview.submitNameTag(() -> {
+            Tessellator tessellator = Tessellator.get();
+            WorldRenderer background = tessellator.getWorldRenderer();
+            GlStateManager.disableTexture2D();
+            background.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+            background.pos(-halfWidth - 1, y - 1, 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+            background.pos(-halfWidth - 1, y + 8, 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+            background.pos(halfWidth + 1, y + 8, 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+            background.pos(halfWidth + 1, y - 1, 0.0D).color(0.0F, 0.0F, 0.0F, 0.25F).endVertex();
+            VulkanTerrainPreview.submitNameTagBackground(background);
+            tessellator.draw();
+            GlStateManager.enableTexture2D();
+            if (seeThrough) {
+                font.drawString(text, -halfWidth, y, 0x20ffffff);
+                GlStateManager.enableDepth();
+            }
+            GlStateManager.depthMask(true);
+            font.drawString(text, -halfWidth, y, seeThrough ? -1 : 0x20ffffff);
+        });
     }
 
     public RenderManager getRenderManager() {

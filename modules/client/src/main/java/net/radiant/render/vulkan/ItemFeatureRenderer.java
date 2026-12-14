@@ -26,6 +26,7 @@ import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -60,7 +61,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, LIGHTNING, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
         EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL,
         BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH,
-        THROWN_ITEM, BAKED_THROWN_ITEM, THROWN_ITEM_GLINT }
+        THROWN_ITEM, BAKED_THROWN_ITEM, THROWN_ITEM_GLINT,
+        NAME_TAG_GLYPH, NAME_TAG_DECORATION, NAME_TAG_BACKGROUND, NAME_TAG_SEE_THROUGH_GLYPH, NAME_TAG_SEE_THROUGH_COLOR }
 
     private enum TextureUvOrder { MATRIX, X_FIRST, Y_FIRST, QUAD_SLOTS }
 
@@ -83,6 +85,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
         boolean isEmpty() {
             return models.isEmpty();
+        }
+
+        void append(Batch phase) {
+            models.addAll(phase.models);
+            bytes += phase.bytes;
         }
 
         void clear() {
@@ -202,6 +209,21 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
 
         void submitSignText(Batch batch, int[] vertices, boolean textured) {
+            submitText(batch, vertices, textured, false, textured ? Material.SIGN_GLYPH : Material.SIGN_DECORATION);
+        }
+
+        void submitNameTagText(Batch batch, int[] vertices, boolean textured, boolean background) {
+            Material material;
+            if (!glIsEnabled(GL_DEPTH_TEST)) {
+                material = textured ? Material.NAME_TAG_SEE_THROUGH_GLYPH : Material.NAME_TAG_SEE_THROUGH_COLOR;
+            } else {
+                material = textured ? Material.NAME_TAG_GLYPH
+                        : background ? Material.NAME_TAG_BACKGROUND : Material.NAME_TAG_DECORATION;
+            }
+            submitText(batch, vertices, textured, background, material);
+        }
+
+        private void submitText(Batch batch, int[] vertices, boolean textured, boolean background, Material material) {
             int[] quad;
             if (textured) {
                 quad = expandPositionTex(vertices);
@@ -212,18 +234,21 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 System.arraycopy(vertices, 13, quad, 3 * WORDS_PER_VERTEX + 4, 2);
             } else {
                 quad = new int[4 * WORDS_PER_VERTEX];
+                int stride = background ? 4 : 3;
                 for (int vertex = 0; vertex < 4; vertex++) {
                     int offset = vertex * WORDS_PER_VERTEX;
-                    System.arraycopy(vertices, vertex * 3, quad, offset, 3);
-                    quad[offset + 3] = -1;
+                    System.arraycopy(vertices, vertex * stride, quad, offset, 3);
+                    quad[offset + 3] = background ? vertices[vertex * stride + 3] : -1;
                 }
             }
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                FloatBuffer color = stack.mallocFloat(4);
-                glGetFloatv(GL_CURRENT_COLOR, color);
-                var tint = new Vector4f(color.get(0), color.get(1), color.get(2), color.get(3));
-                submit(batch, quad, textured ? Material.SIGN_GLYPH : Material.SIGN_DECORATION,
-                        textured ? boundTexture() : null, false, true,
+                Vector4f tint = WHITE;
+                if (!background) {
+                    FloatBuffer color = stack.mallocFloat(4);
+                    glGetFloatv(GL_CURRENT_COLOR, color);
+                    tint = new Vector4f(color.get(0), color.get(1), color.get(2), color.get(3));
+                }
+                submit(batch, quad, material, textured ? boundTexture() : null, false, true,
                         OpenGlHelper.lastBrightnessX, OpenGlHelper.lastBrightnessY, tint, NO_OVERLAY);
             }
         }
@@ -655,7 +680,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     || material == Material.LIVING_OPAQUE_EQUAL || material == Material.LIVING_COLOR_EQUAL
                     || material == Material.DRAGON_DISSOLVE_MASK
                     || material == Material.BLOCK_ENTITY_CRUMBLING
-                    || material == Material.SIGN_GLYPH
+                    || material == Material.SIGN_GLYPH || material == Material.NAME_TAG_GLYPH
+                    || material == Material.NAME_TAG_DECORATION || material == Material.NAME_TAG_BACKGROUND
+                    || material == Material.NAME_TAG_SEE_THROUGH_GLYPH || material == Material.NAME_TAG_SEE_THROUGH_COLOR
                     || material == Material.SIGN_DECORATION || material == Material.END_PORTAL_BASE
                     || material == Material.END_PORTAL_ADDITIVE || material == Material.BLOCK_MODEL
                     || material == Material.BLOCK_MODEL_FLASH || material == Material.BLOCK_MODEL_FLASH_OFFSET
@@ -710,6 +737,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline blockModelFlashPipeline, blockModelFlashUnculledPipeline;
     private final BackendRenderPipeline blockModelFlashOffsetPipeline, blockModelFlashOffsetUnculledPipeline;
     private final BackendRenderPipeline signGlyphPipeline;
+    private final Map<Material, BackendRenderPipeline[]> nameTagPipelines = new EnumMap<>(Material.class);
     private final BackendRenderPipeline signGlyphUnculledPipeline;
     private final BackendRenderPipeline signDecorationPipeline;
     private final BackendRenderPipeline signDecorationUnculledPipeline;
@@ -955,6 +983,18 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
                 signDecorationUnculledPipeline = compileFeaturePipeline("Sign decoration without culling", untexturedShaders,
                         signTextDepth, false, ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
+                var nameTagDepth = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true);
+                var seeThroughDepth = new DepthStencilState(CompareOp.ALWAYS, false);
+                compileNameTagPipelines(Material.NAME_TAG_GLYPH, "Name tag glyph", shaders, nameTagDepth,
+                        itemColorTarget, colorFormat, depthFormat);
+                compileNameTagPipelines(Material.NAME_TAG_DECORATION, "Name tag decoration", untexturedShaders, nameTagDepth,
+                        itemColorTarget, colorFormat, depthFormat);
+                compileNameTagPipelines(Material.NAME_TAG_BACKGROUND, "Name tag background", untexturedShaders, signTextDepth,
+                        itemColorTarget, colorFormat, depthFormat);
+                compileNameTagPipelines(Material.NAME_TAG_SEE_THROUGH_GLYPH, "See-through name tag glyph", shaders, seeThroughDepth,
+                        itemColorTarget, colorFormat, depthFormat);
+                compileNameTagPipelines(Material.NAME_TAG_SEE_THROUGH_COLOR, "See-through name tag color", untexturedShaders, seeThroughDepth,
+                        itemColorTarget, colorFormat, depthFormat);
                 var hurtOverlayTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA,
                         BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA));
                 livingColorEqualPipeline = compileFeaturePipeline("Depth-equal hurt overlay", untexturedShaders,
@@ -1098,6 +1138,17 @@ final class ItemFeatureRenderer implements AutoCloseable {
             }
         }
         reversedQuadIndices = VulkanQuadIndices.create(renderDevice, VulkanQuadIndices.CAPACITY, true);
+    }
+
+    private void compileNameTagPipelines(Material material, String name, List<CreateInfo.Shader> shaders,
+                                         DepthStencilState depthStencil, ColorTargetState colorTarget,
+                                         int colorFormat, int depthFormat) {
+        var pipelines = new BackendRenderPipeline[VK_CULL_MODE_BACK_BIT + 1];
+        for (int cullMode = VK_CULL_MODE_NONE; cullMode <= VK_CULL_MODE_BACK_BIT; cullMode++) {
+            pipelines[cullMode] = compileFeaturePipeline(name, shaders, depthStencil, cullMode, colorTarget,
+                    colorFormat, depthFormat, PrimitiveTopology.QUADS);
+        }
+        nameTagPipelines.put(material, pipelines);
     }
 
     private BackendRenderPipeline compileFeaturePipeline(String name, List<CreateInfo.Shader> shaders, CompareOp depthTest,
@@ -1353,6 +1404,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case DRAGON_BEAM -> "Dragon healing beam";
                     case BLOCK_ENTITY_CRUMBLING -> "Block entity crumbling overlay";
                     case SIGN_GLYPH -> "Sign glyph atlas";
+                    case NAME_TAG_GLYPH, NAME_TAG_SEE_THROUGH_GLYPH -> "Name tag glyph atlas";
                     case MAP_OPAQUE -> "Map background or decoration atlas";
                     case MAP_PIXELS -> "Map pixels";
                     case WATER_SCREEN_EFFECT -> "Underwater overlay";
@@ -1448,6 +1500,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case SIGN_GLYPH -> model.cullMode == VK_CULL_MODE_NONE ? signGlyphUnculledPipeline : signGlyphPipeline;
                 case SIGN_DECORATION -> model.cullMode == VK_CULL_MODE_NONE
                         ? signDecorationUnculledPipeline : signDecorationPipeline;
+                case NAME_TAG_GLYPH, NAME_TAG_DECORATION, NAME_TAG_BACKGROUND, NAME_TAG_SEE_THROUGH_GLYPH, NAME_TAG_SEE_THROUGH_COLOR ->
+                        nameTagPipelines.get(model.material)[model.cullMode];
                 case BEACON_CORE -> beaconCorePipeline;
                 case BEACON_GLOW -> beaconGlowPipeline;
                 case END_PORTAL_BASE -> model.cullMode == VK_CULL_MODE_NONE
@@ -1479,6 +1533,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
                             OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
                             DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
+                            NAME_TAG_GLYPH, NAME_TAG_SEE_THROUGH_GLYPH,
                             BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE, OPAQUE_CUSTOM_GEOMETRY,
                             MAP_OPAQUE, MAP_PIXELS, WATER_SCREEN_EFFECT ->
                             renderPearlTextures.get(model.texture);
@@ -1532,6 +1587,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE, LIGHTNING,
                         LEASH, LEASH_SMOOTH,
                         BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE,
+                        NAME_TAG_GLYPH, NAME_TAG_DECORATION, NAME_TAG_BACKGROUND, NAME_TAG_SEE_THROUGH_GLYPH, NAME_TAG_SEE_THROUGH_COLOR,
                         MOVING_BLOCK, MOVING_BLOCK_OPAQUE, BLOCK_MODEL, BLOCK_MODEL_FLASH, BLOCK_MODEL_FLASH_OFFSET,
                         MAP_OPAQUE, MAP_PIXELS, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, FRAMED_COMPASS,
                         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT ->
@@ -1646,6 +1702,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
         leashPipeline.close();
         smoothLeashPipeline.close();
         signGlyphPipeline.close();
+        for (var pipelines : nameTagPipelines.values()) {
+            for (var pipeline : pipelines) pipeline.close();
+        }
         signGlyphUnculledPipeline.close();
         signDecorationPipeline.close();
         signDecorationUnculledPipeline.close();

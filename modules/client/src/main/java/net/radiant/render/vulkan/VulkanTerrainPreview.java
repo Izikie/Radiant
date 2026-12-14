@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -66,6 +67,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private boolean blockModel;
     private ItemStack framedItem;
     private boolean signText;
+    private ItemFeatureRenderer.Batch nameTags;
     private float clearRed, clearGreen, clearBlue;
     private TerrainComparison comparison;
     private long frames;
@@ -418,26 +420,54 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    public static boolean capturingSignText() {
-        return active != null && active.signText;
+    public static void submitNameTag(Runnable render) {
+        VulkanTerrainPreview preview = active;
+        if (preview == null || preview.itemBatch == null) {
+            render.run();
+            return;
+        }
+        var previous = preview.nameTags;
+        var phase = new ItemFeatureRenderer.Batch();
+        preview.nameTags = phase;
+        try {
+            render.run();
+            // The legacy foreground can overwrite the see-through part at the same pixels.
+            // Finish the feature at this entity's ordered position, before subsequent entities draw.
+            preview.itemBatch.append(phase);
+        } finally {
+            preview.nameTags = previous;
+        }
     }
 
-    public static void submitSignGlyph(int[] vertices) {
-        submitSignText(vertices, true);
+    public static boolean capturingText() {
+        return active != null && (active.signText || active.nameTags != null);
     }
 
-    public static void submitSignDecoration(WorldRenderer mesh) {
-        if (capturingSignText()) submitSignText(mesh.getVertexState().getRawBuffer(), false);
+    public static void submitGlyph(int[] vertices) {
+        submitText(vertices, DefaultVertexFormats.POSITION_TEX, GL_TRIANGLE_STRIP);
     }
 
-    private static void submitSignText(int[] vertices, boolean textured) {
+    public static void submitTextDecoration(WorldRenderer mesh) {
+        if (capturingText()) submitText(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION, GL_QUADS);
+    }
+
+    public static void submitNameTagBackground(WorldRenderer mesh) {
+        if (active != null && active.nameTags != null) {
+            submitText(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_COLOR, GL_QUADS);
+        }
+    }
+
+    private static void submitText(int[] vertices, VertexFormat format, int mode) {
         VulkanTerrainPreview preview = active;
         preview.ensureAtlas(Minecraft.get());
-        preview.terrain.items.submitSignText(preview.itemBatch, vertices, textured);
+        boolean textured = format == DefaultVertexFormats.POSITION_TEX;
+        if (preview.nameTags != null) {
+            preview.terrain.items.submitNameTagText(preview.nameTags, vertices, textured, format == DefaultVertexFormats.POSITION_COLOR);
+        } else {
+            preview.terrain.items.submitSignText(preview.itemBatch, vertices, textured);
+        }
         if (preview.comparison != null && preview.comparison.active()) {
-            preview.comparison.drawOverlay(vertices,
-                    textured ? DefaultVertexFormats.POSITION_TEX : DefaultVertexFormats.POSITION,
-                    textured ? GL_TRIANGLE_STRIP : GL_QUADS);
+            preview.comparison.drawOverlay(vertices, format, mode);
         }
     }
 
