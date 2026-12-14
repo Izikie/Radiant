@@ -165,7 +165,7 @@ final class VulkanTerrainScene implements VulkanScene {
         pipeline = new VulkanTerrainPipeline(renderDevice);
         pipeline.initialize(colorFormat, depthFormat());
         if (itemRenderer != null) itemRenderer.close();
-        itemRenderer = new ItemFeatureRenderer(renderDevice, colorFormat, depthFormat(), pipeline.descriptorLayout());
+        itemRenderer = new ItemFeatureRenderer(renderDevice, colorFormat, depthFormat());
         if (particlePipeline != null) particlePipeline.close();
         particlePipeline = new VulkanParticlePipeline(renderDevice);
         particlePipeline.initialize(colorFormat, depthFormat());
@@ -193,7 +193,7 @@ final class VulkanTerrainScene implements VulkanScene {
 
     @Override
     public void prepareFrame() {
-        itemRenderer.prepare(physicalDevice, queue, commands, items);
+        itemRenderer.prepare(items);
         guiRenderer.prepare(gui);
         if (!particles.isEmpty()) particlePipeline.prepare(particles);
         if (border.vertices != null) borderPipeline.prepare(border);
@@ -265,7 +265,7 @@ final class VulkanTerrainScene implements VulkanScene {
             if (!items.entityOutlines.isEmpty()) {
                 int outlineVertex = crosshairVertex + items.debugCrosshair.vertexCount();
                 filteredOutline = entityOutlines.addPostChain(graph, stack, view, mainOutput, blendOutlineEdges,
-                        pass -> itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap,
+                        pass -> itemRenderer.draw(pass, pipeline, quadIndices, atlas, lightmap,
                                 items.entityOutlines, outlineVertex));
             }
             if (!items.firstPersonItems.isEmpty()) {
@@ -340,7 +340,7 @@ final class VulkanTerrainScene implements VulkanScene {
         var pass = (VulkanRenderPass) encoder.createRenderPass(descriptor);
         try {
             VulkanGraphics.viewport(stack, pass.commandBuffer(), view.x(), view.y(), view.width(), view.height());
-            itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, batch, firstVertex);
+            itemRenderer.draw(pass, pipeline, quadIndices, atlas, lightmap, batch, firstVertex);
         } finally {
             encoder.submitRenderPass();
         }
@@ -358,12 +358,12 @@ final class VulkanTerrainScene implements VulkanScene {
             drawCalls = pipeline.drawOpaque(pass, quadIndices, frame.opaque, atlas, lightmap);
         }
         if (!items.drops.isEmpty() && atlas != null) {
-            itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.drops, 0);
+            itemRenderer.draw(pass, pipeline, quadIndices, atlas, lightmap, items.drops, 0);
         }
         if (outline.bounds != null) outlinePipeline.draw(stack, pass, outline, viewWidth, viewHeight);
         if (damage.vertices != null && atlas != null) damagePipeline.draw(stack, pass, quadIndices, atlas, damage);
         if (!items.litParticles.isEmpty() && atlas != null) {
-            itemRenderer.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, items.litParticles, items.drops.vertexCount());
+            itemRenderer.draw(pass, pipeline, quadIndices, atlas, lightmap, items.litParticles, items.drops.vertexCount());
         }
         if (!particles.isEmpty()) particlePipeline.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, particles);
         if (!weather.isEmpty()) weatherPipeline.draw(stack, pass, quadIndices, lightmap, weather);

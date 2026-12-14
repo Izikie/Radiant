@@ -9,7 +9,6 @@ import com.mojang.renderpearl.backend.api.BackendRenderPipeline.CreateInfo;
 import com.mojang.renderpearl.backend.api.RenderPassBackend;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
-import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.texture.TextureCompass;
 import org.joml.Matrix4d;
@@ -46,7 +45,6 @@ import static org.lwjgl.vulkan.VK10.*;
 /** Executes ordered item model submissions using Radiant's legacy item lighting. */
 final class ItemFeatureRenderer implements AutoCloseable {
     private static final int WORDS_PER_VERTEX = 7;
-    private static final int STAGES = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
     private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
     private static final int UNIFORM_BYTES = Math.ceilDiv(CONSTANTS, 16) * 16;
     private static final List<BindGroupLayout.UniformDescription> FEATURE_UNIFORMS = List.of(
@@ -735,7 +733,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     private final VulkanDevice renderDevice;
-    private final VkDevice device;
     private final BackendRenderPipeline solidItemPipeline, solidGlintPipeline, solidUnculledModelPipeline, shadowPipeline, firePipeline;
     private final BackendRenderPipeline entityOutlinePipeline, translucentEntityOutlinePipeline;
     private final BackendRenderPipeline opaqueLivingModelPipeline, opaqueUnculledLivingModelPipeline;
@@ -752,10 +749,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline blockEntityCrumblingPipeline, blockEntityCrumblingUnculledPipeline;
     private final BackendRenderPipeline footprintPipeline, blendedModelPipeline, blendedUnculledModelPipeline;
     private final BackendRenderPipeline blendedFrontCulledModelPipeline;
-    private final long layout;
     private final BackendRenderPipeline dragonRaysPipeline, dragonBeamPipeline;
     private final BackendRenderPipeline lightningPipeline, lightningUnculledPipeline;
-    private final long modelBlendPipeline, livingTranslucentPipeline;
     private final BackendRenderPipeline fishingLinePipeline;
     private final BackendRenderPipeline gizmoLinePipeline;
     private final BackendRenderPipeline debugCrosshairPipeline;
@@ -778,9 +773,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline signGlyphUnculledPipeline;
     private final BackendRenderPipeline signDecorationPipeline;
     private final BackendRenderPipeline signDecorationUnculledPipeline;
-    private final long[] opaqueModelPipelines = new long[3];
-    private final VulkanTextureBindings textures;
-    private final Map<VulkanTextureBindings.Image, VulkanTextureBindings> modelTextures = new IdentityHashMap<>();
     private final Map<VulkanTextureBindings.Image, VulkanTexture> renderPearlTextures = new IdentityHashMap<>();
     private final VulkanGpuBuffer reversedQuadIndices;
     private VulkanGpuBuffer vertices;
@@ -788,32 +780,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private VulkanTexture glintTexture;
     private VulkanTextureBindings.Image glintImage;
 
-    ItemFeatureRenderer(VulkanDevice renderDevice, int colorFormat, int depthFormat, long frameLayout) {
+    ItemFeatureRenderer(VulkanDevice renderDevice, int colorFormat, int depthFormat) {
         this.renderDevice = renderDevice;
-        device = renderDevice.vkDevice();
-        textures = new VulkanTextureBindings(device, 1);
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            textures.initialize(stack);
-            var range = VkPushConstantRange.calloc(1, stack);
-            range.get(0).size(CONSTANTS).stageFlags(STAGES);
-            var handle = stack.mallocLong(1);
-            VulkanPresenter.check(vkCreatePipelineLayout(device, VkPipelineLayoutCreateInfo.calloc(stack).sType$Default()
-                    .pSetLayouts(stack.longs(frameLayout, textures.layout())).pPushConstantRanges(range), null, handle), "create item layout");
-            layout = handle.get(0);
-
-            var stream = VkVertexInputBindingDescription.calloc(2, stack);
-            stream.get(0).stride(WORDS_PER_VERTEX * Integer.BYTES);
-            stream.get(1).binding(1).stride(MODEL_COLOR_BYTES).inputRate(VK_VERTEX_INPUT_RATE_INSTANCE);
-            var attrs = VkVertexInputAttributeDescription.calloc(6, stack);
-            attrs.get(0).location(0).format(VK_FORMAT_R32G32B32_SFLOAT);
-            attrs.get(1).location(1).offset(12).format(VK_FORMAT_R8G8B8A8_UNORM);
-            attrs.get(2).location(2).offset(16).format(VK_FORMAT_R32G32_SFLOAT);
-            attrs.get(3).location(3).offset(24).format(VK_FORMAT_R32_SFLOAT);
-            attrs.get(4).binding(1).location(4).format(VK_FORMAT_R32G32B32A32_SFLOAT);
-            attrs.get(5).binding(1).location(5).offset(4 * Float.BYTES).format(VK_FORMAT_R32G32B32A32_SFLOAT);
-            var inputs = VkPipelineVertexInputStateCreateInfo.calloc(stack).sType$Default()
-                    .pVertexBindingDescriptions(stream).pVertexAttributeDescriptions(attrs);
-            String header = VulkanFogState.shaderHeader(device, "vec2 lightUv; int mipmapped;\n");
+        {
+            String header = VulkanFogState.shaderHeader(renderDevice.vkDevice(), "vec2 lightUv; int mipmapped;\n");
             String itemVertex = """
                     layout(location=0) in vec3 position;
                     layout(location=1) in vec4 vertexColor;
@@ -838,7 +808,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         gl_Position = clip;
                     }
                     """;
-            String vertex = header + itemVertex;
             String fragment = VulkanFogState.FRAGMENT_FOG + VulkanTerrainPipeline.FRAME_UNIFORMS
                     + VulkanTerrainPipeline.ATLAS_MIP_LOD + """
                     layout(set=0,binding=2) uniform sampler2D lightmap;
@@ -1128,7 +1097,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 movingBlockOpaqueUnculledPipeline = compileMovingBlockPipeline("Opaque moving block without culling", shaders,
                         false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
             }
-            String separateTextureFragment = header + "layout(set=1,binding=0) uniform sampler2D itemTexture;\n" + fragment;
             String screenEffectVertex = solidHeader + """
                     layout(location=0) in vec3 position;
                     layout(location=2) in vec2 texCoord;
@@ -1170,17 +1138,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         CompareOp.LESS_THAN_OR_EQUAL, true, true, blended, colorFormat, depthFormat);
                 fireScreenEffectPipeline = compileFeaturePipeline("Fire screen effect", shaders,
                         CompareOp.ALWAYS_PASS, false, true, blended, colorFormat, depthFormat);
-            }
-            modelBlendPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, true,
-                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
-            livingTranslucentPipeline = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                    VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.PARTICLE, false,
-                    VK_CULL_MODE_NONE, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
-            for (int cullMode : new int[]{VK_CULL_MODE_NONE, VK_CULL_MODE_FRONT_BIT, VK_CULL_MODE_BACK_BIT}) {
-                opaqueModelPipelines[cullMode] = VulkanGraphics.pipeline(stack, device, layout, colorFormat, depthFormat,
-                        VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VulkanGraphics.Blend.OPAQUE, true,
-                        cullMode, VulkanGraphics.RGBA, inputs, vertex, separateTextureFragment);
             }
         }
         reversedQuadIndices = VulkanQuadIndices.create(renderDevice, VulkanQuadIndices.CAPACITY, true);
@@ -1387,8 +1344,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
-    void prepare(VkPhysicalDevice gpu, VkQueue queue, VkCommandBuffer commands, Submissions submissions) {
-        if (submissions.isEmpty() && modelTextures.isEmpty() && renderPearlTextures.isEmpty()) return;
+    void prepare(Submissions submissions) {
+        if (submissions.isEmpty() && renderPearlTextures.isEmpty()) return;
         var image = submissions.glintTexture;
         if (image != null && glintImage != image) {
             var replacement = image.uploadSampled(renderDevice, "Item glint");
@@ -1410,11 +1367,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 if (model.texture != null) images.add(model.texture);
             }
         }
-        modelTextures.entrySet().removeIf(entry -> {
-            if (images.contains(entry.getKey())) return false;
-            entry.getValue().close();
-            return true;
-        });
         renderPearlTextures.entrySet().removeIf(entry -> {
             if (images.contains(entry.getKey())) return false;
             entry.getValue().close();
@@ -1454,7 +1406,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     case EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED -> "Experience orb";
                     case ARROW, ARROW_BLENDED -> "Arrow";
                     case EXPLOSION, EXPLOSION_BLENDED -> "Explosion particle";
-                    case OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL -> "Living model";
+                    case MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT,
+                            OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL -> "Living model";
                     case OPAQUE_CUSTOM_GEOMETRY -> "Opaque entity texture";
                     case LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE -> "Additive living layer";
                     case LIVING_ADDITIVE_EQUAL -> "Depth-equal eyes";
@@ -1475,23 +1428,13 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 };
                 if (textureName != null) {
                     renderPearlTextures.computeIfAbsent(model.texture, imageKey -> imageKey.uploadSampled(renderDevice, textureName));
-                } else if (model.texture != null && !modelTextures.containsKey(model.texture)) {
-                    try (MemoryStack stack = MemoryStack.stackPush()) {
-                        var texture = new VulkanTextureBindings(device, 1);
-                        modelTextures.put(model.texture, texture);
-                        texture.initialize(stack);
-                        texture.prepare(gpu, queue, commands, 0, model.texture);
-                    }
                 }
             }
         }
     }
 
-    void draw(MemoryStack stack, VulkanRenderPass pass, VulkanTerrainPipeline terrain, VulkanGpuBuffer indices,
+    void draw(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
               VulkanTexture atlas, VulkanTexture lightmap, Batch batch, int firstVertex) {
-        VkCommandBuffer commands = pass.commandBuffer();
-        ByteBuffer parameters = stack.malloc(CONSTANTS - VulkanFogState.BYTES);
-        boolean nativeBindings = false;
         int instance = 0;
         for (Submit model : batch.models) {
             BackendRenderPipeline featurePipeline = switch (model.material) {
@@ -1577,97 +1520,53 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case BLOCK_SCREEN_EFFECT -> blockScreenEffectPipeline;
                 case WATER_SCREEN_EFFECT -> waterScreenEffectPipeline;
                 case FIRE_SCREEN_EFFECT -> fireScreenEffectPipeline;
-                default -> null;
-            };
-            if (featurePipeline != null) {
-                VulkanTexture texture = switch (model.material) {
-                    case GLINT, HELD_GLINT, THROWN_ITEM_GLINT -> glintTexture;
-                    case BUILT_IN_MODEL, FRAMED_COMPASS, SHADOW, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED,
-                            ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL, BLENDED_LIVING_MODEL_REPLACE_ALPHA,
-                            OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
-                            OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                            DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
-                            NAME_TAG_GLYPH, NAME_TAG_SEE_THROUGH_GLYPH,
-                            BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE, OPAQUE_CUSTOM_GEOMETRY,
-                            MAP_OPAQUE, MAP_PIXELS, WATER_SCREEN_EFFECT ->
-                            renderPearlTextures.get(model.texture);
-                    default -> atlas;
+                case MODEL_BLEND -> blendedUnculledModelPipeline;
+                case OPAQUE_MODEL -> switch (model.cullMode) {
+                    case VK_CULL_MODE_FRONT_BIT -> opaqueFrontCulledLivingModelPipeline;
+                    case VK_CULL_MODE_BACK_BIT -> opaqueLivingModelPipeline;
+                    default -> opaqueUnculledLivingModelPipeline;
                 };
-                GpuBuffer featureIndices = model.cullMode == VK_CULL_MODE_FRONT_BIT
-                        && (model.material == Material.LIVING_ADDITIVE_EQUAL
-                            || model.material == Material.LIVING_COLOR_EQUAL
-                            || model.material == Material.OPAQUE_CUSTOM_GEOMETRY
-                            || model.material == Material.LIGHTNING
-                            || model.material == Material.SIGN_GLYPH
-                            || model.material == Material.SIGN_DECORATION
-                            || model.material == Material.MAP_OPAQUE
-                            || model.material == Material.MAP_PIXELS
-                            || model.material == Material.HELD_ITEM
-                            || model.material == Material.BAKED_THROWN_ITEM
-                            || model.material == Material.FRAMED_COMPASS
-                            || model.material == Material.HELD_ITEM_NO_DEPTH_WRITE
-                            || model.material == Material.HELD_GLINT
-                            || model.material == Material.THROWN_ITEM_GLINT
-                            || model.material == Material.END_PORTAL_BASE
-                            || model.material == Material.END_PORTAL_ADDITIVE
-                            || model.material == Material.MOVING_BLOCK
-                            || model.material == Material.MOVING_BLOCK_OPAQUE
-                            || model.material == Material.BLOCK_MODEL
-                            || model.material == Material.BLOCK_MODEL_FLASH
-                            || model.material == Material.BLOCK_MODEL_FLASH_OFFSET
-                            || model.material == Material.BLOCK_ENTITY_CRUMBLING)
-                        ? reversedQuadIndices : indices;
-                drawFeature(pass, terrain, featureIndices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++);
-                firstVertex += model.quads.length / WORDS_PER_VERTEX;
-                nativeBindings = false;
-                continue;
-            }
-            if (!nativeBindings) {
-                try (MemoryStack bindingStack = MemoryStack.stackPush()) {
-                    terrain.bindFrame(bindingStack, commands, layout);
-                    vkCmdBindIndexBuffer(commands, indices.vkBuffer(), 0, VK_INDEX_TYPE_UINT32);
-                    vkCmdBindVertexBuffers(commands, 0, bindingStack.longs(vertices.vkBuffer(), vertices.vkBuffer()),
-                            bindingStack.longs(0, batch.colorOffset));
-                }
-                nativeBindings = true;
-            }
-            long modelPipeline = switch (model.material) {
-                case ATLAS, GLINT, THROWN_ITEM, BAKED_THROWN_ITEM, THROWN_ITEM_GLINT, BUILT_IN_MODEL,
-                        SHADOW, FIRE, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED,
-                        EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE,
-                        OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, BLENDED_LIVING_MODEL,
-                        BLENDED_LIVING_MODEL_REPLACE_ALPHA,
-                        LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
-                        LIVING_COLOR_EQUAL, DRAGON_DISSOLVE_MASK, DRAGON_RAYS, DRAGON_BEAM, ARMOR_GLINT, OPAQUE_CUSTOM_GEOMETRY, FISHING_LINE, LIGHTNING,
-                        LEASH, LEASH_SMOOTH, GIZMO_LINES, GIZMO_WIDE_LINES, GIZMO_OUTLINE_LINES, GIZMO_OUTLINE_WIDE_LINES, DEBUG_CROSSHAIR,
-                        BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE,
-                        NAME_TAG_GLYPH, NAME_TAG_DECORATION, NAME_TAG_BACKGROUND, NAME_TAG_SEE_THROUGH_GLYPH, NAME_TAG_SEE_THROUGH_COLOR,
-                        MOVING_BLOCK, MOVING_BLOCK_OPAQUE, BLOCK_MODEL, BLOCK_MODEL_FLASH, BLOCK_MODEL_FLASH_OFFSET,
-                        MAP_OPAQUE, MAP_PIXELS, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, FRAMED_COMPASS,
-                        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT ->
-                        throw new IllegalStateException("Draw requires a RenderPearl pipeline");
-                case ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE -> throw new IllegalStateException("Missing outline pipeline");
-                case MODEL_BLEND -> modelBlendPipeline;
-                case OPAQUE_MODEL -> opaqueModelPipelines[model.cullMode];
-                case LIVING_TRANSLUCENT -> livingTranslucentPipeline;
+                case LIVING_TRANSLUCENT -> translucentUnculledLivingModelPipeline;
             };
-            // Bound per-model stack use even when a frame contains many dropped stacks.
-            try (MemoryStack modelStack = MemoryStack.stackPush()) {
-                if (model.texture != null) {
-                    modelTextures.get(model.texture).bind(modelStack, commands, layout, 0, 1);
-                }
-                vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, modelPipeline);
-                vkCmdPushConstants(commands, layout, STAGES, 0, model.pose.constants(modelStack));
-            }
-            writeItemParameters(parameters, 0, model);
-            vkCmdPushConstants(commands, layout, STAGES, VulkanFogState.BYTES, parameters);
-            int quads = model.quads.length / (4 * WORDS_PER_VERTEX);
-            for (int first = 0; first < quads; first += VulkanQuadIndices.CAPACITY) {
-                int count = Math.min(quads - first, VulkanQuadIndices.CAPACITY);
-                vkCmdDrawIndexed(commands, count * 6, 1, 0, firstVertex + first * 4, instance);
-            }
-            firstVertex += quads * 4;
-            instance++;
+            VulkanTexture texture = switch (model.material) {
+                case GLINT, HELD_GLINT, THROWN_ITEM_GLINT -> glintTexture;
+                case BUILT_IN_MODEL, FRAMED_COMPASS, SHADOW, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED,
+                        ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL, BLENDED_LIVING_MODEL_REPLACE_ALPHA,
+                        MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,
+                        OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL,
+                        DRAGON_DISSOLVE_MASK, DRAGON_BEAM, ARMOR_GLINT, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH,
+                        NAME_TAG_GLYPH, NAME_TAG_SEE_THROUGH_GLYPH,
+                        BEACON_CORE, BEACON_GLOW, END_PORTAL_BASE, END_PORTAL_ADDITIVE, OPAQUE_CUSTOM_GEOMETRY,
+                        MAP_OPAQUE, MAP_PIXELS, WATER_SCREEN_EFFECT ->
+                        renderPearlTextures.get(model.texture);
+                default -> atlas;
+            };
+            GpuBuffer featureIndices = model.cullMode == VK_CULL_MODE_FRONT_BIT
+                    && (model.material == Material.LIVING_ADDITIVE_EQUAL
+                        || model.material == Material.LIVING_COLOR_EQUAL
+                        || model.material == Material.OPAQUE_CUSTOM_GEOMETRY
+                        || model.material == Material.LIGHTNING
+                        || model.material == Material.SIGN_GLYPH
+                        || model.material == Material.SIGN_DECORATION
+                        || model.material == Material.MAP_OPAQUE
+                        || model.material == Material.MAP_PIXELS
+                        || model.material == Material.HELD_ITEM
+                        || model.material == Material.BAKED_THROWN_ITEM
+                        || model.material == Material.FRAMED_COMPASS
+                        || model.material == Material.HELD_ITEM_NO_DEPTH_WRITE
+                        || model.material == Material.HELD_GLINT
+                        || model.material == Material.THROWN_ITEM_GLINT
+                        || model.material == Material.END_PORTAL_BASE
+                        || model.material == Material.END_PORTAL_ADDITIVE
+                        || model.material == Material.MOVING_BLOCK
+                        || model.material == Material.MOVING_BLOCK_OPAQUE
+                        || model.material == Material.BLOCK_MODEL
+                        || model.material == Material.BLOCK_MODEL_FLASH
+                        || model.material == Material.BLOCK_MODEL_FLASH_OFFSET
+                        || model.material == Material.BLOCK_ENTITY_CRUMBLING)
+                    ? reversedQuadIndices : indices;
+            drawFeature(pass, terrain, featureIndices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++);
+            firstVertex += model.quads.length / WORDS_PER_VERTEX;
         }
     }
 
@@ -1791,13 +1690,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         endPortalBaseUnculledPipeline.close();
         endPortalAdditivePipeline.close();
         endPortalAdditiveUnculledPipeline.close();
-        vkDestroyPipeline(device, livingTranslucentPipeline, null);
-        for (long pipeline : opaqueModelPipelines) vkDestroyPipeline(device, pipeline, null);
-        vkDestroyPipeline(device, modelBlendPipeline, null);
-        vkDestroyPipelineLayout(device, layout, null);
-        textures.close();
         if (glintTexture != null) glintTexture.close();
-        modelTextures.values().forEach(VulkanTextureBindings::close);
         renderPearlTextures.values().forEach(VulkanTexture::close);
     }
 }
