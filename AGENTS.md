@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the lightning bolt with 26.3's `LightningBoltRenderer` custom geometry
-  submission and Radiant's seeded bolt geometry and additive blend. Verify foreground occlusion in all four configurations.
-- **Last verified renderer commit.** At `4e065479`, firework rockets use RenderPearl baked thrown-item
-  submission with Radiant's ground model, billboard pose and lightmap coordinates. Production `check.py`
-  matched 104/104 populated frames after rebuilding without fixture overrides (`run-3rbvesm0`). The rocket
-  fixture (`run-iqmmju10`) matched 305/305 populated frames, including 303 with the rocket submitted across
-  clear, partly covered and fully covered phases. Both checks covered all four configurations with zero
-  differing RGB pixels and zero Vulkan validation errors.
+- **Next step.** Port entity name tags through 26.3's `submitNameTag` and name-tag feature phase.
+  Verify Radiant's ordinary see-through labels and sneaking labels with foreground occlusion in all four configurations.
+- **Last verified renderer commit.** At `9940b1dd`, lightning uses a RenderPearl custom-geometry draw with
+  Radiant's seeded bolt geometry, additive blend and depth writes. Production `check.py` matched
+  43/43 populated frames after rebuilding without fixture overrides (`run-bb_8fa9h`). The lightning
+  fixture (`run-dm_boc3y`) matched 178/178
+  populated frames with the bolt submitted across clear, partly covered and fully covered phases.
+  Both checks covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
   trace at `50006d0c` (`run-vis25t8q`) did not exercise them. The active guardian beam and slime shell
