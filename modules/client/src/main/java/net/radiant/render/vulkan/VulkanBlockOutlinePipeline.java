@@ -46,12 +46,17 @@ final class VulkanBlockOutlinePipeline implements AutoCloseable {
     void initialize(int colorFormat, int depthFormat) {
         String header = VulkanFogState.shaderHeader(renderDevice.vkDevice(), "vec2 viewport;")
                 .replace("layout(push_constant)", "layout(std140, set=0, binding=0)");
-        String vertex = header + "#define WIDE_LINES " + (wideLines ? "1\n" : "0\n") + VERTEX;
-        String fragment = header + VulkanFogState.FRAGMENT_FOG + """
+        String mode = "#define WIDE_LINES " + (wideLines ? "1\n" : "0\n");
+        String vertex = header + mode + (wideLines ? "" : VulkanWideLines.VERTEX) + VERTEX;
+        String fragment = header + mode + VulkanFogState.FRAGMENT_FOG + (wideLines ? "" : VulkanWideLines.FRAGMENT) + """
                 layout(location=0) in float eyeZ;
                 layout(location=0) out vec4 color;
                 void main() {
+                    #if WIDE_LINES
                     color = vec4(applyFog(vec3(0), eyeZ), 0.4);
+                    #else
+                    color = vec4(applyFog(vec3(0), wideLineEyeZ()), 0.4);
+                    #endif
                 }
                 """;
         try (var vertexModule = VulkanGraphics.spirvModule(vertex,
@@ -68,22 +73,12 @@ final class VulkanBlockOutlinePipeline implements AutoCloseable {
             var depth = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false);
             var state = new CreateInfo("Block selection outline", shaders, List.of(new CreateInfo.VertexBuffer(0, stride, 0)),
                     attributes, uniforms, 0, depth, PolygonMode.FILL, false, List.of(new ColorTargetState(blend)),
-                    PrimitiveTopology.DEBUG_LINES);
+                    wideLines ? PrimitiveTopology.DEBUG_LINES : PrimitiveTopology.TRIANGLES);
             pipeline = RenderPearlPlatform.compilePipeline(renderDevice, state, colorFormat, depthFormat, 2);
         }
     }
 
-    // A two-pixel aliased line repeats the center line along its minor window axis.
-    static final String WIDE_LINE_OFFSET = """
-            vec4 offsetWideLine(vec4 clip, vec4 other, vec2 viewport) {
-                vec2 delta = abs((clip.xy * other.w - other.xy * clip.w) * viewport);
-                vec2 axis = delta.x >= delta.y ? vec2(0,1) : vec2(1,0);
-                clip.xy += axis * ((gl_VertexIndex & 2) == 0 ? -1.0 : 1.0) * clip.w / viewport;
-                return clip;
-            }
-            """;
-
-    private static final String VERTEX = "#if !WIDE_LINES\n" + WIDE_LINE_OFFSET + "#endif\n" + """
+    private static final String VERTEX = """
             layout(location=0) in vec3 position;
             #if !WIDE_LINES
             layout(location=1) in vec3 otherEndpoint;
@@ -94,7 +89,8 @@ final class VulkanBlockOutlinePipeline implements AutoCloseable {
                 eyeZ = dot(draw.eyeZ, p);
                 vec4 clip = draw.transform * p;
                 #if !WIDE_LINES
-                clip = offsetWideLine(clip, draw.transform * vec4(otherEndpoint, 1), draw.viewport);
+                vec4 other = vec4(otherEndpoint, 1);
+                clip = expandWideLine(clip, draw.transform * other, draw.viewport, eyeZ, dot(draw.eyeZ, other));
                 #endif
                 #if !OPENGL_CLIP_DEPTH
                 clip.z = (clip.z + clip.w) * 0.5;
@@ -106,19 +102,22 @@ final class VulkanBlockOutlinePipeline implements AutoCloseable {
     void draw(MemoryStack stack, RenderPassBackend pass, State outline, int width, int height) {
         var memory = renderDevice.createCommandEncoder().transientMemory();
         int alignment = renderDevice.getDeviceInfo().limits().minUniformOffsetAlignment();
-        int copies = wideLines ? 1 : 2;
-        int vertexCount = EDGE_CORNERS.length * copies;
+        int verticesPerEdge = wideLines ? 2 : VulkanWideLines.VERTICES_PER_SEGMENT;
+        int vertexCount = EDGE_CORNERS.length / 2 * verticesPerEdge;
         try (var vertices = memory.allocateGpuMapped(vertexCount * stride, Float.BYTES, GpuBuffer.USAGE_VERTEX);
              var uniform = memory.allocateGpuMapped(UNIFORM_BYTES, alignment, GpuBuffer.USAGE_UNIFORM)) {
             FloatBuffer positions = vertices.data().asFloatBuffer();
             for (int i = 0; i < EDGE_CORNERS.length; i += 2) {
                 int start = EDGE_CORNERS[i];
                 int end = EDGE_CORNERS[i + 1];
-                for (int copy = 0; copy < copies; copy++) {
+                if (wideLines) {
                     putCorner(positions, outline.bounds, start);
-                    if (!wideLines) putCorner(positions, outline.bounds, end);
                     putCorner(positions, outline.bounds, end);
-                    if (!wideLines) putCorner(positions, outline.bounds, start);
+                } else {
+                    for (int vertex = 0; vertex < verticesPerEdge; vertex++) {
+                        putCorner(positions, outline.bounds, start);
+                        putCorner(positions, outline.bounds, end);
+                    }
                 }
             }
             uniform.data().put(0, outline.fog.constants(stack), 0, VulkanFogState.BYTES)

@@ -840,8 +840,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
             String solidHeader = header.replace("layout(push_constant)", "layout(std140, set=0, binding=3)");
             String wideLineVertex = itemVertex
                     .replace("vertexColor.rgb * modelTint.rgb * diffuse", "vertexColor.rgb * modelTint.rgb")
-                    .replace("vec4 clip = draw.transform * p;",
-                            "vec4 clip = offsetWideLine(draw.transform * p, draw.transform * vec4(texCoord, diffuse, 1), draw.viewport);");
+                    .replace("vec4 clip = draw.transform * p;", """
+                            vec4 other = vec4(texCoord, diffuse, 1);
+                            vec4 clip = expandWideLine(draw.transform * p, draw.transform * other,
+                                    draw.viewport, eyeZ, dot(draw.eyeZ, other));""");
+            String wideLineFragment = untexturedItemFragment.replace("applyFog(color.rgb, eyeZ)",
+                    "applyFog(color.rgb, wideLineEyeZ())");
             String vertexColorFragment = """
                     layout(location=1) flat in vec4 tint;
                     layout(location=0) out vec4 color;
@@ -871,8 +875,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
                  var offsetFlashSpirv = emulateDamageBias ? VulkanGraphics.spirvModule(solidHeader + offsetFlashFragment,
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "block_model_flash.frag") : null;
                  var wideLineSpirv = nativeWideLines ? null : VulkanGraphics.spirvModule(
-                         solidHeader + VulkanBlockOutlinePipeline.WIDE_LINE_OFFSET + wideLineVertex,
+                         solidHeader + VulkanWideLines.VERTEX + wideLineVertex,
                          ShaderType.VERTEX, shaderc_glsl_vertex_shader, "wide_line.vert");
+                 var wideLineFragmentSpirv = nativeWideLines ? null : VulkanGraphics.spirvModule(
+                         solidHeader + VulkanWideLines.FRAGMENT + wideLineFragment,
+                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "wide_line.frag");
                  var smoothVertex = VulkanGraphics.spirvModule(solidHeader + itemVertex.replace("flat out vec4 tint", "out vec4 tint"),
                          ShaderType.VERTEX, shaderc_glsl_vertex_shader, "item_smooth.vert");
                  var smoothUntexturedFragment = VulkanGraphics.spirvModule(solidHeader + untexturedItemFragment.replace("flat in vec4 tint", "in vec4 tint"),
@@ -977,7 +984,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 debugCrosshairPipeline = compileLinePipeline("Debug crosshair", vertexColorShaders,
                         gizmoDepth, colorFormat, depthFormat, 1);
                 var wideLineShaders = nativeWideLines ? untexturedShaders : List.of(
-                        new CreateInfo.Shader("Wide line vertex", "main", wideLineSpirv), untexturedShaders.get(1));
+                        new CreateInfo.Shader("Wide line vertex", "main", wideLineSpirv),
+                        new CreateInfo.Shader("Wide line fragment", "main", wideLineFragmentSpirv));
                 wideFishingLinePipeline = compileLinePipeline("Wide fishing line", wideLineShaders, fishingDepth,
                         colorFormat, depthFormat, 2);
                 wideGizmoLinePipeline = compileLinePipeline("Wide gizmo lines", wideLineShaders, gizmoDepth, colorFormat, depthFormat, 2);
@@ -1197,8 +1205,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     private BackendRenderPipeline compileLinePipeline(String name, List<CreateInfo.Shader> shaders, DepthStencilState depthStencil,
                                                      int colorFormat, int depthFormat, float width) {
+        var topology = width > 1 && !nativeWideLines ? PrimitiveTopology.TRIANGLES : PrimitiveTopology.DEBUG_LINES;
         return compileFeaturePipeline(name, shaders, depthStencil, VK_CULL_MODE_NONE, ColorTargetState.DEFAULT,
-                colorFormat, depthFormat, PrimitiveTopology.DEBUG_LINES, width);
+                colorFormat, depthFormat, topology, width);
     }
 
     private BackendRenderPipeline compileFeaturePipeline(String name, List<CreateInfo.Shader> shaders, DepthStencilState depthStencil,
@@ -1628,19 +1637,19 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     private void drawWideLineFallback(RenderPassBackend pass, int[] segments, int instance) {
         var memory = renderDevice.createCommandEncoder().transientMemory();
-        try (var expanded = memory.allocateGpuMapped(segments.length * 2L * Integer.BYTES,
+        int vertexCount = segments.length / (2 * WORDS_PER_VERTEX) * VulkanWideLines.VERTICES_PER_SEGMENT;
+        try (var expanded = memory.allocateGpuMapped((long) vertexCount * WORDS_PER_VERTEX * Integer.BYTES,
                 Float.BYTES, GpuBuffer.USAGE_VERTEX)) {
             var target = expanded.data().asIntBuffer();
             for (int first = 0; first < segments.length; first += 2 * WORDS_PER_VERTEX) {
                 int second = first + WORDS_PER_VERTEX;
-                // Each copy carries the other endpoint in the attributes normally used for UV and lighting.
-                for (int copy = 0; copy < 2; copy++) {
+                // The expansion shader takes the second endpoint from the UV and lighting attributes.
+                for (int vertex = 0; vertex < VulkanWideLines.VERTICES_PER_SEGMENT; vertex++) {
                     target.put(segments, first, 4).put(segments, second, 3);
-                    target.put(segments, second, 4).put(segments, first, 3);
                 }
             }
             pass.setVertexBuffer(0, expanded.slice());
-            pass.draw(segments.length * 2 / WORDS_PER_VERTEX, 1, 0, instance);
+            pass.draw(vertexCount, 1, 0, instance);
         }
     }
 
