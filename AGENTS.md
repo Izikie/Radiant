@@ -18,13 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port Radiant's F3 world-direction crosshair in `EntityRenderer.renderWorldDirections` through
-  the 26.3 `DebugCrosshairRenderer`. Verify camera rotation and the debug-visibility settings in all four
-  configurations.
-- **Last verified renderer commit.** At `1d4bc4bc`, RenderPearl gizmo draws reproduce entity boxes,
-  eye-height lines and view vectors. Production `check.py` matched 42/42 populated frames after rebuilding
-  without fixture overrides (`run-mx9ixo2_`). The fixture (`run-am3okv5a`) matched 222/222 populated frames,
-  with gizmos submitted in 221 frames at both line widths across clear, partly covered and fully covered phases.
+- **Next step.** Begin 2D HUD composition with `GuiIngame.renderVignette` through the 26.3 `Hud` and
+  `GuiRenderer` submission path. Verify brightness, world-border tint and HUD visibility in all four configurations.
+- **Last verified renderer commit.** At `33d61c53`, the F3 world-direction crosshair draws in the 3D HUD
+  after screen effects. Production `check.py` matched 100/100 populated frames after rebuilding without fixture
+  overrides (`run-a9sxqzfx`). The fixture (`run-qs0t7sd2`) matched 628/628 populated frames, including
+  214 with visible axes at three camera angles and 323 with the crosshair disabled by its visibility settings.
   Both checks covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
@@ -39,7 +38,7 @@ ordered section submissions, including translucent order.
   In the first fireball production rebuild (`run-tsuk_x8z`, display lists, sample 20),
   1,833 first-person arm pixels differed by one blue-channel level during the block gallery.
   The difference did not recur in the production rerun. Its cause remains open.
-  The block selection outline and fishing line fallbacks without the line-rasterization extension remain unverified.
+  The block selection outline, fishing line and F3 crosshair fallbacks without the line-rasterization extension remain unverified.
   Two-pixel entity gizmos still use a one-pixel Vulkan fallback without that extension.
   One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
   standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
