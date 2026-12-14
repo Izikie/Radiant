@@ -73,7 +73,17 @@ final class VulkanBlockOutlinePipeline implements AutoCloseable {
         }
     }
 
-    private static final String VERTEX = """
+    // A two-pixel aliased line repeats the center line along its minor window axis.
+    static final String WIDE_LINE_OFFSET = """
+            vec4 offsetWideLine(vec4 clip, vec4 other, vec2 viewport) {
+                vec2 delta = abs((clip.xy * other.w - other.xy * clip.w) * viewport);
+                vec2 axis = delta.x >= delta.y ? vec2(0,1) : vec2(1,0);
+                clip.xy += axis * ((gl_VertexIndex & 2) == 0 ? -1.0 : 1.0) * clip.w / viewport;
+                return clip;
+            }
+            """;
+
+    private static final String VERTEX = "#if !WIDE_LINES\n" + WIDE_LINE_OFFSET + "#endif\n" + """
             layout(location=0) in vec3 position;
             #if !WIDE_LINES
             layout(location=1) in vec3 otherEndpoint;
@@ -84,11 +94,7 @@ final class VulkanBlockOutlinePipeline implements AutoCloseable {
                 eyeZ = dot(draw.eyeZ, p);
                 vec4 clip = draw.transform * p;
                 #if !WIDE_LINES
-                // A two-pixel aliased line repeats the center line along its minor window axis.
-                vec4 other = draw.transform * vec4(otherEndpoint, 1);
-                vec2 delta = abs((clip.xy * other.w - other.xy * clip.w) * draw.viewport);
-                vec2 axis = delta.x >= delta.y ? vec2(0,1) : vec2(1,0);
-                clip.xy += axis * ((gl_VertexIndex & 2) == 0 ? -1.0 : 1.0) * clip.w / draw.viewport;
+                clip = offsetWideLine(clip, draw.transform * vec4(otherEndpoint, 1), draw.viewport);
                 #endif
                 #if !OPENGL_CLIP_DEPTH
                 clip.z = (clip.z + clip.w) * 0.5;

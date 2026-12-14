@@ -45,7 +45,8 @@ import static org.lwjgl.vulkan.VK10.*;
 /** Executes ordered item model submissions using Radiant's legacy item lighting. */
 final class ItemFeatureRenderer implements AutoCloseable {
     private static final int WORDS_PER_VERTEX = 7;
-    private static final int CONSTANTS = VulkanFogState.BYTES + 2 * Float.BYTES + Integer.BYTES;
+    private static final int VIEWPORT_OFFSET = VulkanFogState.BYTES + 4 * Float.BYTES;
+    private static final int CONSTANTS = VIEWPORT_OFFSET + 2 * Float.BYTES;
     private static final int UNIFORM_BYTES = Math.ceilDiv(CONSTANTS, 16) * 16;
     private static final List<BindGroupLayout.UniformDescription> FEATURE_UNIFORMS = List.of(
             new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER),
@@ -733,6 +734,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     private final VulkanDevice renderDevice;
+    private final boolean nativeWideLines;
     private final BackendRenderPipeline solidItemPipeline, solidGlintPipeline, solidUnculledModelPipeline, shadowPipeline, firePipeline;
     private final BackendRenderPipeline entityOutlinePipeline, translucentEntityOutlinePipeline;
     private final BackendRenderPipeline opaqueLivingModelPipeline, opaqueUnculledLivingModelPipeline;
@@ -782,8 +784,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     ItemFeatureRenderer(VulkanDevice renderDevice, int colorFormat, int depthFormat) {
         this.renderDevice = renderDevice;
+        nativeWideLines = renderDevice.vkDevice().getCapabilities().VK_EXT_line_rasterization;
         {
-            String header = VulkanFogState.shaderHeader(renderDevice.vkDevice(), "vec2 lightUv; int mipmapped;\n");
+            String header = VulkanFogState.shaderHeader(renderDevice.vkDevice(), "vec2 lightUv; int mipmapped; vec2 viewport;\n");
             String itemVertex = """
                     layout(location=0) in vec3 position;
                     layout(location=1) in vec4 vertexColor;
@@ -835,6 +838,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     .replace("vec4 texel = textureLod(itemTexture, uv, lod);", "vec4 texel = vec4(1);")
                     .replace("color.a = texel.a;", "");
             String solidHeader = header.replace("layout(push_constant)", "layout(std140, set=0, binding=3)");
+            String wideLineVertex = itemVertex
+                    .replace("vertexColor.rgb * modelTint.rgb * diffuse", "vertexColor.rgb * modelTint.rgb")
+                    .replace("vec4 clip = draw.transform * p;",
+                            "vec4 clip = offsetWideLine(draw.transform * p, draw.transform * vec4(texCoord, diffuse, 1), draw.viewport);");
             String vertexColorFragment = """
                     layout(location=1) flat in vec4 tint;
                     layout(location=0) out vec4 color;
@@ -863,6 +870,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "item_untextured.frag");
                  var offsetFlashSpirv = emulateDamageBias ? VulkanGraphics.spirvModule(solidHeader + offsetFlashFragment,
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "block_model_flash.frag") : null;
+                 var wideLineSpirv = nativeWideLines ? null : VulkanGraphics.spirvModule(
+                         solidHeader + VulkanBlockOutlinePipeline.WIDE_LINE_OFFSET + wideLineVertex,
+                         ShaderType.VERTEX, shaderc_glsl_vertex_shader, "wide_line.vert");
                  var smoothVertex = VulkanGraphics.spirvModule(solidHeader + itemVertex.replace("flat out vec4 tint", "out vec4 tint"),
                          ShaderType.VERTEX, shaderc_glsl_vertex_shader, "item_smooth.vert");
                  var smoothUntexturedFragment = VulkanGraphics.spirvModule(solidHeader + untexturedItemFragment.replace("flat in vec4 tint", "in vec4 tint"),
@@ -966,10 +976,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 gizmoLinePipeline = compileGizmoLinePipeline("Gizmo lines", untexturedShaders, gizmoDepth, colorFormat, depthFormat, 1);
                 debugCrosshairPipeline = compileGizmoLinePipeline("Debug crosshair", vertexColorShaders,
                         gizmoDepth, colorFormat, depthFormat, 1);
-                wideGizmoLinePipeline = compileGizmoLinePipeline("Wide gizmo lines", untexturedShaders, gizmoDepth, colorFormat, depthFormat, 2);
+                var wideLineShaders = nativeWideLines ? untexturedShaders : List.of(
+                        new CreateInfo.Shader("Wide line vertex", "main", wideLineSpirv), untexturedShaders.get(1));
+                wideGizmoLinePipeline = compileGizmoLinePipeline("Wide gizmo lines", wideLineShaders, gizmoDepth, colorFormat, depthFormat, 2);
                 gizmoOutlineLinePipeline = compileGizmoLinePipeline("Gizmo lines in entity outline", untexturedShaders, null,
                         VulkanEntityOutlines.FORMAT, VK_FORMAT_UNDEFINED, 1);
-                wideGizmoOutlineLinePipeline = compileGizmoLinePipeline("Wide gizmo lines in entity outline", untexturedShaders, null,
+                wideGizmoOutlineLinePipeline = compileGizmoLinePipeline("Wide gizmo lines in entity outline", wideLineShaders, null,
                         VulkanEntityOutlines.FORMAT, VK_FORMAT_UNDEFINED, 2);
                 var flashOffsetShaders = offsetFlashSpirv == null ? untexturedShaders : List.of(
                         new CreateInfo.Shader("Item vertex", "main", solidVertex),
@@ -1434,7 +1446,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     void draw(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
-              VulkanTexture atlas, VulkanTexture lightmap, Batch batch, int firstVertex) {
+              VulkanTexture atlas, VulkanTexture lightmap, Batch batch, int firstVertex, int width, int height) {
         int instance = 0;
         for (Submit model : batch.models) {
             BackendRenderPipeline featurePipeline = switch (model.material) {
@@ -1565,14 +1577,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         || model.material == Material.BLOCK_MODEL_FLASH_OFFSET
                         || model.material == Material.BLOCK_ENTITY_CRUMBLING)
                     ? reversedQuadIndices : indices;
-            drawFeature(pass, terrain, featureIndices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++);
+            drawFeature(pass, terrain, featureIndices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++, width, height);
             firstVertex += model.quads.length / WORDS_PER_VERTEX;
         }
     }
 
     private void drawFeature(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
                              VulkanTexture texture, VulkanTexture lightmap, BackendRenderPipeline pipeline, Batch batch, Submit model,
-                             int firstVertex, int instance) {
+                             int firstVertex, int instance, int width, int height) {
         pass.setPipeline(pipeline);
         pass.setUniform(0, texture.renderPearlBinding());
         pass.setUniform(1, terrain.frameUniforms());
@@ -1594,6 +1606,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
             data.put(0, model.pose.constants(stack), 0, VulkanFogState.BYTES);
             writeItemParameters(data, VulkanFogState.BYTES, model);
             pass.setUniform(3, uniform.slice());
+            if (!nativeWideLines && (model.material == Material.GIZMO_WIDE_LINES
+                    || model.material == Material.GIZMO_OUTLINE_WIDE_LINES)) {
+                data.putFloat(VIEWPORT_OFFSET, width).putFloat(VIEWPORT_OFFSET + Float.BYTES, height);
+                drawWideLineFallback(pass, model.quads, instance);
+                return;
+            }
             if (nonIndexed) {
                 pass.draw(model.quads.length / WORDS_PER_VERTEX, 1, firstVertex, instance);
                 return;
@@ -1603,6 +1621,24 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 int count = Math.min(quads - first, VulkanQuadIndices.CAPACITY);
                 pass.drawIndexed(count * 6, 1, 0, firstVertex + first * 4, instance);
             }
+        }
+    }
+
+    private void drawWideLineFallback(RenderPassBackend pass, int[] segments, int instance) {
+        var memory = renderDevice.createCommandEncoder().transientMemory();
+        try (var expanded = memory.allocateGpuMapped(segments.length * 2L * Integer.BYTES,
+                Float.BYTES, GpuBuffer.USAGE_VERTEX)) {
+            var target = expanded.data().asIntBuffer();
+            for (int first = 0; first < segments.length; first += 2 * WORDS_PER_VERTEX) {
+                int second = first + WORDS_PER_VERTEX;
+                // Each copy carries the other endpoint in the attributes normally used for UV and lighting.
+                for (int copy = 0; copy < 2; copy++) {
+                    target.put(segments, first, 4).put(segments, second, 3);
+                    target.put(segments, second, 4).put(segments, first, 3);
+                }
+            }
+            pass.setVertexBuffer(0, expanded.slice());
+            pass.draw(segments.length * 2 / WORDS_PER_VERTEX, 1, 0, instance);
         }
     }
 

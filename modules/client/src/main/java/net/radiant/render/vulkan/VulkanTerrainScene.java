@@ -266,7 +266,7 @@ final class VulkanTerrainScene implements VulkanScene {
                 int outlineVertex = crosshairVertex + items.debugCrosshair.vertexCount();
                 filteredOutline = entityOutlines.addPostChain(graph, stack, view, mainOutput, blendOutlineEdges,
                         pass -> itemRenderer.draw(pass, pipeline, quadIndices, atlas, lightmap,
-                                items.entityOutlines, outlineVertex));
+                                items.entityOutlines, outlineVertex, view.width(), view.height()));
             }
             if (!items.firstPersonItems.isEmpty()) {
                 FramePass hand = graph.addPass("item in hand");
@@ -340,7 +340,7 @@ final class VulkanTerrainScene implements VulkanScene {
         var pass = (VulkanRenderPass) encoder.createRenderPass(descriptor);
         try {
             VulkanGraphics.viewport(stack, pass.commandBuffer(), view.x(), view.y(), view.width(), view.height());
-            itemRenderer.draw(pass, pipeline, quadIndices, atlas, lightmap, batch, firstVertex);
+            itemRenderer.draw(pass, pipeline, quadIndices, atlas, lightmap, batch, firstVertex, view.width(), view.height());
         } finally {
             encoder.submitRenderPass();
         }
@@ -358,12 +358,12 @@ final class VulkanTerrainScene implements VulkanScene {
             drawCalls = pipeline.drawOpaque(pass, quadIndices, frame.opaque, atlas, lightmap);
         }
         if (!items.drops.isEmpty() && atlas != null) {
-            itemRenderer.draw(pass, pipeline, quadIndices, atlas, lightmap, items.drops, 0);
+            itemRenderer.draw(pass, pipeline, quadIndices, atlas, lightmap, items.drops, 0, viewWidth, viewHeight);
         }
         if (outline.bounds != null) outlinePipeline.draw(stack, pass, outline, viewWidth, viewHeight);
         if (damage.vertices != null && atlas != null) damagePipeline.draw(stack, pass, quadIndices, atlas, damage);
         if (!items.litParticles.isEmpty() && atlas != null) {
-            itemRenderer.draw(pass, pipeline, quadIndices, atlas, lightmap, items.litParticles, items.drops.vertexCount());
+            itemRenderer.draw(pass, pipeline, quadIndices, atlas, lightmap, items.litParticles, items.drops.vertexCount(), viewWidth, viewHeight);
         }
         if (!particles.isEmpty()) particlePipeline.draw(stack, pass, pipeline, quadIndices, atlas, lightmap, particles);
         if (!weather.isEmpty()) weatherPipeline.draw(stack, pass, quadIndices, lightmap, weather);
