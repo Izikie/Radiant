@@ -50,10 +50,11 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
     record Blit(VulkanTextureBindings.Image image, float width, float height, float red, float greenBlue, float cutoff) {
         void buildVertices(ByteBuffer output) {
-            vertex(output, 0, 0, 0, 0);
+            // The shared indices use the legacy quad's top-left to bottom-right diagonal.
             vertex(output, 0, height, 0, 1);
             vertex(output, width, height, 1, 1);
             vertex(output, width, 0, 1, 0);
+            vertex(output, 0, 0, 0, 0);
         }
 
         private void vertex(ByteBuffer output, float x, float y, float u, float v) {
