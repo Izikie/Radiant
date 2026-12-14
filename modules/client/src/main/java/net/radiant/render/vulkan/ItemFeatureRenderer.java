@@ -984,7 +984,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 signDecorationUnculledPipeline = compileFeaturePipeline("Sign decoration without culling", untexturedShaders,
                         signTextDepth, false, ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.QUADS);
                 var nameTagDepth = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true);
-                var seeThroughDepth = new DepthStencilState(CompareOp.ALWAYS, false);
+                var seeThroughDepth = new DepthStencilState(CompareOp.ALWAYS_PASS, false);
                 compileNameTagPipelines(Material.NAME_TAG_GLYPH, "Name tag glyph", shaders, nameTagDepth,
                         itemColorTarget, colorFormat, depthFormat);
                 compileNameTagPipelines(Material.NAME_TAG_DECORATION, "Name tag decoration", untexturedShaders, nameTagDepth,
