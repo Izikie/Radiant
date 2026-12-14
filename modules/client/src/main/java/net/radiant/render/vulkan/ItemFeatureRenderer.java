@@ -633,7 +633,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     }
                     submit(batch, vertices, Material.FRAMED_COMPASS, image, false);
                 } else {
-                    submitTransformedItem(batch, vertices, false, true);
+                    submitTransformedItem(batch, vertices, false);
                 }
                 start = end;
             }
@@ -648,11 +648,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return true;
         }
 
-        void submitTransformedItem(Batch batch, int[] quads, boolean glint, boolean framed) {
+        void submitTransformedItem(Batch batch, int[] quads, boolean glint) {
             Material material;
             if (glint) {
                 captureGlintTexture();
-                transformTextureUv(quads, framed ? TextureUvOrder.QUAD_SLOTS : TextureUvOrder.X_FIRST);
+                transformTextureUv(quads, batch == firstPersonItems ? TextureUvOrder.X_FIRST : TextureUvOrder.QUAD_SLOTS);
                 material = Material.HELD_GLINT;
             } else {
                 material = glGetBoolean(GL_DEPTH_WRITEMASK) ? Material.HELD_ITEM : Material.HELD_ITEM_NO_DEPTH_WRITE;
@@ -1237,7 +1237,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     float s = uv.x;
                     float t = uv.y;
                     int slot = (i / WORDS_PER_VERTEX) & 3;
-                    // Framed glint changes the accumulation order at slots 1 and 2.
+                    // World item glint changes the accumulation order at slots 1 and 2.
                     if (order == TextureUvOrder.Y_FIRST || order == TextureUvOrder.QUAD_SLOTS && (slot == 1 || slot == 2)) {
                         uv.x = Math.fma(s, textureMatrix.m00(), Math.fma(t, textureMatrix.m10(), textureMatrix.m30()));
                         uv.y = Math.fma(s, textureMatrix.m01(), Math.fma(t, textureMatrix.m11(), textureMatrix.m31()));
