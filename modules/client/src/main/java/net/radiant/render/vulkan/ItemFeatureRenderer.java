@@ -55,7 +55,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER));
 
     private enum Material { HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SHADOW, FIRE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
-        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, LIGHTNING, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
+        BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, WIDE_FISHING_LINE, LIGHTNING, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
         EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL,
         BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH,
         THROWN_ITEM, BAKED_THROWN_ITEM, THROWN_ITEM_GLINT,
@@ -413,7 +413,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
             // Submit pairs of consecutive strip vertices to the line-list pipeline.
             int[] segments = new int[(vertices.length / 4 - 1) * 2 * WORDS_PER_VERTEX];
             appendLineSegments(vertices, 4, segments, 0);
-            submit(batch, segments, Material.FISHING_LINE, null, false);
+            Material material = glGetFloat(GL_LINE_WIDTH) > 1 ? Material.WIDE_FISHING_LINE : Material.FISHING_LINE;
+            submit(batch, segments, material, null, false);
         }
 
         void submitGizmoLines(Batch batch, List<VulkanTerrainPreview.GizmoLineMesh> meshes) {
@@ -752,7 +753,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final BackendRenderPipeline blendedFrontCulledModelPipeline;
     private final BackendRenderPipeline dragonRaysPipeline, dragonBeamPipeline;
     private final BackendRenderPipeline lightningPipeline, lightningUnculledPipeline;
-    private final BackendRenderPipeline fishingLinePipeline;
+    private final BackendRenderPipeline fishingLinePipeline, wideFishingLinePipeline;
     private final BackendRenderPipeline gizmoLinePipeline;
     private final BackendRenderPipeline debugCrosshairPipeline;
     private final BackendRenderPipeline wideGizmoLinePipeline;
@@ -969,18 +970,20 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         CompareOp.EQUAL, true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 var untexturedShaders = List.of(new CreateInfo.Shader("Item vertex", "main", solidVertex),
                         new CreateInfo.Shader("Untextured item fragment", "main", untexturedSolidFragment));
-                fishingLinePipeline = compileFeaturePipeline("Fishing line", untexturedShaders, CompareOp.LESS_THAN_OR_EQUAL,
-                        true, false, ColorTargetState.DEFAULT, colorFormat, depthFormat, PrimitiveTopology.DEBUG_LINES);
+                var fishingDepth = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true);
+                fishingLinePipeline = compileLinePipeline("Fishing line", untexturedShaders, fishingDepth, colorFormat, depthFormat, 1);
                 var gizmoDepth = new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false);
-                gizmoLinePipeline = compileGizmoLinePipeline("Gizmo lines", untexturedShaders, gizmoDepth, colorFormat, depthFormat, 1);
-                debugCrosshairPipeline = compileGizmoLinePipeline("Debug crosshair", vertexColorShaders,
+                gizmoLinePipeline = compileLinePipeline("Gizmo lines", untexturedShaders, gizmoDepth, colorFormat, depthFormat, 1);
+                debugCrosshairPipeline = compileLinePipeline("Debug crosshair", vertexColorShaders,
                         gizmoDepth, colorFormat, depthFormat, 1);
                 var wideLineShaders = nativeWideLines ? untexturedShaders : List.of(
                         new CreateInfo.Shader("Wide line vertex", "main", wideLineSpirv), untexturedShaders.get(1));
-                wideGizmoLinePipeline = compileGizmoLinePipeline("Wide gizmo lines", wideLineShaders, gizmoDepth, colorFormat, depthFormat, 2);
-                gizmoOutlineLinePipeline = compileGizmoLinePipeline("Gizmo lines in entity outline", untexturedShaders, null,
+                wideFishingLinePipeline = compileLinePipeline("Wide fishing line", wideLineShaders, fishingDepth,
+                        colorFormat, depthFormat, 2);
+                wideGizmoLinePipeline = compileLinePipeline("Wide gizmo lines", wideLineShaders, gizmoDepth, colorFormat, depthFormat, 2);
+                gizmoOutlineLinePipeline = compileLinePipeline("Gizmo lines in entity outline", untexturedShaders, null,
                         VulkanEntityOutlines.FORMAT, VK_FORMAT_UNDEFINED, 1);
-                wideGizmoOutlineLinePipeline = compileGizmoLinePipeline("Wide gizmo lines in entity outline", wideLineShaders, null,
+                wideGizmoOutlineLinePipeline = compileLinePipeline("Wide gizmo lines in entity outline", wideLineShaders, null,
                         VulkanEntityOutlines.FORMAT, VK_FORMAT_UNDEFINED, 2);
                 var flashOffsetShaders = offsetFlashSpirv == null ? untexturedShaders : List.of(
                         new CreateInfo.Shader("Item vertex", "main", solidVertex),
@@ -1192,8 +1195,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         return compileFeaturePipeline(name, shaders, depthStencil, cullMode, colorTarget, colorFormat, depthFormat, topology, 1);
     }
 
-    private BackendRenderPipeline compileGizmoLinePipeline(String name, List<CreateInfo.Shader> shaders, DepthStencilState depthStencil,
-                                                           int colorFormat, int depthFormat, float width) {
+    private BackendRenderPipeline compileLinePipeline(String name, List<CreateInfo.Shader> shaders, DepthStencilState depthStencil,
+                                                     int colorFormat, int depthFormat, float width) {
         return compileFeaturePipeline(name, shaders, depthStencil, VK_CULL_MODE_NONE, ColorTargetState.DEFAULT,
                 colorFormat, depthFormat, PrimitiveTopology.DEBUG_LINES, width);
     }
@@ -1493,6 +1496,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? livingColorEqualUnculledPipeline : livingColorEqualPipeline;
                 case DRAGON_RAYS -> dragonRaysPipeline;
                 case FISHING_LINE -> fishingLinePipeline;
+                case WIDE_FISHING_LINE -> wideFishingLinePipeline;
                 case GIZMO_LINES -> gizmoLinePipeline;
                 case DEBUG_CROSSHAIR -> debugCrosshairPipeline;
                 case GIZMO_WIDE_LINES -> wideGizmoLinePipeline;
@@ -1588,7 +1592,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         pass.setUniform(1, terrain.frameUniforms());
         pass.setUniform(2, lightmap.renderPearlBinding());
         boolean nonIndexed = switch (model.material) {
-            case DRAGON_RAYS, FISHING_LINE, GIZMO_LINES, GIZMO_WIDE_LINES, GIZMO_OUTLINE_LINES, GIZMO_OUTLINE_WIDE_LINES,
+            case DRAGON_RAYS, FISHING_LINE, WIDE_FISHING_LINE, GIZMO_LINES, GIZMO_WIDE_LINES, GIZMO_OUTLINE_LINES, GIZMO_OUTLINE_WIDE_LINES,
                     LEASH, LEASH_SMOOTH, DEBUG_CROSSHAIR -> true;
             default -> false;
         };
@@ -1605,7 +1609,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             writeItemParameters(data, VulkanFogState.BYTES, model);
             pass.setUniform(3, uniform.slice());
             if (!nativeWideLines && (model.material == Material.GIZMO_WIDE_LINES
-                    || model.material == Material.GIZMO_OUTLINE_WIDE_LINES)) {
+                    || model.material == Material.GIZMO_OUTLINE_WIDE_LINES || model.material == Material.WIDE_FISHING_LINE)) {
                 data.putFloat(VIEWPORT_OFFSET, width).putFloat(VIEWPORT_OFFSET + Float.BYTES, height);
                 drawWideLineFallback(pass, model.quads, instance);
                 return;
@@ -1689,6 +1693,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         blockEntityCrumblingPipeline.close();
         blockEntityCrumblingUnculledPipeline.close();
         fishingLinePipeline.close();
+        wideFishingLinePipeline.close();
         gizmoLinePipeline.close();
         debugCrosshairPipeline.close();
         wideGizmoLinePipeline.close();
