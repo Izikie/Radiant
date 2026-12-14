@@ -491,7 +491,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             }
 
             int minFilter = glGetTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER);
-            submit(batch, quads, Material.BLOCK_MODEL, null, minFilter != GL_NEAREST && minFilter != GL_LINEAR);
+            submitTexturedModel(batch, quads, Material.BLOCK_MODEL, minFilter != GL_NEAREST && minFilter != GL_LINEAR);
         }
 
         void submitMovingBlock(Batch batch, int[] quads) {
@@ -657,7 +657,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             } else {
                 material = glGetBoolean(GL_DEPTH_WRITEMASK) ? Material.HELD_ITEM : Material.HELD_ITEM_NO_DEPTH_WRITE;
             }
-            submit(batch, quads, material, null, false);
+            submitTexturedModel(batch, quads, material, false);
         }
 
         private void captureGlintTexture() {
@@ -665,6 +665,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
             if (id != glintId) {
                 glintTexture = VulkanTextureBindings.Image.capture();
                 glintId = id;
+            }
+        }
+
+        private void submitTexturedModel(Batch batch, int[] quads, Material material, boolean mipmapped) {
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                Vector4f overlay = captureOverlay(stack.mallocFloat(4));
+                submit(batch, quads, material, null, mipmapped, false,
+                        OpenGlHelper.lastBrightnessX, OpenGlHelper.lastBrightnessY, WHITE, overlay);
             }
         }
 
