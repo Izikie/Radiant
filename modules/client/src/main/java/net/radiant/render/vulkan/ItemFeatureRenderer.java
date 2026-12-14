@@ -633,7 +633,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     }
                     submit(batch, vertices, Material.FRAMED_COMPASS, image, false);
                 } else {
-                    submit(batch, vertices, false, true);
+                    submitTransformedItem(batch, vertices, false, true);
                 }
                 start = end;
             }
