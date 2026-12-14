@@ -789,6 +789,7 @@ public class GuiIngame extends Gui {
         worldrenderer.pos(scaledRes.getScaledWidth(), scaledRes.getScaledHeight(), -90.0D).tex(f2, f3).endVertex();
         worldrenderer.pos(scaledRes.getScaledWidth(), 0.0D, -90.0D).tex(f2, f1).endVertex();
         worldrenderer.pos(0.0D, 0.0D, -90.0D).tex(f, f1).endVertex();
+        VulkanTerrainPreview.submitPortalOverlay(scaledRes, textureatlassprite, timeInPortal, worldrenderer);
         tessellator.draw();
         GlStateManager.depthMask(true);
         GlStateManager.enableDepth();

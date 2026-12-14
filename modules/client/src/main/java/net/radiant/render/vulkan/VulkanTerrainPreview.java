@@ -506,24 +506,31 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void submitVignette(ScaledResolution size, float red, float greenBlue, WorldRenderer mesh) {
-        submitGuiBlit(VulkanGuiRenderer.Pipeline.VIGNETTE, size, red, greenBlue, mesh);
+        submitGuiBlit(VulkanGuiRenderer.Pipeline.VIGNETTE, size, red, greenBlue, 1.0F, null, mesh);
     }
 
     public static void submitPumpkinOverlay(ScaledResolution size, WorldRenderer mesh) {
-        submitGuiBlit(VulkanGuiRenderer.Pipeline.TEXTURED, size, 1.0F, 1.0F, mesh);
+        submitGuiBlit(VulkanGuiRenderer.Pipeline.TEXTURED, size, 1.0F, 1.0F, 1.0F, null, mesh);
+    }
+
+    public static void submitPortalOverlay(ScaledResolution size, TextureAtlasSprite sprite, float alpha, WorldRenderer mesh) {
+        submitGuiBlit(VulkanGuiRenderer.Pipeline.TEXTURED, size, 1.0F, 1.0F, alpha, sprite, mesh);
     }
 
     private static void submitGuiBlit(VulkanGuiRenderer.Pipeline pipeline, ScaledResolution size,
-                                      float red, float greenBlue, WorldRenderer mesh) {
+                                      float red, float greenBlue, float alpha, TextureAtlasSprite sprite, WorldRenderer mesh) {
         var preview = active;
         if (preview == null || !preview.frameStarted) return;
 
+        if (sprite != null) preview.ensureAtlas(Minecraft.get());
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
-        preview.terrain.gui.blits.put(pipeline, new VulkanGuiRenderer.Blit(
-                preview.terrain.items.boundTexture(),
+        preview.terrain.gui.blits.add(new VulkanGuiRenderer.Blit(pipeline,
+                sprite == null ? preview.terrain.items.boundTexture() : null,
                 (float) (size.getScaledWidth() / size.getScaledWidth_double()),
                 (float) (size.getScaledHeight() / size.getScaledHeight_double()),
-                Math.clamp(red, 0.0F, 1.0F), Math.clamp(greenBlue, 0.0F, 1.0F), cutoff));
+                sprite == null ? 0.0F : sprite.getMinU(), sprite == null ? 0.0F : sprite.getMinV(),
+                sprite == null ? 1.0F : sprite.getMaxU(), sprite == null ? 1.0F : sprite.getMaxV(),
+                Math.clamp(red, 0.0F, 1.0F), Math.clamp(greenBlue, 0.0F, 1.0F), Math.clamp(alpha, 0.0F, 1.0F), cutoff));
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_TEX);
         }

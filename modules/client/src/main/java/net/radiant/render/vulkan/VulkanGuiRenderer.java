@@ -12,6 +12,7 @@ import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 
@@ -20,48 +21,54 @@ import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_vertex_shader;
 
 /** Prepares extracted GUI elements as textured quads for the main target. */
 final class VulkanGuiRenderer implements AutoCloseable {
-    private static final int STRIDE = 8 * Float.BYTES;
+    private static final int CAMERA_OVERLAYS = 3;
+    private static final int STRIDE = 9 * Float.BYTES;
     private static final int QUAD_BYTES = 4 * STRIDE;
     private static final String VERTEX = """
             #version 450
             layout(location=0) in vec2 guiPosition;
             layout(location=1) in vec2 uv;
-            layout(location=2) in vec4 tintAndCutoff;
+            layout(location=2) in vec4 tint;
+            layout(location=3) in float alphaCutoff;
             layout(location=0) out vec2 texCoord;
-            layout(location=1) flat out vec4 colorAndCutoff;
+            layout(location=1) flat out vec4 vertexColor;
+            layout(location=2) flat out float cutoff;
 
             void main() {
                 gl_Position = vec4(guiPosition.x * 2.0 - 1.0, 1.0 - guiPosition.y * 2.0, 0.0, 1.0);
                 texCoord = uv;
-                colorAndCutoff = tintAndCutoff;
+                vertexColor = tint;
+                cutoff = alphaCutoff;
             }
             """;
     private static final String FRAGMENT = """
             #version 450
             layout(set=0, binding=0) uniform sampler2D Sampler0;
             layout(location=0) in vec2 texCoord;
-            layout(location=1) flat in vec4 colorAndCutoff;
+            layout(location=1) flat in vec4 vertexColor;
+            layout(location=2) flat in float cutoff;
             layout(location=0) out vec4 color;
 
             void main() {
-                vec4 texel = texture(Sampler0, texCoord);
-                if (texel.a <= colorAndCutoff.a) discard;
-                color = vec4(texel.rgb * colorAndCutoff.rgb, texel.a);
+                color = textureLod(Sampler0, texCoord, 0.0) * vertexColor;
+                if (color.a <= cutoff) discard;
             }
             """;
 
-    record Blit(VulkanTextureBindings.Image image, float width, float height, float red, float greenBlue, float cutoff) {
+    // A blit with no standalone image samples the animated block atlas.
+    record Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float width, float height,
+                float minU, float minV, float maxU, float maxV, float red, float greenBlue, float alpha, float cutoff) {
         void buildVertices(ByteBuffer output) {
             // The shared indices use the legacy quad's top-left to bottom-right diagonal.
-            vertex(output, 0, height, 0, 1);
-            vertex(output, width, height, 1, 1);
-            vertex(output, width, 0, 1, 0);
-            vertex(output, 0, 0, 0, 0);
+            vertex(output, 0, height, minU, maxV);
+            vertex(output, width, height, maxU, maxV);
+            vertex(output, width, 0, maxU, minV);
+            vertex(output, 0, 0, minU, minV);
         }
 
         private void vertex(ByteBuffer output, float x, float y, float u, float v) {
             output.putFloat(x).putFloat(y).putFloat(u).putFloat(v)
-                    .putFloat(red).putFloat(greenBlue).putFloat(greenBlue).putFloat(cutoff);
+                    .putFloat(red).putFloat(greenBlue).putFloat(greenBlue).putFloat(alpha).putFloat(cutoff);
         }
     }
 
@@ -77,14 +84,10 @@ final class VulkanGuiRenderer implements AutoCloseable {
             this.blend = blend;
         }
 
-        int vertexOffset() {
-            return ordinal() * QUAD_BYTES;
-        }
     }
 
     static final class RenderState {
-        // The vignette underlies the equipment overlay.
-        final EnumMap<Pipeline, Blit> blits = new EnumMap<>(Pipeline.class);
+        final List<Blit> blits = new ArrayList<>(CAMERA_OVERLAYS);
 
         void clear() {
             blits.clear();
@@ -109,38 +112,42 @@ final class VulkanGuiRenderer implements AutoCloseable {
                         List.of(new CreateInfo.VertexBuffer(0, STRIDE, 0)),
                         List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RG32_FLOAT),
                                 new CreateInfo.AttribBinding(0, 1, 2 * Float.BYTES, GpuFormat.RG32_FLOAT),
-                                new CreateInfo.AttribBinding(0, 2, 4 * Float.BYTES, GpuFormat.RGBA32_FLOAT)),
+                                new CreateInfo.AttribBinding(0, 2, 4 * Float.BYTES, GpuFormat.RGBA32_FLOAT),
+                                new CreateInfo.AttribBinding(0, 3, 8 * Float.BYTES, GpuFormat.R32_FLOAT)),
                         List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)),
                         0, null, PolygonMode.FILL, false, List.of(new ColorTargetState(type.blend)), PrimitiveTopology.TRIANGLES);
                 pipelines.put(type, RenderPearlPlatform.compilePipeline(device, pipeline, colorFormat, depthFormat));
             }
         }
         vertices = device.createBuffer(() -> "GUI vertices", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE,
-                Pipeline.values().length * QUAD_BYTES);
+                CAMERA_OVERLAYS * QUAD_BYTES);
         mapped = vertices.map(false, true);
     }
 
     void prepare(RenderState state) {
         var output = mapped.data().duplicate().order(ByteOrder.nativeOrder());
-        for (var entry : state.blits.entrySet()) {
-            Pipeline type = entry.getKey();
-            Blit blit = entry.getValue();
-            Uploaded uploaded = textures.get(type);
-            if (uploaded == null || uploaded.image() != blit.image()) {
-                var replacement = blit.image().uploadSampled(device, type.label);
-                if (uploaded != null) uploaded.texture().close();
-                textures.put(type, new Uploaded(blit.image(), replacement));
+        for (Blit blit : state.blits) {
+            if (blit.image() != null) {
+                Pipeline type = blit.pipeline();
+                Uploaded uploaded = textures.get(type);
+                if (uploaded == null || uploaded.image() != blit.image()) {
+                    var replacement = blit.image().uploadSampled(device, type.label);
+                    if (uploaded != null) uploaded.texture().close();
+                    textures.put(type, new Uploaded(blit.image(), replacement));
+                }
             }
-            blit.buildVertices(output.position(type.vertexOffset()));
+            blit.buildVertices(output);
         }
     }
 
-    void draw(RenderState state, VulkanRenderPass pass, VulkanGpuBuffer quadIndices) {
+    void draw(RenderState state, VulkanRenderPass pass, VulkanGpuBuffer quadIndices, VulkanTexture atlas) {
         pass.setIndexBuffer(quadIndices, IndexType.INT);
-        for (Pipeline type : state.blits.keySet()) {
-            pass.setPipeline(pipelines.get(type));
-            pass.setUniform(0, textures.get(type).texture().renderPearlBinding());
-            pass.setVertexBuffer(0, vertices.slice(type.vertexOffset(), QUAD_BYTES));
+        for (int index = 0; index < state.blits.size(); index++) {
+            Blit blit = state.blits.get(index);
+            VulkanTexture texture = blit.image() == null ? atlas : textures.get(blit.pipeline()).texture();
+            pass.setPipeline(pipelines.get(blit.pipeline()));
+            pass.setUniform(0, texture.renderPearlBinding());
+            pass.setVertexBuffer(0, vertices.slice(index * QUAD_BYTES, QUAD_BYTES));
             pass.drawIndexed(6, 1, 0, 0, 0);
         }
     }
