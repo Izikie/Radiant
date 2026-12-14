@@ -39,6 +39,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.border.WorldBorder;
 import net.optifine.Config;
 import net.optifine.CustomColors;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 import java.util.Collection;
@@ -741,11 +742,9 @@ public class GuiIngame extends Gui {
             GlStateManager.depthMask(false);
             GlStateManager.tryBlendFuncSeparate(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO);
 
-            if (f > 0.0F) {
-                GlStateManager.color(0.0F, f, f, 1.0F);
-            } else {
-                GlStateManager.color(this.prevVignetteBrightness, this.prevVignetteBrightness, this.prevVignetteBrightness, 1.0F);
-            }
+            float red = f > 0.0F ? 0.0F : this.prevVignetteBrightness;
+            float greenBlue = f > 0.0F ? f : this.prevVignetteBrightness;
+            GlStateManager.color(red, greenBlue, greenBlue, 1.0F);
 
             this.mc.getTextureManager().bindTexture(VIGNETTE_TEX_PATH);
             Tessellator tessellator = Tessellator.get();
@@ -755,6 +754,7 @@ public class GuiIngame extends Gui {
             worldrenderer.pos(scaledRes.getScaledWidth(), scaledRes.getScaledHeight(), -90.0D).tex(1.0D, 1.0D).endVertex();
             worldrenderer.pos(scaledRes.getScaledWidth(), 0.0D, -90.0D).tex(1.0D, 0.0D).endVertex();
             worldrenderer.pos(0.0D, 0.0D, -90.0D).tex(0.0D, 0.0D).endVertex();
+            VulkanTerrainPreview.submitVignette(scaledRes, red, greenBlue, worldrenderer);
             tessellator.draw();
             GlStateManager.depthMask(true);
             GlStateManager.enableDepth();

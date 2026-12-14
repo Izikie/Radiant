@@ -4,8 +4,6 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.*;
-import com.mojang.renderpearl.api.textures.AddressMode;
-import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline.CreateInfo;
 import com.mojang.renderpearl.backend.api.RenderPassBackend;
@@ -602,7 +600,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return quads;
         }
 
-        private VulkanTextureBindings.Image boundTexture() {
+        VulkanTextureBindings.Image boundTexture() {
             int id = glGetInteger(GL_TEXTURE_BINDING_2D);
             return textureImages.computeIfAbsent(id, ignored -> VulkanTextureBindings.Image.capture());
         }
@@ -1476,7 +1474,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     default -> null;
                 };
                 if (textureName != null) {
-                    renderPearlTextures.computeIfAbsent(model.texture, imageKey -> uploadSampledTexture(textureName, imageKey));
+                    renderPearlTextures.computeIfAbsent(model.texture, image -> image.uploadSampled(renderDevice, textureName));
                 } else if (model.texture != null && !modelTextures.containsKey(model.texture)) {
                     try (MemoryStack stack = MemoryStack.stackPush()) {
                         var texture = new VulkanTextureBindings(device, 1);
@@ -1487,16 +1485,6 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 }
             }
         }
-    }
-
-    private VulkanTexture uploadSampledTexture(String name, VulkanTextureBindings.Image image) {
-        return VulkanTexture.createSampled(renderDevice, name, image.width(), image.height(),
-                new ByteBuffer[]{image.pixels().duplicate()}, image.filter() == VK_FILTER_LINEAR ? FilterMode.LINEAR : FilterMode.NEAREST,
-                addressMode(image.wrapU()), addressMode(image.wrapV()));
-    }
-
-    private static AddressMode addressMode(int wrap) {
-        return wrap == VK_SAMPLER_ADDRESS_MODE_REPEAT ? AddressMode.REPEAT : AddressMode.CLAMP_TO_EDGE;
     }
 
     void draw(MemoryStack stack, VulkanRenderPass pass, VulkanTerrainPipeline terrain, VulkanGpuBuffer indices,

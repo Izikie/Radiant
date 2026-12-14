@@ -1,5 +1,8 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
@@ -44,6 +47,16 @@ final class VulkanTextureBindings implements AutoCloseable {
 
         private static int wrap(int axis) {
             return glGetTexParameteri(GL_TEXTURE_2D, axis) == GL_REPEAT ? VK_SAMPLER_ADDRESS_MODE_REPEAT : VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        }
+
+        VulkanTexture uploadSampled(VulkanDevice device, String name) {
+            return VulkanTexture.createSampled(device, name, width, height,
+                    new ByteBuffer[]{pixels.duplicate()}, filter == VK_FILTER_LINEAR ? FilterMode.LINEAR : FilterMode.NEAREST,
+                    addressMode(wrapU), addressMode(wrapV));
+        }
+
+        private static AddressMode addressMode(int wrap) {
+            return wrap == VK_SAMPLER_ADDRESS_MODE_REPEAT ? AddressMode.REPEAT : AddressMode.CLAMP_TO_EDGE;
         }
     }
 

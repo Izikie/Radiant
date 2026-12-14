@@ -47,6 +47,8 @@ final class VulkanTerrainScene implements VulkanScene {
     final VulkanBlockDamagePipeline.State damage = new VulkanBlockDamagePipeline.State();
     private ItemFeatureRenderer itemRenderer;
     final ItemFeatureRenderer.Submissions items = new ItemFeatureRenderer.Submissions();
+    private VulkanGuiRenderer guiRenderer;
+    final VulkanGuiRenderer.RenderState gui = new VulkanGuiRenderer.RenderState();
     private VulkanParticlePipeline particlePipeline;
     final VulkanParticlePipeline.State particles = new VulkanParticlePipeline.State();
     private VulkanWorldBorderPipeline borderPipeline;
@@ -167,6 +169,8 @@ final class VulkanTerrainScene implements VulkanScene {
         if (particlePipeline != null) particlePipeline.close();
         particlePipeline = new VulkanParticlePipeline(renderDevice);
         particlePipeline.initialize(colorFormat, depthFormat());
+        if (guiRenderer != null) guiRenderer.close();
+        guiRenderer = new VulkanGuiRenderer(renderDevice, colorFormat, depthFormat());
         if (atlas != null) {
             pipeline.setMipmapFilter(mipWeights);
             pipeline.bindTextures(atlas, lightmap);
@@ -190,6 +194,7 @@ final class VulkanTerrainScene implements VulkanScene {
     @Override
     public void prepareFrame() {
         itemRenderer.prepare(physicalDevice, queue, commands, items);
+        guiRenderer.prepare(gui);
         if (!particles.isEmpty()) particlePipeline.prepare(particles);
         if (border.vertices != null) borderPipeline.prepare(border);
         if (!weather.isEmpty()) weatherPipeline.prepare(weather);
@@ -251,8 +256,8 @@ final class VulkanTerrainScene implements VulkanScene {
                 encoder.submitRenderPass();
             }
         });
+        ResourceHandle<RenderPassDescriptor> hudTarget = mainOutput;
         if (atlas != null) {
-            ResourceHandle<RenderPassDescriptor> hudTarget = mainOutput;
             int handVertex = items.drops.vertexCount() + items.litParticles.vertexCount();
             int screenVertex = handVertex + items.firstPersonItems.vertexCount();
             int crosshairVertex = screenVertex + items.screenEffects.vertexCount();
@@ -285,8 +290,22 @@ final class VulkanTerrainScene implements VulkanScene {
                         items.debugCrosshair, crosshairVertex));
             }
             if (filteredOutline != null) {
-                entityOutlines.addComposite(graph, stack, view, hudTarget, color, filteredOutline);
+                hudTarget = entityOutlines.addComposite(graph, stack, view, hudTarget, color, filteredOutline);
             }
+        }
+        if (gui.vignette != null) {
+            FramePass guiPass = graph.addPass("GUI before blur");
+            var guiTarget = guiPass.readsAndWrites(hudTarget);
+            guiPass.executes(() -> {
+                var encoder = renderDevice.createCommandEncoder();
+                var pass = (VulkanRenderPass) encoder.createRenderPass(guiTarget.get());
+                try {
+                    VulkanGraphics.viewport(stack, pass.commandBuffer(), view.x(), view.y(), view.width(), view.height());
+                    guiRenderer.draw(pass, quadIndices);
+                } finally {
+                    encoder.submitRenderPass();
+                }
+            });
         }
         graph.execute(GraphicsResourceAllocator.UNPOOLED);
     }
@@ -383,6 +402,7 @@ final class VulkanTerrainScene implements VulkanScene {
 
     @Override
     public void close() {
+        if (guiRenderer != null) guiRenderer.close();
         if (entityOutlines != null) entityOutlines.close();
         if (itemRenderer != null) itemRenderer.close();
         if (particlePipeline != null) particlePipeline.close();

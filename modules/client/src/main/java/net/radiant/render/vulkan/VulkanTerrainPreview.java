@@ -1,6 +1,7 @@
 package net.radiant.render.vulkan;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderGlobal;
@@ -232,6 +233,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             preview.terrain.damage.vertices = null;
             preview.terrain.particles.clear();
             preview.terrain.items.clear();
+            preview.terrain.gui.clear();
             preview.terrain.weather.clear();
             preview.terrain.border.vertices = null;
             preview.terrain.sun.visible = false;
@@ -501,6 +503,21 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     public static void invalidateItemTexture(int texture) {
         if (active != null) active.terrain.items.invalidateTexture(texture);
+    }
+
+    public static void submitVignette(ScaledResolution size, float red, float greenBlue, WorldRenderer mesh) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
+        preview.terrain.gui.vignette = new VulkanGuiRenderer.Blit(
+                preview.terrain.items.boundTexture(),
+                (float) (size.getScaledWidth() / size.getScaledWidth_double()),
+                (float) (size.getScaledHeight() / size.getScaledHeight_double()),
+                Math.clamp(red, 0.0F, 1.0F), Math.clamp(greenBlue, 0.0F, 1.0F), cutoff);
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_TEX);
+        }
     }
 
     public static void submitFootprint(WorldRenderer mesh) {

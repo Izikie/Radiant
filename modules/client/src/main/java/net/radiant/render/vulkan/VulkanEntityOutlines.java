@@ -142,14 +142,15 @@ final class VulkanEntityOutlines implements AutoCloseable {
         return filter(graph, stack, "Outline blit", blurred, wide, area, blit);
     }
 
-    void addComposite(FrameGraphBuilder graph, MemoryStack stack, RenderArea view,
+    ResourceHandle<RenderPassDescriptor> addComposite(FrameGraphBuilder graph, MemoryStack stack, RenderArea view,
                       ResourceHandle<RenderPassDescriptor> main, VulkanRenderTarget color,
                       ResourceHandle<VulkanRenderTarget> filtered) {
         var blend = graph.addPass("outline composite");
         blend.reads(filtered);
-        blend.readsAndWrites(main);
+        var output = blend.readsAndWrites(main);
         blend.executes(() -> draw(stack, "Outline composite", color, view, false,
                 pass -> sample(pass, composite, filtered.get())));
+        return output;
     }
 
     private ResourceHandle<VulkanRenderTarget> filter(FrameGraphBuilder graph, MemoryStack stack, String name,
