@@ -18,15 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the item hotbar background and selected-slot highlight from
-  `GuiIngame.renderTooltip` through 26.3's `Hud.extractItemHotbar` and the `GuiRenderer` submission
-  path. Draw them after the crosshair in `GUI before blur` and verify both in all four configurations.
-- **Last verified renderer commit.** At `18b3b98d`, the 2D crosshair draws after the camera overlays
-  in `GUI before blur` with inverted blending and Radiant's visibility checks. Production `check.py`
-  matched 113/113 populated frames after rebuilding without fixture overrides (`run-l6qzhisu`).
-  The fixture (`run-_rs9w2cg`) matched 637/637 populated frames, including 419 with the crosshair
-  visible during the named phases. Both checks covered all four configurations with zero differing RGB
-  pixels and zero Vulkan validation errors.
+- **Next step.** Port the hotbar item icons from `GuiIngame.renderHotbarItem` through 26.3's
+  `Hud.extractSlot` and `GuiRenderer` item-atlas submission. Draw them above the hotbar widgets
+  in `GUI before blur`. Verify normal items, enchanted glint and the pickup animation in all four configurations.
+- **Last verified renderer commit.** At `473158a7`, the hotbar background and selected-slot highlight
+  draw after the crosshair in `GUI before blur`. Production `check.py` matched 109/109 populated
+  frames after rebuilding without fixture overrides (`run-2w9ukd19`). The fixture (`run-a5vhbc1e`)
+  matched 276/276 populated frames, including 180 with both sprites visible. Both checks covered
+  all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
   trace at `50006d0c` (`run-vis25t8q`) did not exercise them. The active guardian beam and slime shell
@@ -48,7 +47,7 @@ ordered section submissions, including translucent order.
   The item-frame fixture differed by one red-channel level on the same enchanted sword pixel at `7f0663fc`
   (`run-wh1oi4h7`, display lists with render regions, sample 19) and `d6464a70` (`run-o0dqj7_g`, VBOs, sample 43).
   The live-glint VBO rerun matched 52/52 frames. The cause remains open. Other entity and block-entity
-  draws, the hotbar and later 2D HUD elements, and remaining frame composition need parity. The initial `living-overlays`
+  draws, the hotbar items and decorations, later 2D HUD elements, and remaining frame composition need parity. The initial `living-overlays`
   run also showed a one-level red difference on one hurt warmup frame. One production rerun
   (`run-swdyiwm8`) differed on one block-gallery pixel. The causes remain open.
 
