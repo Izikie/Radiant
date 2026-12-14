@@ -1391,7 +1391,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         if (submissions.isEmpty() && modelTextures.isEmpty() && renderPearlTextures.isEmpty()) return;
         var image = submissions.glintTexture;
         if (image != null && glintImage != image) {
-            var replacement = uploadSampledTexture("Item glint", image);
+            var replacement = image.uploadSampled(renderDevice, "Item glint");
             if (glintTexture != null) glintTexture.close();
             glintTexture = replacement;
             glintImage = image;
@@ -1474,7 +1474,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     default -> null;
                 };
                 if (textureName != null) {
-                    renderPearlTextures.computeIfAbsent(model.texture, image -> image.uploadSampled(renderDevice, textureName));
+                    renderPearlTextures.computeIfAbsent(model.texture, imageKey -> imageKey.uploadSampled(renderDevice, textureName));
                 } else if (model.texture != null && !modelTextures.containsKey(model.texture)) {
                     try (MemoryStack stack = MemoryStack.stackPush()) {
                         var texture = new VulkanTextureBindings(device, 1);
