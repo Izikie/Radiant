@@ -335,6 +335,10 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         return active != null && (active.framedItem != null || active.itemBatch == active.terrain.items.firstPersonItems);
     }
 
+    public static boolean capturingEntityItems() {
+        return active != null && active.itemBatch != null;
+    }
+
     public static void withSpecialItem(Runnable render) {
         withModelCapture(ModelCapture.SPECIAL_ITEM, render);
     }
@@ -846,7 +850,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && compass.getFrameCount() > 0) {
             preview.terrain.items.submitFramedCompass(preview.itemBatch, vertices, compass);
         } else {
-            preview.terrain.items.submit(preview.itemBatch, vertices, glint, preview.framedItem != null);
+            preview.terrain.items.submitTransformedItem(preview.itemBatch, vertices, glint, preview.framedItem != null);
         }
     }
 

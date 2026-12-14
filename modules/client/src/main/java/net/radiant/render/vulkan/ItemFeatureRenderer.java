@@ -54,7 +54,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             new BindGroupLayout.UniformDescription("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER),
             new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER));
 
-    private enum Material { ATLAS, GLINT, HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SHADOW, FIRE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
+    private enum Material { HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SHADOW, FIRE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, LIGHTNING, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
         EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL,
         BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH,
@@ -648,23 +648,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return true;
         }
 
-        void submit(Batch batch, int[] quads, boolean glint, boolean framed) {
-            boolean transformed = framed || batch == firstPersonItems;
+        void submitTransformedItem(Batch batch, int[] quads, boolean glint, boolean framed) {
+            Material material;
             if (glint) {
                 captureGlintTexture();
-                TextureUvOrder uvOrder = framed ? TextureUvOrder.QUAD_SLOTS
-                        : transformed ? TextureUvOrder.X_FIRST : TextureUvOrder.MATRIX;
-                transformTextureUv(quads, uvOrder);
-            }
-            Material material;
-            if (transformed) {
-                if (glint) {
-                    material = Material.HELD_GLINT;
-                } else {
-                    material = glGetBoolean(GL_DEPTH_WRITEMASK) ? Material.HELD_ITEM : Material.HELD_ITEM_NO_DEPTH_WRITE;
-                }
+                transformTextureUv(quads, framed ? TextureUvOrder.QUAD_SLOTS : TextureUvOrder.X_FIRST);
+                material = Material.HELD_GLINT;
             } else {
-                material = glint ? Material.GLINT : Material.ATLAS;
+                material = glGetBoolean(GL_DEPTH_WRITEMASK) ? Material.HELD_ITEM : Material.HELD_ITEM_NO_DEPTH_WRITE;
             }
             submit(batch, quads, material, null, false);
         }
@@ -1453,8 +1444,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         int instance = 0;
         for (Submit model : batch.models) {
             BackendRenderPipeline featurePipeline = switch (model.material) {
-                case ATLAS, EXPLOSION_BLENDED, EXPERIENCE_ORB_BLENDED, ARROW_BLENDED -> solidItemPipeline;
-                case GLINT -> solidGlintPipeline;
+                case EXPLOSION_BLENDED, EXPERIENCE_ORB_BLENDED, ARROW_BLENDED -> solidItemPipeline;
                 case BUILT_IN_MODEL, HELD_ITEM, FRAMED_COMPASS, BAKED_THROWN_ITEM -> model.cullMode == VK_CULL_MODE_NONE
                         ? solidUnculledModelPipeline : solidItemPipeline;
                 case HELD_ITEM_NO_DEPTH_WRITE -> model.cullMode == VK_CULL_MODE_NONE
@@ -1548,7 +1538,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 case LIVING_TRANSLUCENT -> translucentUnculledLivingModelPipeline;
             };
             VulkanTexture texture = switch (model.material) {
-                case GLINT, HELD_GLINT, THROWN_ITEM_GLINT -> glintTexture;
+                case HELD_GLINT, THROWN_ITEM_GLINT -> glintTexture;
                 case BUILT_IN_MODEL, FRAMED_COMPASS, SHADOW, FOOTPRINT, EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED,
                         ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL, BLENDED_LIVING_MODEL_REPLACE_ALPHA,
                         MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, OPAQUE_LIVING_MODEL, TRANSLUCENT_LIVING_MODEL,

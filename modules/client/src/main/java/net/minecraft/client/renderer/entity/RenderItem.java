@@ -328,7 +328,8 @@ public class RenderItem implements IResourceManagerReloadListener {
                 }
             }
 
-            this.renderItemModelTransform(stack, ibakedmodel, cameraTransformType);
+            ModelCapture capture = VulkanTerrainPreview.capturingEntityItems() ? ModelCapture.ITEM : ModelCapture.NONE;
+            this.renderItemModelTransform(stack, ibakedmodel, cameraTransformType, capture);
             this.modelLocation = null;
         }
     }
