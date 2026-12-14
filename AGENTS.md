@@ -18,12 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port `GuiIngame.renderPumpkinOverlay` through the 26.3 `Hud` camera overlay and
-  `GuiRenderer` submission path. Verify texture coverage and first-person visibility in all four configurations.
-- **Last verified renderer commit.** At `d1e499a0`, the vignette draws in `GUI before blur`.
-  Production `check.py` matched 109/109 populated frames after rebuilding without fixture overrides
-  (`run-tweo59c6`). The fixture (`run-hsc0f9m2`) matched 449/449 populated frames and exercised brightness
-  smoothing, world-border tint and HUD visibility. Both checks covered all four configurations with zero
+- **Next step.** Port `GuiIngame.renderPortal` through 26.3's `Hud.extractPortalOverlay` and the
+  `GuiRenderer` submission path. Verify the portal fade and composition over the vignette and pumpkin
+  overlay in all four configurations.
+- **Last verified renderer commit.** At `2919061b`, the pumpkin overlay draws after the vignette
+  in `GUI before blur`. Production `check.py` matched 88/88 populated frames after rebuilding without
+  fixture overrides (`run-i6hd0pna`). The fixture (`run-0x520u3s`) matched 514/514 populated frames,
+  including 211 with the overlay visible. Both checks covered all four configurations with zero
   differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
@@ -46,7 +47,7 @@ ordered section submissions, including translucent order.
   The item-frame fixture differed by one red-channel level on the same enchanted sword pixel at `7f0663fc`
   (`run-wh1oi4h7`, display lists with render regions, sample 19) and `d6464a70` (`run-o0dqj7_g`, VBOs, sample 43).
   The live-glint VBO rerun matched 52/52 frames. The cause remains open. Other entity and block-entity
-  draws, the rest of the 2D HUD and remaining frame composition need parity. The initial `living-overlays`
+  draws, the portal overlay, the rest of the 2D HUD and remaining frame composition need parity. The initial `living-overlays`
   run also showed a one-level red difference on one hurt warmup frame. One production rerun
   (`run-swdyiwm8`) differed on one block-gallery pixel. The causes remain open.
 
