@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port entity name tags through 26.3's `submitNameTag` and name-tag feature phase.
-  Verify Radiant's ordinary see-through labels and sneaking labels with foreground occlusion in all four configurations.
-- **Last verified renderer commit.** At `9940b1dd`, lightning uses a RenderPearl custom-geometry draw with
-  Radiant's seeded bolt geometry, additive blend and depth writes. Production `check.py` matched
-  43/43 populated frames after rebuilding without fixture overrides (`run-bb_8fa9h`). The lightning
-  fixture (`run-dm_boc3y`) matched 178/178
-  populated frames with the bolt submitted across clear, partly covered and fully covered phases.
+- **Next step.** Port entity debug hitboxes through the 26.3 gizmo feature referenced by
+  `EntityHitboxDebugRenderer`. Verify Radiant's bounding boxes, eye-height lines and view vectors with foreground
+  occlusion in all four configurations.
+- **Last verified renderer commit.** At `c68cba0b`, `submitNameTag` routes standing and sneaking labels through
+  ordered RenderPearl text draws. Production `check.py` matched 43/43 populated frames after rebuilding
+  without fixture overrides (`run-qaglo9k4`). The fixture (`run-5fq2pr_m`) matched 188/188 populated frames
+  with both labels submitted in 173 frames across clear, partly covered and fully covered phases.
   Both checks covered all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
 - **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
   in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
