@@ -76,7 +76,7 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
                     (float) (screen.x() + screen.width()) / width, (float) (height - screen.y()) / height,
                     area.x() / atlasWidth, (area.y() + area.height()) / atlasHeight,
                     (area.x() + area.width()) / atlasWidth, area.y() / atlasHeight,
-                    1, 1, 1, 0));
+                    1, 1, 1, 1, 0));
         }
     }
 

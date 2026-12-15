@@ -500,6 +500,7 @@ public class RenderItem implements IResourceManagerReloadListener {
         renderer.pos((x), (y + height), 0.0D).color(red, green, blue, alpha).endVertex();
         renderer.pos((x + width), (y + height), 0.0D).color(red, green, blue, alpha).endVertex();
         renderer.pos((x + width), (y), 0.0D).color(red, green, blue, alpha).endVertex();
+        VulkanTerrainPreview.submitItemBar(renderer, x, y, width, height, red, green, blue);
         Tessellator.get().draw();
     }
 

@@ -64,6 +64,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private boolean frameStarted;
     private ItemFeatureRenderer.Batch itemBatch;
     private boolean hotbarItem;
+    private ScaledResolution itemDecorationSize;
     private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, ENTITY_OUTLINE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_CRUMBLING }
 
     private ModelCapture modelCapture;
@@ -448,7 +449,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static boolean capturingText() {
-        return active != null && (active.signText || active.nameTags != null);
+        return active != null && (active.signText || active.nameTags != null || active.itemDecorationSize != null);
     }
 
     public static void submitGlyph(int[] vertices) {
@@ -467,12 +468,16 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     private static void submitText(int[] vertices, VertexFormat format, int mode) {
         VulkanTerrainPreview preview = active;
-        preview.ensureAtlas(Minecraft.get());
-        boolean textured = format == DefaultVertexFormats.POSITION_TEX;
-        if (preview.nameTags != null) {
-            preview.terrain.items.submitNameTagText(preview.nameTags, vertices, textured, format == DefaultVertexFormats.POSITION_COLOR);
+        if (preview.itemDecorationSize != null) {
+            preview.submitItemCountGlyph(vertices);
         } else {
-            preview.terrain.items.submitSignText(preview.itemBatch, vertices, textured);
+            preview.ensureAtlas(Minecraft.get());
+            boolean textured = format == DefaultVertexFormats.POSITION_TEX;
+            if (preview.nameTags != null) {
+                preview.terrain.items.submitNameTagText(preview.nameTags, vertices, textured, format == DefaultVertexFormats.POSITION_COLOR);
+            } else {
+                preview.terrain.items.submitSignText(preview.itemBatch, vertices, textured);
+            }
         }
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(vertices, format, mode);
@@ -576,6 +581,56 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (!batch.isEmpty()) preview.terrain.gui.items.add(batch);
     }
 
+    public static void itemDecorations(ScaledResolution size, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        var previous = preview.itemDecorationSize;
+        preview.itemDecorationSize = size;
+        try {
+            render.run();
+        } finally {
+            preview.itemDecorationSize = previous;
+        }
+    }
+
+    private void submitItemCountGlyph(int[] vertices) {
+        double screenWidth = itemDecorationSize.getScaledWidth_double();
+        double screenHeight = itemDecorationSize.getScaledHeight_double();
+        var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.GLYPH;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            FloatBuffer color = stack.mallocFloat(4);
+            glGetFloatv(GL_CURRENT_COLOR, color);
+            terrain.gui.decorations.add(new VulkanGuiRenderer.Blit(pipeline, terrain.items.boundTexture(),
+                    (float) (Float.intBitsToFloat(vertices[0]) / screenWidth),
+                    (float) (Float.intBitsToFloat(vertices[1]) / screenHeight),
+                    (float) (Float.intBitsToFloat(vertices[10]) / screenWidth),
+                    (float) (Float.intBitsToFloat(vertices[6]) / screenHeight),
+                    Float.intBitsToFloat(vertices[3]), Float.intBitsToFloat(vertices[4]),
+                    Float.intBitsToFloat(vertices[13]), Float.intBitsToFloat(vertices[9]),
+                    color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF)));
+        }
+    }
+
+    public static void submitItemBar(WorldRenderer mesh, int x, int y, int width, int height, int red, int green, int blue) {
+        var preview = active;
+        if (preview == null || preview.itemDecorationSize == null) return;
+        var size = preview.itemDecorationSize;
+        if (width > 0 || (width < 0 && !glIsEnabled(GL_CULL_FACE))) {
+            double screenWidth = size.getScaledWidth_double();
+            double screenHeight = size.getScaledHeight_double();
+            preview.terrain.gui.decorations.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.FILL, null,
+                    (float) (Math.min(x, x + width) / screenWidth), (float) (y / screenHeight),
+                    (float) (Math.max(x, x + width) / screenWidth), (float) ((y + height) / screenHeight),
+                    0, 0, 0, 0, (red & 255) / 255.0F, (green & 255) / 255.0F, (blue & 255) / 255.0F, 1, -1));
+        }
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_COLOR);
+        }
+    }
+
     private static void submitGuiBlit(VulkanGuiRenderer.Pipeline pipeline, ScaledResolution size,
                                       float red, float greenBlue, float alpha, TextureAtlasSprite sprite, WorldRenderer mesh) {
         var preview = active;
@@ -590,7 +645,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 (float) (size.getScaledHeight() / size.getScaledHeight_double()),
                 sprite == null ? 0.0F : sprite.getMinU(), sprite == null ? 0.0F : sprite.getMinV(),
                 sprite == null ? 1.0F : sprite.getMaxU(), sprite == null ? 1.0F : sprite.getMaxV(),
-                Math.clamp(red, 0.0F, 1.0F), Math.clamp(greenBlue, 0.0F, 1.0F), Math.clamp(alpha, 0.0F, 1.0F), cutoff));
+                Math.clamp(red, 0.0F, 1.0F), Math.clamp(greenBlue, 0.0F, 1.0F), Math.clamp(greenBlue, 0.0F, 1.0F),
+                Math.clamp(alpha, 0.0F, 1.0F), cutoff));
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_TEX);
         }

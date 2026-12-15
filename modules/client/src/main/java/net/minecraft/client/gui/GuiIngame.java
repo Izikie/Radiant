@@ -308,7 +308,7 @@ public class GuiIngame extends Gui {
             for (int j = 0; j < 9; ++j) {
                 int k = sr.getScaledWidth() / 2 - 90 + j * 20 + 2;
                 int l = sr.getScaledHeight() - 16 - 3;
-                this.renderHotbarItem(j, k, l, partialTicks, entityplayer);
+                this.renderHotbarItem(j, k, l, partialTicks, entityplayer, sr);
             }
 
             RenderHelper.disableStandardItemLighting();
@@ -808,7 +808,7 @@ public class GuiIngame extends Gui {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
-    private void renderHotbarItem(int index, int xPos, int yPos, float partialTicks, EntityPlayer player) {
+    private void renderHotbarItem(int index, int xPos, int yPos, float partialTicks, EntityPlayer player, ScaledResolution size) {
         ItemStack itemstack = player.inventory.mainInventory[index];
 
         if (itemstack != null) {
@@ -828,7 +828,8 @@ public class GuiIngame extends Gui {
                 GlStateManager.popMatrix();
             }
 
-            this.itemRenderer.renderItemOverlays(this.mc.fontRendererObj, itemstack, xPos, yPos);
+            VulkanTerrainPreview.itemDecorations(size,
+                    () -> this.itemRenderer.renderItemOverlays(this.mc.fontRendererObj, itemstack, xPos, yPos));
         }
     }
 

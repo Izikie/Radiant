@@ -22,10 +22,12 @@ import java.util.List;
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_fragment_shader;
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_vertex_shader;
 
-/** Prepares extracted GUI elements as textured quads for the main target. */
+/** Prepares extracted GUI quads for the main target. */
 final class VulkanGuiRenderer implements AutoCloseable {
     private static final int HUD_QUADS = 6;
     private static final int HOTBAR_SLOTS = 9;
+    // A signed int has at most 11 glyphs, each with a shadow. A bar adds up to three fills.
+    private static final int DECORATION_QUADS = HOTBAR_SLOTS * (2 * 11 + 3);
     private static final int STRIDE = 9 * Float.BYTES;
     private static final int QUAD_BYTES = 4 * STRIDE;
     private static final String VERTEX = """
@@ -45,6 +47,15 @@ final class VulkanGuiRenderer implements AutoCloseable {
                 cutoff = alphaCutoff;
             }
             """;
+    private static final String FILL_FRAGMENT = """
+            #version 450
+            layout(location=1) flat in vec4 vertexColor;
+            layout(location=0) out vec4 color;
+
+            void main() {
+                color = vertexColor;
+            }
+            """;
     private static final String FRAGMENT = """
             #version 450
             layout(set=0, binding=0) uniform sampler2D Sampler0;
@@ -61,7 +72,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
     // A blit with no standalone image samples the animated block atlas.
     record Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
-                float minU, float minV, float maxU, float maxV, float red, float greenBlue, float alpha, float cutoff) {
+                float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff) {
         static Blit widget(Pipeline pipeline, VulkanTextureBindings.Image image, ScaledResolution size,
                            int x, int y, int u, int v, int width, int height, float cutoff) {
             double screenWidth = size.getScaledWidth_double();
@@ -69,7 +80,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             return new Blit(pipeline, image, (float) (x / screenWidth), (float) (y / screenHeight),
                     (float) ((x + width) / screenWidth), (float) ((y + height) / screenHeight),
                     u / 256.0F, v / 256.0F, (u + width) / 256.0F, (v + height) / 256.0F,
-                    1.0F, 1.0F, 1.0F, cutoff);
+                    1.0F, 1.0F, 1.0F, 1.0F, cutoff);
         }
 
         void buildVertices(ByteBuffer output) {
@@ -82,13 +93,15 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
         private void vertex(ByteBuffer output, float x, float y, float u, float v) {
             output.putFloat(x).putFloat(y).putFloat(u).putFloat(v)
-                    .putFloat(red).putFloat(greenBlue).putFloat(greenBlue).putFloat(alpha).putFloat(cutoff);
+                    .putFloat(red).putFloat(green).putFloat(blue).putFloat(alpha).putFloat(cutoff);
         }
     }
 
     enum Pipeline {
         VIGNETTE("Vignette", new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_COLOR, BlendFactor.ONE, BlendFactor.ZERO)),
         TEXTURED("GUI textured", new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
+        FILL("GUI fill", null),
+        GLYPH("GUI glyph", null),
         ITEM_ATLAS("GUI premultiplied item atlas",
                 new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         CROSSHAIR("Crosshair", BlendFunction.INVERT);
@@ -108,11 +121,14 @@ final class VulkanGuiRenderer implements AutoCloseable {
         // OpenGL extracts the hotbar before the crosshair. GuiRenderer consumes it in the next stratum.
         final List<Blit> hotbar = new ArrayList<>(2);
         final List<ItemFeatureRenderer.Batch> items = new ArrayList<>(HOTBAR_SLOTS);
+        // The legacy durability strip covers the lower glyph pixels when both decorations share a slot.
+        final List<Blit> decorations = new ArrayList<>();
 
         void clear() {
             blits.clear();
             hotbar.clear();
             items.clear();
+            decorations.clear();
         }
     }
 
@@ -125,22 +141,26 @@ final class VulkanGuiRenderer implements AutoCloseable {
     VulkanGuiRenderer(VulkanDevice device, int colorFormat, int depthFormat) {
         this.device = device;
         try (var vertex = VulkanGraphics.spirvModule(VERTEX, ShaderType.VERTEX, shaderc_glsl_vertex_shader, "gui_blit.vert");
-             var fragment = VulkanGraphics.spirvModule(FRAGMENT, ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "gui_blit.frag")) {
+             var fragment = VulkanGraphics.spirvModule(FRAGMENT, ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "gui_blit.frag");
+             var fill = VulkanGraphics.spirvModule(FILL_FRAGMENT, ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "gui_fill.frag")) {
             for (Pipeline type : Pipeline.values()) {
                 var pipeline = new CreateInfo(type.label, List.of(new CreateInfo.Shader("GUI blit", "main", vertex),
-                        new CreateInfo.Shader("GUI blit", "main", fragment)),
+                        new CreateInfo.Shader(type.label, "main", type == Pipeline.FILL ? fill : fragment)),
                         List.of(new CreateInfo.VertexBuffer(0, STRIDE, 0)),
                         List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RG32_FLOAT),
                                 new CreateInfo.AttribBinding(0, 1, 2 * Float.BYTES, GpuFormat.RG32_FLOAT),
                                 new CreateInfo.AttribBinding(0, 2, 4 * Float.BYTES, GpuFormat.RGBA32_FLOAT),
                                 new CreateInfo.AttribBinding(0, 3, 8 * Float.BYTES, GpuFormat.R32_FLOAT)),
-                        List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)),
-                        0, null, PolygonMode.FILL, false, List.of(new ColorTargetState(type.blend)), PrimitiveTopology.TRIANGLES);
+                        type == Pipeline.FILL ? List.of()
+                                : List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)),
+                        0, null, PolygonMode.FILL, false,
+                        List.of(type.blend == null ? ColorTargetState.DEFAULT : new ColorTargetState(type.blend)),
+                        PrimitiveTopology.TRIANGLES);
                 pipelines.put(type, RenderPearlPlatform.compilePipeline(device, pipeline, colorFormat, depthFormat));
             }
         }
         vertices = device.createBuffer(() -> "GUI vertices", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE,
-                (HUD_QUADS + HOTBAR_SLOTS) * QUAD_BYTES);
+                (HUD_QUADS + HOTBAR_SLOTS + DECORATION_QUADS) * QUAD_BYTES);
         mapped = vertices.map(false, true);
     }
 
@@ -148,6 +168,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.hotbar);
         state.hotbar.clear();
         itemAtlas.prepare(state, width, height);
+        state.blits.addAll(state.decorations);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();
@@ -167,10 +188,12 @@ final class VulkanGuiRenderer implements AutoCloseable {
         pass.setIndexBuffer(quadIndices, IndexType.INT);
         for (int index = 0; index < state.blits.size(); index++) {
             Blit blit = state.blits.get(index);
-            TextureViewAndSampler texture = blit.pipeline() == Pipeline.ITEM_ATLAS ? itemAtlas.binding()
-                    : (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
             pass.setPipeline(pipelines.get(blit.pipeline()));
-            pass.setUniform(0, texture);
+            if (blit.pipeline() != Pipeline.FILL) {
+                TextureViewAndSampler texture = blit.pipeline() == Pipeline.ITEM_ATLAS ? itemAtlas.binding()
+                        : (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
+                pass.setUniform(0, texture);
+            }
             pass.setVertexBuffer(0, vertices.slice(index * QUAD_BYTES, QUAD_BYTES));
             pass.drawIndexed(6, 1, 0, 0, 0);
         }
