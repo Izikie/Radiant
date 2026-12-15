@@ -18,13 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the HUD overlay message from `GuiIngame.renderGameOverlay` through 26.3's
-  `Hud.extractOverlayMessage` in `GUI before blur`. Verify the fade, animated color and layering in all four
-  configurations.
-- **Last verified renderer commit.** Production `check.py` at `9d097df1` matched 102/102 populated frames
+- **Next step.** Port the HUD title and subtitle from `GuiIngame.renderGameOverlay` through 26.3's
+  `Hud.extractTitle` in `GUI before blur`. Verify scaling, shadow, fade and layering in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `13ba69a9` matched 111/111 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-ufhfp687`). The [scoreboard sidebar fixture](renderer-port/docs/history/hud-scoreboard-sidebar.md)
-  matched all 513 populated frames, including 364 with the sidebar visible.
+  (`run-shf19z1y`). The [fixed-yaw overlay message fixture](renderer-port/docs/history/hud-overlay-message.md)
+  matched all 307 populated frames, including 205 with the message visible.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -32,7 +31,8 @@ ordered section submissions, including translucent order.
   The hotbar decoration fixture also had one VBO frame with one-level RGB differences above the hotbar.
   The initial selected item name production check had a single VBO render-regions frame with one-level
   green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.
-  The overlay message, later HUD elements and the remaining frame composition need parity.
+  The short-window overlay message camera sweep had three one-pixel differences outside the message.
+  Titles, later HUD elements and the remaining frame composition need parity.
 
 ## Where to look
 
