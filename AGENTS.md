@@ -18,19 +18,19 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the player armor, hearts, hunger and air from `GuiIngame.renderPlayerStats` through
-  26.3's `Hud.extractPlayerHealth` in `GUI before blur`. Verify visible stats and their changing states
-  in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `eb14300b` matched 46/46 populated frames
+- **Next step.** Port the mount hearts from `GuiIngame.renderPlayerStats` through 26.3's
+  `Hud.extractVehicleHealth` in `GUI before blur`. Verify partial and multirow mount hearts and their
+  layering with the air bubbles in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `9ef18774` matched 119/119 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-mxyyfwb0`). The [hotbar decoration fixture](renderer-port/docs/history/hud-hotbar-decorations.md)
-  matched the hotbar in all 235 samples, including 195 with the pickup pose active (`run-0ywm22wy`).
+  (`run-8qc_ivwq`). The [player stats fixture](renderer-port/docs/history/hud-player-stats.md)
+  matched all 644 populated frames with visible stats across all four configurations.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
   intermittent world differences remain open and are listed in the [world sweep](renderer-port/docs/history/world-rendering-sweep.md).
   The hotbar decoration fixture also had one VBO frame with one-level RGB differences above the hotbar.
-  Sky shader compilation uses Radiant's shaderc path. Later HUD elements and the remaining frame composition
+  Sky shader compilation uses Radiant's shaderc path. Mount hearts, later HUD elements and the remaining frame composition
   need parity.
 
 ## Where to look
