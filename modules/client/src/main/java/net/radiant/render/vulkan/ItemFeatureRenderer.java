@@ -2,6 +2,7 @@ package net.radiant.render.vulkan;
 
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
@@ -47,7 +48,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final int WORDS_PER_VERTEX = 7;
     private static final int WIDE_LINE_WORDS_PER_VERTEX = WORDS_PER_VERTEX + 3;
     private static final int VIEWPORT_OFFSET = VulkanFogState.BYTES + 4 * Float.BYTES;
-    private static final int CONSTANTS = VIEWPORT_OFFSET + 2 * Float.BYTES;
+    private static final int CONSTANTS = VIEWPORT_OFFSET + 4 * Float.BYTES;
     private static final int UNIFORM_BYTES = Math.ceilDiv(CONSTANTS, 16) * 16;
     private static final List<BindGroupLayout.UniformDescription> FEATURE_UNIFORMS = List.of(
             new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER),
@@ -787,7 +788,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         this.renderDevice = renderDevice;
         nativeWideLines = renderDevice.vkDevice().getCapabilities().VK_EXT_line_rasterization;
         {
-            String header = VulkanFogState.shaderHeader(renderDevice.vkDevice(), "vec2 lightUv; int mipmapped; vec2 viewport;\n");
+            String header = VulkanFogState.shaderHeader(renderDevice.vkDevice(), "vec2 lightUv; int mipmapped; vec4 viewport;\n");
             String itemVertex = """
                     layout(location=0) in vec3 position;
                     layout(location=1) in vec4 vertexColor;
@@ -1472,7 +1473,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     void draw(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
-              VulkanTexture atlas, VulkanTexture lightmap, Batch batch, int firstVertex, int width, int height) {
+              VulkanTexture atlas, VulkanTexture lightmap, Batch batch, int firstVertex, RenderArea view) {
         int instance = 0;
         for (Submit model : batch.models) {
             BackendRenderPipeline featurePipeline = switch (model.material) {
@@ -1603,14 +1604,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         || model.material == Material.BLOCK_MODEL_FLASH_OFFSET
                         || model.material == Material.BLOCK_ENTITY_CRUMBLING)
                     ? reversedQuadIndices : indices;
-            drawFeature(pass, terrain, featureIndices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++, width, height);
+            drawFeature(pass, terrain, featureIndices, texture, lightmap, featurePipeline, batch, model, firstVertex, instance++, view);
             firstVertex += model.quads.length / WORDS_PER_VERTEX;
         }
     }
 
     private void drawFeature(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
                              VulkanTexture texture, VulkanTexture lightmap, BackendRenderPipeline pipeline, Batch batch, Submit model,
-                             int firstVertex, int instance, int width, int height) {
+                             int firstVertex, int instance, RenderArea view) {
         pass.setPipeline(pipeline);
         pass.setUniform(0, texture.renderPearlBinding());
         pass.setUniform(1, terrain.frameUniforms());
@@ -1634,7 +1635,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             pass.setUniform(3, uniform.slice());
             if (!nativeWideLines && (model.material == Material.GIZMO_WIDE_LINES
                     || model.material == Material.GIZMO_OUTLINE_WIDE_LINES || model.material == Material.WIDE_FISHING_LINE)) {
-                data.putFloat(VIEWPORT_OFFSET, width).putFloat(VIEWPORT_OFFSET + Float.BYTES, height);
+                VulkanWideLines.writeViewport(data, VIEWPORT_OFFSET, view);
                 drawWideLineFallback(pass, model.quads, instance, model.material == Material.WIDE_FISHING_LINE);
                 return;
             }

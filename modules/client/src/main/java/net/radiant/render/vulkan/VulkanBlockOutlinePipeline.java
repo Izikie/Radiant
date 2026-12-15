@@ -2,6 +2,7 @@ package net.radiant.render.vulkan;
 
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline.CreateInfo;
@@ -44,7 +45,7 @@ final class VulkanBlockOutlinePipeline implements AutoCloseable {
     }
 
     void initialize(int colorFormat, int depthFormat) {
-        String header = VulkanFogState.shaderHeader(renderDevice.vkDevice(), "vec2 viewport;")
+        String header = VulkanFogState.shaderHeader(renderDevice.vkDevice(), "vec4 viewport;")
                 .replace("layout(push_constant)", "layout(std140, set=0, binding=0)");
         String mode = "#define WIDE_LINES " + (wideLines ? "1\n" : "0\n");
         String vertex = header + mode + (wideLines ? "" : VulkanWideLines.VERTEX) + VERTEX;
@@ -99,7 +100,7 @@ final class VulkanBlockOutlinePipeline implements AutoCloseable {
             }
             """;
 
-    void draw(MemoryStack stack, RenderPassBackend pass, State outline, int width, int height) {
+    void draw(MemoryStack stack, RenderPassBackend pass, State outline, RenderArea view) {
         var memory = renderDevice.createCommandEncoder().transientMemory();
         int alignment = renderDevice.getDeviceInfo().limits().minUniformOffsetAlignment();
         int verticesPerEdge = wideLines ? 2 : VulkanWideLines.VERTICES_PER_SEGMENT;
@@ -120,8 +121,8 @@ final class VulkanBlockOutlinePipeline implements AutoCloseable {
                     }
                 }
             }
-            uniform.data().put(0, outline.fog.constants(stack), 0, VulkanFogState.BYTES)
-                    .putFloat(VulkanFogState.BYTES, width).putFloat(VulkanFogState.BYTES + Float.BYTES, height);
+            uniform.data().put(0, outline.fog.constants(stack), 0, VulkanFogState.BYTES);
+            VulkanWideLines.writeViewport(uniform.data(), VulkanFogState.BYTES, view);
             pass.setPipeline(pipeline);
             pass.setUniform(0, uniform.slice());
             pass.setVertexBuffer(0, vertices.slice());

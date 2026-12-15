@@ -24,6 +24,7 @@ import org.lwjgl.system.MemoryStack;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_fragment_shader;
@@ -120,7 +121,7 @@ final class VulkanEntityOutlines implements AutoCloseable {
 
     ResourceHandle<VulkanRenderTarget> addPostChain(FrameGraphBuilder graph, MemoryStack stack, RenderArea view,
                                                     ResourceHandle<RenderPassDescriptor> world, boolean blendEdges,
-                                                    Consumer<VulkanRenderPass> drawModels) {
+                                                    BiConsumer<VulkanRenderPass, RenderArea> drawModels) {
         int width = view.width();
         int height = view.height();
         if (outline == null || outline.view().getWidth(0) != width || outline.view().getHeight(0) != height) {
@@ -134,7 +135,7 @@ final class VulkanEntityOutlines implements AutoCloseable {
         var models = graph.addPass("outline");
         models.reads(world);
         var mask = models.readsAndWrites(outlineTarget);
-        models.executes(() -> draw(stack, "Outline", mask.get(), area, true, drawModels));
+        models.executes(() -> draw(stack, "Outline", mask.get(), area, true, pass -> drawModels.accept(pass, area)));
 
         var edges = filter(graph, stack, "Outline Sobel", mask, swapTarget, area, blendEdges ? blendedSobel : sobel);
         var wide = filter(graph, stack, "Outline horizontal blur", edges, mask, area, horizontal);

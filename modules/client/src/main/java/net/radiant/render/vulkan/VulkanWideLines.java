@@ -1,5 +1,9 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
+
+import java.nio.ByteBuffer;
+
 /** Expands Radiant's two-pixel aliased lines when Vulkan Bresenham lines are unavailable. */
 final class VulkanWideLines {
     static final int VERTICES_PER_SEGMENT = 6;
@@ -24,13 +28,13 @@ final class VulkanWideLines {
                 return interval;
             }
 
-            vec4 expandWideLine(vec4 start, vec4 end, vec4 previous, vec2 viewport, float startEye, float endEye) {
+            vec4 expandWideLine(vec4 start, vec4 end, vec4 previous, vec4 viewport, float startEye, float endEye) {
                 vec2 interval = clipLine(start, end);
                 vec4 a = mix(start, end, interval.x);
                 vec4 b = mix(start, end, interval.y);
                 if (interval.x >= interval.y || a.w <= 0.0 || b.w <= 0.0) return vec4(2, 2, 2, 1);
-                vec2 first = (a.xy / a.w * 0.5 + 0.5) * viewport;
-                vec2 last = (b.xy / b.w * 0.5 + 0.5) * viewport;
+                vec2 first = (a.xy / a.w * 0.5 + 0.5) * viewport.xy + viewport.zw;
+                vec2 last = (b.xy / b.w * 0.5 + 0.5) * viewport.xy + viewport.zw;
                 vec2 delta = last - first;
                 bool xMajor = abs(delta.x) >= abs(delta.y);
                 vec2 minor = xMajor ? vec2(0, 1) : vec2(1, 0);
@@ -39,7 +43,7 @@ final class VulkanWideLines {
                 linePrevious = first;
                 if (interval.x == 0.0) {
                     vec4 prior = mix(previous, start, clipLine(previous, start).x);
-                    if (prior.w > 0.0) linePrevious = (prior.xy / prior.w * 0.5 + 0.5) * viewport;
+                    if (prior.w > 0.0) linePrevious = (prior.xy / prior.w * 0.5 + 0.5) * viewport.xy + viewport.zw;
                 }
                 lineDepth = vec3(a.z / a.w, b.z / b.w, xMajor ? 0.0 : 1.0);
                 lineEye = vec4(mix(startEye, endEye, interval.x) / a.w,
@@ -49,10 +53,15 @@ final class VulkanWideLines {
                 bool upper = corner == 2 || corner == 4 || corner == 5;
                 vec4 clip = second ? b : a;
                 vec2 expansion = minor * (upper ? 2.0 : -2.0) + major * (second ? 1.5 : -1.5);
-                clip.xy += expansion * 2.0 * clip.w / viewport;
+                clip.xy += expansion * 2.0 * clip.w / viewport.xy;
                 return clip;
             }
             """;
+
+    static void writeViewport(ByteBuffer uniform, int offset, RenderArea view) {
+        uniform.putFloat(offset, view.width()).putFloat(offset + Float.BYTES, view.height())
+                .putFloat(offset + 2 * Float.BYTES, view.x()).putFloat(offset + 3 * Float.BYTES, view.y());
+    }
 
     static final String FRAGMENT = """
             layout(location=4) flat in vec4 lineEnds;
