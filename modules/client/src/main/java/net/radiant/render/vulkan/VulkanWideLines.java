@@ -64,6 +64,10 @@ final class VulkanWideLines {
                 return vec2(p.x + p.y, p.x - p.y);
             }
 
+            bool coversMinorPixel(float pixel, float position) {
+                return abs(pixel - (floor(position - 0.5) + 1.0)) <= 0.5;
+            }
+
             float wideLineEyeZ() {
                 int major = int(lineDepth.z);
                 int minor = 1 - major;
@@ -72,15 +76,16 @@ final class VulkanWideLines {
                 float t = clamp(tRaw, 0.0, 1.0);
                 // OpenGL chooses the major-axis span with the center line and widens it along the minor axis.
                 float minorPosition = mix(lineEnds[minor], lineEnds[minor + 2], t);
-                // At a strip join, the center of the first column can still lie on the preceding segment.
+                if (!coversMinorPixel(pixel[minor], minorPosition)) discard;
+                // At a strip join, keep the common minor-axis pixels where the column still lies on the preceding segment.
                 vec2 incoming = lineEnds.xy - linePrevious;
                 float previousDistance = pixel[major] - linePrevious[major];
                 if (tRaw < 0.0 && abs(incoming[major]) >= abs(incoming[minor])
                         && incoming[major] * (lineEnds[major + 2] - lineEnds[major]) > 0.0
                         && abs(previousDistance) <= abs(incoming[major]) && previousDistance * incoming[major] >= 0.0) {
-                    minorPosition = mix(linePrevious[minor], lineEnds[minor], previousDistance / incoming[major]);
+                    float previousMinorPosition = mix(linePrevious[minor], lineEnds[minor], previousDistance / incoming[major]);
+                    if (!coversMinorPixel(pixel[minor], previousMinorPosition)) discard;
                 }
-                if (abs(pixel[minor] - (floor(minorPosition - 0.5) + 1.0)) > 0.5) discard;
                 pixel[minor] = floor(mix(lineEnds[minor], lineEnds[minor + 2], tRaw)) + 0.5;
                 vec2 start = lineEnds.xy - pixel - vec2(0.0001, 0.00001);
                 vec2 end = lineEnds.zw - pixel - vec2(0.0001, 0.00001);
