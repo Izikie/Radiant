@@ -18,19 +18,18 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the hotbar item icons from `GuiIngame.renderHotbarItem` through 26.3's
-  `Hud.extractSlot` and `GuiRenderer` item-atlas submission. Draw them above the hotbar widgets
-  in `GUI before blur`. Verify normal items, enchanted glint and the pickup animation in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `3b11275a` matched 96/96 populated frames
+- **Next step.** Port the hotbar stack counts and durability bars from `RenderItem.renderItemOverlayIntoGUI`
+  through 26.3's `GuiGraphicsExtractor.itemDecorations` in `GUI before blur`. Verify both decorations
+  and their fixed positions during the pickup animation in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `83598e6c` matched 43/43 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-4nxxo37l`). The [world sweep](renderer-port/docs/history/world-rendering-sweep.md) records the
-  entity and block-entity galleries, all three RenderPearl model fallback branches, local and remote
-  players, and the forced line fallback comparisons.
+  (`run-pvwf3fo7`). The [hotbar item fixture](renderer-port/docs/history/hud-hotbar-items.md)
+  matched 212/212 frames, including 175 with the pickup pose active (`run-i65qiky_`).
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
-  intermittent world differences remain open and are listed in the world sweep. Sky shader compilation
-  uses Radiant's shaderc path. Hotbar items and decorations, later HUD elements, and the remaining
+  intermittent world differences remain open and are listed in the [world sweep](renderer-port/docs/history/world-rendering-sweep.md).
+  Sky shader compilation uses Radiant's shaderc path. Hotbar decorations, later HUD elements, and the remaining
   frame composition need parity.
 
 ## Where to look
