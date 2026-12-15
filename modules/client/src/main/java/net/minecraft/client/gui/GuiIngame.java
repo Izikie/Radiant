@@ -4,6 +4,7 @@ import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.contextualbar.ContextualBar;
 import net.minecraft.client.gui.contextualbar.ExperienceBar;
 import net.minecraft.client.gui.contextualbar.JumpableVehicleBar;
@@ -21,7 +22,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
-import net.minecraft.entity.boss.BossStatus;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.FoodStats;
 import net.minecraft.init.Blocks;
@@ -69,6 +69,7 @@ public class GuiIngame extends Gui {
     private final GuiOverlayDebug overlayDebug;
     private final GuiSpectator spectatorGui;
     private final GuiPlayerTabOverlay overlayPlayerList;
+    private final BossHealthOverlay bossOverlay;
     private int titlesTimer;
     private String displayedTitle = "";
     private String displayedSubTitle = "";
@@ -87,6 +88,7 @@ public class GuiIngame extends Gui {
         this.spectatorGui = new GuiSpectator(mcIn);
         this.persistantChatGUI = new GuiNewChat(mcIn);
         this.overlayPlayerList = new GuiPlayerTabOverlay(mcIn, this);
+        this.bossOverlay = new BossHealthOverlay(mcIn);
         this.setDefaultTitlesTimes();
     }
 
@@ -146,7 +148,7 @@ public class GuiIngame extends Gui {
 
         GlStateManager.enableAlpha();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        this.renderBossHealth();
+        this.extractBossOverlay(scaledresolution);
 
         if (this.mc.playerController.shouldDrawHUD()) {
             this.renderPlayerStats(scaledresolution);
@@ -650,28 +652,8 @@ public class GuiIngame extends Gui {
         this.drawTexturedModalRect(x, y, u, v, 9, 9);
     }
 
-    private void renderBossHealth() {
-        if (BossStatus.bossName != null && BossStatus.statusBarTime > 0) {
-            --BossStatus.statusBarTime;
-            FontRenderer fontrenderer = this.mc.fontRendererObj;
-            ScaledResolution scaledresolution = new ScaledResolution(this.mc);
-            int i = scaledresolution.getScaledWidth();
-            int j = 182;
-            int k = i / 2 - j / 2;
-            int l = (int) (BossStatus.healthScale * (j + 1));
-            int i1 = 12;
-            this.drawTexturedModalRect(k, i1, 0, 74, j, 5);
-            this.drawTexturedModalRect(k, i1, 0, 74, j, 5);
-
-            if (l > 0) {
-                this.drawTexturedModalRect(k, i1, 0, 79, l, 5);
-            }
-
-            String s = BossStatus.bossName;
-            this.getFontRenderer().drawStringWithShadow(s, (i / 2 - this.getFontRenderer().getStringWidth(s) / 2), (i1 - 10), 16777215);
-            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-            this.mc.getTextureManager().bindTexture(ICONS);
-        }
+    private void extractBossOverlay(ScaledResolution size) {
+        this.bossOverlay.extractRenderState(size);
     }
 
     private void renderPumpkinOverlay(ScaledResolution scaledRes) {

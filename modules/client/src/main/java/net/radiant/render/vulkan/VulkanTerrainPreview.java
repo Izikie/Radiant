@@ -66,7 +66,9 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private boolean hotbarItem;
     private ScaledResolution itemDecorationSize;
     private ScaledResolution experienceLevelSize;
-    private ScaledResolution selectedItemNameSize;
+    private record HudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits) {}
+
+    private HudText hudText;
     private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, ENTITY_OUTLINE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_CRUMBLING }
 
     private ModelCapture modelCapture;
@@ -453,7 +455,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     public static boolean capturingText() {
         return active != null && (active.signText || active.nameTags != null
                 || active.itemDecorationSize != null || active.experienceLevelSize != null
-                || active.selectedItemNameSize != null);
+                || active.hudText != null);
     }
 
     public static void submitGlyph(int[] vertices) {
@@ -476,9 +478,9 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             preview.terrain.gui.decorations.add(preview.guiGlyph(vertices, preview.itemDecorationSize));
         } else if (preview.experienceLevelSize != null) {
             preview.terrain.gui.experienceLevel.add(preview.guiGlyph(vertices, preview.experienceLevelSize));
-        } else if (preview.selectedItemNameSize != null) {
-            var size = preview.selectedItemNameSize;
-            preview.terrain.gui.selectedItemName.add(format == DefaultVertexFormats.POSITION_TEX
+        } else if (preview.hudText != null) {
+            var size = preview.hudText.size();
+            preview.hudText.blits().add(format == DefaultVertexFormats.POSITION_TEX
                     ? preview.guiGlyph(vertices, size) : preview.guiTextLine(vertices, size));
         } else {
             preview.ensureAtlas(Minecraft.get());
@@ -588,12 +590,25 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         var preview = active;
         if (preview == null || !preview.frameStarted) return;
 
+        preview.submitHudSprite(preview.terrain.gui.contextualBar, size, x, y, textureY, width, height, reference);
+    }
+
+    public static void submitBossBarSprite(ScaledResolution size, int x, int y, int textureY,
+                                         int width, int height, Runnable reference) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        preview.submitHudSprite(preview.terrain.gui.bossOverlay, size, x, y, textureY, width, height, reference);
+    }
+
+    private void submitHudSprite(List<VulkanGuiRenderer.Blit> blits, ScaledResolution size, int x, int y, int textureY,
+                                 int width, int height, Runnable reference) {
         var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
-        preview.terrain.gui.contextualBar.add(VulkanGuiRenderer.Blit.widget(pipeline,
-                preview.terrain.items.boundTexture(), size, x, y, 0, textureY, width, height, cutoff));
-        if (preview.comparison != null && preview.comparison.active()) {
-            preview.comparison.drawOverlay(reference);
+        blits.add(VulkanGuiRenderer.Blit.widget(pipeline,
+                terrain.items.boundTexture(), size, x, y, 0, textureY, width, height, cutoff));
+        if (comparison != null && comparison.active()) {
+            comparison.drawOverlay(reference);
         }
     }
 
@@ -652,12 +667,25 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             render.run();
             return;
         }
-        var previous = preview.selectedItemNameSize;
-        preview.selectedItemNameSize = size;
+        preview.captureHudText(size, preview.terrain.gui.selectedItemName, render);
+    }
+
+    public static void bossTitleText(ScaledResolution size, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        preview.captureHudText(size, preview.terrain.gui.bossOverlay, render);
+    }
+
+    private void captureHudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits, Runnable render) {
+        var previous = hudText;
+        hudText = new HudText(size, blits);
         try {
             render.run();
         } finally {
-            preview.selectedItemNameSize = previous;
+            hudText = previous;
         }
     }
 
