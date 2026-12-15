@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the sleep overlay from `GuiIngame.renderGameOverlay` through 26.3's
-  `Hud.extractSleepOverlay` in `GUI before blur`. Verify the tint, fade and visibility in all four
-  configurations.
-- **Last verified renderer commit.** Production `check.py` at `1238a73f` matched 98/98 populated frames
+- **Next step.** Port the scoreboard sidebar from `GuiIngame.renderScoreboard` through 26.3's
+  `Hud.extractScoreboardSidebar` in `GUI before blur`. Verify objective selection, row order and styling
+  in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `969878f8` matched 107/107 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-3kt2_gxs`). The [boss health overlay fixture](renderer-port/docs/history/hud-boss-overlay.md)
-  matched all 650 populated frames, including 403 with the overlay visible.
+  (`run-71z2tbr_`). The [sleep overlay fixtures](renderer-port/docs/history/hud-sleep-overlay.md)
+  matched all 1,120 populated frames, including 849 with the tint visible.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -32,7 +32,7 @@ ordered section submissions, including translucent order.
   The hotbar decoration fixture also had one VBO frame with one-level RGB differences above the hotbar.
   The initial selected item name production check had a single VBO render-regions frame with one-level
   green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.
-  The sleep overlay, later HUD elements and the remaining frame composition need parity.
+  The scoreboard sidebar, later HUD elements and the remaining frame composition need parity.
 
 ## Where to look
 
