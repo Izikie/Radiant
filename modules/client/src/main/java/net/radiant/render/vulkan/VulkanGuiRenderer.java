@@ -101,6 +101,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
         VIGNETTE("Vignette", new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_COLOR, BlendFactor.ONE, BlendFactor.ZERO)),
         TEXTURED("GUI textured", new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         FILL("GUI fill", null),
+        TRANSLUCENT_FILL("GUI translucent fill",
+                new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         TEXTURED_OPAQUE("GUI textured without blending", null),
         ITEM_ATLAS("GUI premultiplied item atlas",
                 new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
@@ -128,6 +130,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> experienceLevel = new ArrayList<>();
         final List<Blit> selectedItemName = new ArrayList<>();
         final List<Blit> bossOverlay = new ArrayList<>();
+        Blit sleepOverlay;
 
         void clear() {
             blits.clear();
@@ -139,6 +142,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             experienceLevel.clear();
             selectedItemName.clear();
             bossOverlay.clear();
+            sleepOverlay = null;
         }
     }
 
@@ -175,10 +179,15 @@ final class VulkanGuiRenderer implements AutoCloseable {
         itemAtlas.prepare(state, width, height);
         state.blits.addAll(state.decorations);
         state.blits.addAll(state.playerStats);
+        if (state.sleepOverlay != null) {
+            // The sleep stratum tints the boss bar. Legacy XP, jump bars and item names stay above the tint.
+            state.blits.addAll(state.bossOverlay);
+            state.blits.add(state.sleepOverlay);
+        }
         state.blits.addAll(state.contextualBar);
         state.blits.addAll(state.experienceLevel);
         state.blits.addAll(state.selectedItemName);
-        state.blits.addAll(state.bossOverlay);
+        if (state.sleepOverlay == null) state.blits.addAll(state.bossOverlay);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();

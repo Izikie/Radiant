@@ -156,21 +156,7 @@ public class GuiIngame extends Gui {
 
         GlStateManager.disableBlend();
 
-        if (this.mc.player.getSleepTimer() > 0) {
-            GlStateManager.disableDepth();
-            GlStateManager.disableAlpha();
-            int j1 = this.mc.player.getSleepTimer();
-            float f1 = j1 / 100.0F;
-
-            if (f1 > 1.0F) {
-                f1 = 1.0F - (j1 - 100) / 10.0F;
-            }
-
-            int k = (int) (220.0F * f1) << 24 | 1052704;
-            drawRect(0, 0, i, j, k);
-            GlStateManager.enableAlpha();
-            GlStateManager.enableDepth();
-        }
+        this.extractSleepOverlay(scaledresolution);
 
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         int k1 = i / 2 - ContextualBar.WIDTH / 2;
@@ -654,6 +640,25 @@ public class GuiIngame extends Gui {
 
     private void extractBossOverlay(ScaledResolution size) {
         this.bossOverlay.extractRenderState(size);
+    }
+
+    private void extractSleepOverlay(ScaledResolution size) {
+        int sleepTimer = this.mc.player.getSleepTimer();
+        if (sleepTimer <= 0) return;
+
+        float amount = sleepTimer / 100.0F;
+        if (amount > 1.0F) {
+            amount = 1.0F - (sleepTimer - 100) / 10.0F;
+        }
+
+        int color = (int) (220.0F * amount) << 24 | 0x101020;
+        GlStateManager.disableDepth();
+        GlStateManager.disableAlpha();
+        Runnable fill = () -> drawRect(0, 0, size.getScaledWidth(), size.getScaledHeight(), color);
+        VulkanTerrainPreview.submitSleepOverlay(size, color, fill);
+        fill.run();
+        GlStateManager.enableAlpha();
+        GlStateManager.enableDepth();
     }
 
     private void renderPumpkinOverlay(ScaledResolution scaledRes) {

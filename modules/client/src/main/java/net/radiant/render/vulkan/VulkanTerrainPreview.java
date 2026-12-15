@@ -601,6 +601,22 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.submitHudSprite(preview.terrain.gui.bossOverlay, size, x, y, textureY, width, height, reference);
     }
 
+    public static void submitSleepOverlay(ScaledResolution size, int color, Runnable reference) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        preview.terrain.gui.sleepOverlay = new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL,
+                VulkanGuiRenderer.WHITE, 0.0F, 0.0F,
+                (float) (size.getScaledWidth() / size.getScaledWidth_double()),
+                (float) (size.getScaledHeight() / size.getScaledHeight_double()),
+                0.0F, 0.0F, 0.0F, 0.0F,
+                (color >>> 16 & 255) / 255.0F, (color >>> 8 & 255) / 255.0F, (color & 255) / 255.0F,
+                (color >>> 24) / 255.0F, -1.0F);
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(reference);
+        }
+    }
+
     private void submitHudSprite(List<VulkanGuiRenderer.Blit> blits, ScaledResolution size, int x, int y, int textureY,
                                  int width, int height, Runnable reference) {
         var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
