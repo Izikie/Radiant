@@ -66,6 +66,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private boolean hotbarItem;
     private ScaledResolution itemDecorationSize;
     private ScaledResolution experienceLevelSize;
+    private ScaledResolution selectedItemNameSize;
     private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, ENTITY_OUTLINE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_CRUMBLING }
 
     private ModelCapture modelCapture;
@@ -451,7 +452,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     public static boolean capturingText() {
         return active != null && (active.signText || active.nameTags != null
-                || active.itemDecorationSize != null || active.experienceLevelSize != null);
+                || active.itemDecorationSize != null || active.experienceLevelSize != null
+                || active.selectedItemNameSize != null);
     }
 
     public static void submitGlyph(int[] vertices) {
@@ -474,6 +476,10 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             preview.terrain.gui.decorations.add(preview.guiGlyph(vertices, preview.itemDecorationSize));
         } else if (preview.experienceLevelSize != null) {
             preview.terrain.gui.experienceLevel.add(preview.guiGlyph(vertices, preview.experienceLevelSize));
+        } else if (preview.selectedItemNameSize != null) {
+            var size = preview.selectedItemNameSize;
+            preview.terrain.gui.selectedItemName.add(format == DefaultVertexFormats.POSITION_TEX
+                    ? preview.guiGlyph(vertices, size) : preview.guiTextLine(vertices, size));
         } else {
             preview.ensureAtlas(Minecraft.get());
             boolean textured = format == DefaultVertexFormats.POSITION_TEX;
@@ -640,6 +646,21 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
+    public static void selectedItemNameText(ScaledResolution size, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        var previous = preview.selectedItemNameSize;
+        preview.selectedItemNameSize = size;
+        try {
+            render.run();
+        } finally {
+            preview.selectedItemNameSize = previous;
+        }
+    }
+
     private VulkanGuiRenderer.Blit guiGlyph(int[] vertices, ScaledResolution size) {
         double screenWidth = size.getScaledWidth_double();
         double screenHeight = size.getScaledHeight_double();
@@ -654,7 +675,24 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                     (float) (Float.intBitsToFloat(vertices[6]) / screenHeight),
                     Float.intBitsToFloat(vertices[3]), Float.intBitsToFloat(vertices[4]),
                     Float.intBitsToFloat(vertices[13]), Float.intBitsToFloat(vertices[9]),
-                    color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF));
+                    color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF),
+                    (float) (Float.intBitsToFloat(vertices[5]) / screenWidth),
+                    (float) (Float.intBitsToFloat(vertices[15]) / screenWidth));
+        }
+    }
+
+    private VulkanGuiRenderer.Blit guiTextLine(int[] vertices, ScaledResolution size) {
+        double screenWidth = size.getScaledWidth_double();
+        double screenHeight = size.getScaledHeight_double();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            FloatBuffer color = stack.mallocFloat(4);
+            glGetFloatv(GL_CURRENT_COLOR, color);
+            return new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.TEXTURED, VulkanGuiRenderer.WHITE,
+                    (float) (Float.intBitsToFloat(vertices[0]) / screenWidth),
+                    (float) (Float.intBitsToFloat(vertices[7]) / screenHeight),
+                    (float) (Float.intBitsToFloat(vertices[3]) / screenWidth),
+                    (float) (Float.intBitsToFloat(vertices[1]) / screenHeight),
+                    0, 0, 0, 0, color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF));
         }
     }
 

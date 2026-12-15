@@ -65,7 +65,14 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
     // A blit with no standalone image samples the animated block atlas.
     record Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
-                float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff) {
+                float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff,
+                float bottomLeft, float bottomRight) {
+        Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
+             float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff) {
+            this(pipeline, image, left, top, right, bottom, minU, minV, maxU, maxV, red, green, blue, alpha, cutoff,
+                    left, right);
+        }
+
         static Blit widget(Pipeline pipeline, VulkanTextureBindings.Image image, ScaledResolution size,
                            int x, int y, int u, int v, int width, int height, float cutoff) {
             double screenWidth = size.getScaledWidth_double();
@@ -78,8 +85,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
         void buildVertices(ByteBuffer output) {
             // The shared indices use the legacy quad's top-left to bottom-right diagonal.
-            vertex(output, left, bottom, minU, maxV);
-            vertex(output, right, bottom, maxU, maxV);
+            vertex(output, bottomLeft, bottom, minU, maxV);
+            vertex(output, bottomRight, bottom, maxU, maxV);
             vertex(output, right, top, maxU, minV);
             vertex(output, left, top, minU, minV);
         }
@@ -119,6 +126,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> playerStats = new ArrayList<>();
         final List<Blit> contextualBar = new ArrayList<>(2);
         final List<Blit> experienceLevel = new ArrayList<>();
+        final List<Blit> selectedItemName = new ArrayList<>();
 
         void clear() {
             blits.clear();
@@ -128,6 +136,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             playerStats.clear();
             contextualBar.clear();
             experienceLevel.clear();
+            selectedItemName.clear();
         }
     }
 
@@ -166,6 +175,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.playerStats);
         state.blits.addAll(state.contextualBar);
         state.blits.addAll(state.experienceLevel);
+        state.blits.addAll(state.selectedItemName);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();

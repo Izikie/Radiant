@@ -350,30 +350,19 @@ public class GuiIngame extends Gui {
 
     public void renderSelectedItem(ScaledResolution scaledRes) {
         if (this.remainingHighlightTicks > 0 && this.highlightingItemStack != null) {
-            String s = this.highlightingItemStack.getDisplayName();
+            String displayName = this.highlightingItemStack.getDisplayName();
+            String name = this.highlightingItemStack.hasDisplayName() ? Formatting.ITALIC + displayName : displayName;
+            int x = (scaledRes.getScaledWidth() - this.getFontRenderer().getStringWidth(name)) / 2;
+            int y = scaledRes.getScaledHeight() - (this.mc.playerController.shouldDrawHUD() ? 59 : 45);
+            int alpha = Math.min(255, (int) (this.remainingHighlightTicks * 256.0F / 10.0F));
 
-            if (this.highlightingItemStack.hasDisplayName()) {
-                s = Formatting.ITALIC + s;
-            }
-
-            int i = (scaledRes.getScaledWidth() - this.getFontRenderer().getStringWidth(s)) / 2;
-            int j = scaledRes.getScaledHeight() - 59;
-
-            if (!this.mc.playerController.shouldDrawHUD()) {
-                j += 14;
-            }
-
-            int k = (int) (this.remainingHighlightTicks * 256.0F / 10.0F);
-
-            if (k > 255) {
-                k = 255;
-            }
-
-            if (k > 0) {
+            if (alpha > 0) {
                 GlStateManager.pushMatrix();
                 GlStateManager.enableBlend();
                 GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-                this.getFontRenderer().drawStringWithShadow(s, i, j, 16777215 + (k << 24));
+                int color = 0xffffff | (alpha << 24);
+                VulkanTerrainPreview.selectedItemNameText(scaledRes,
+                        () -> this.getFontRenderer().drawStringWithShadow(name, x, y, color));
                 GlStateManager.disableBlend();
                 GlStateManager.popMatrix();
             }
