@@ -65,6 +65,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private ItemFeatureRenderer.Batch itemBatch;
     private boolean hotbarItem;
     private ScaledResolution itemDecorationSize;
+    private ScaledResolution experienceLevelSize;
     private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, ENTITY_OUTLINE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_CRUMBLING }
 
     private ModelCapture modelCapture;
@@ -449,7 +450,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static boolean capturingText() {
-        return active != null && (active.signText || active.nameTags != null || active.itemDecorationSize != null);
+        return active != null && (active.signText || active.nameTags != null
+                || active.itemDecorationSize != null || active.experienceLevelSize != null);
     }
 
     public static void submitGlyph(int[] vertices) {
@@ -469,7 +471,9 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private static void submitText(int[] vertices, VertexFormat format, int mode) {
         VulkanTerrainPreview preview = active;
         if (preview.itemDecorationSize != null) {
-            preview.submitItemCountGlyph(vertices);
+            preview.terrain.gui.decorations.add(preview.guiGlyph(vertices, preview.itemDecorationSize));
+        } else if (preview.experienceLevelSize != null) {
+            preview.terrain.gui.experienceLevel.add(preview.guiGlyph(vertices, preview.experienceLevelSize));
         } else {
             preview.ensureAtlas(Minecraft.get());
             boolean textured = format == DefaultVertexFormats.POSITION_TEX;
@@ -621,21 +625,36 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    private void submitItemCountGlyph(int[] vertices) {
-        double screenWidth = itemDecorationSize.getScaledWidth_double();
-        double screenHeight = itemDecorationSize.getScaledHeight_double();
+    public static void experienceLevelText(ScaledResolution size, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        var previous = preview.experienceLevelSize;
+        preview.experienceLevelSize = size;
+        try {
+            render.run();
+        } finally {
+            preview.experienceLevelSize = previous;
+        }
+    }
+
+    private VulkanGuiRenderer.Blit guiGlyph(int[] vertices, ScaledResolution size) {
+        double screenWidth = size.getScaledWidth_double();
+        double screenHeight = size.getScaledHeight_double();
         var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
-            terrain.gui.decorations.add(new VulkanGuiRenderer.Blit(pipeline, terrain.items.boundTexture(),
+            return new VulkanGuiRenderer.Blit(pipeline, terrain.items.boundTexture(),
                     (float) (Float.intBitsToFloat(vertices[0]) / screenWidth),
                     (float) (Float.intBitsToFloat(vertices[1]) / screenHeight),
                     (float) (Float.intBitsToFloat(vertices[10]) / screenWidth),
                     (float) (Float.intBitsToFloat(vertices[6]) / screenHeight),
                     Float.intBitsToFloat(vertices[3]), Float.intBitsToFloat(vertices[4]),
                     Float.intBitsToFloat(vertices[13]), Float.intBitsToFloat(vertices[9]),
-                    color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF)));
+                    color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF));
         }
     }
 

@@ -330,21 +330,11 @@ public class GuiIngame extends Gui {
         this.renderContextualBar(EXPERIENCE_BAR, scaledRes, x);
 
         if (this.mc.player.experienceLevel > 0) {
-            int k1 = 8453920;
-
-            if (Config.isCustomColors()) {
-                k1 = CustomColors.getExpBarTextColor(k1);
-            }
-
-            String s = "" + this.mc.player.experienceLevel;
-            int l1 = (scaledRes.getScaledWidth() - this.getFontRenderer().getStringWidth(s)) / 2;
-            int i1 = scaledRes.getScaledHeight() - 31 - 4;
-            int j1 = 0;
-            this.getFontRenderer().drawString(s, l1 + 1, i1, 0);
-            this.getFontRenderer().drawString(s, l1 - 1, i1, 0);
-            this.getFontRenderer().drawString(s, l1, i1 + 1, 0);
-            this.getFontRenderer().drawString(s, l1, i1 - 1, 0);
-            this.getFontRenderer().drawString(s, l1, i1, k1);
+            int defaultColor = 0x80ff20;
+            int color = Config.isCustomColors() ? CustomColors.getExpBarTextColor(defaultColor) : defaultColor;
+            int level = this.mc.player.experienceLevel;
+            VulkanTerrainPreview.experienceLevelText(scaledRes,
+                    () -> ContextualBar.extractExperienceLevel(scaledRes, this.getFontRenderer(), level, color));
         }
     }
 

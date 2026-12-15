@@ -118,6 +118,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> decorations = new ArrayList<>();
         final List<Blit> playerStats = new ArrayList<>();
         final List<Blit> contextualBar = new ArrayList<>(2);
+        final List<Blit> experienceLevel = new ArrayList<>();
 
         void clear() {
             blits.clear();
@@ -126,6 +127,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             decorations.clear();
             playerStats.clear();
             contextualBar.clear();
+            experienceLevel.clear();
         }
     }
 
@@ -163,6 +165,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.decorations);
         state.blits.addAll(state.playerStats);
         state.blits.addAll(state.contextualBar);
+        state.blits.addAll(state.experienceLevel);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();
