@@ -94,7 +94,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         VIGNETTE("Vignette", new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_COLOR, BlendFactor.ONE, BlendFactor.ZERO)),
         TEXTURED("GUI textured", new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         FILL("GUI fill", null),
-        GLYPH("GUI glyph", null),
+        TEXTURED_OPAQUE("GUI textured without blending", null),
         ITEM_ATLAS("GUI premultiplied item atlas",
                 new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         CROSSHAIR("Crosshair", BlendFunction.INVERT);
@@ -117,6 +117,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         // The legacy durability strip covers the lower glyph pixels when both decorations share a slot.
         final List<Blit> decorations = new ArrayList<>();
         final List<Blit> playerStats = new ArrayList<>();
+        final List<Blit> contextualBar = new ArrayList<>(2);
 
         void clear() {
             blits.clear();
@@ -124,6 +125,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             items.clear();
             decorations.clear();
             playerStats.clear();
+            contextualBar.clear();
         }
     }
 
@@ -160,6 +162,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         itemAtlas.prepare(state, width, height);
         state.blits.addAll(state.decorations);
         state.blits.addAll(state.playerStats);
+        state.blits.addAll(state.contextualBar);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();

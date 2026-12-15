@@ -4,6 +4,9 @@ import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.contextualbar.ContextualBar;
+import net.minecraft.client.gui.contextualbar.ExperienceBar;
+import net.minecraft.client.gui.contextualbar.JumpableVehicleBar;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
@@ -50,6 +53,8 @@ public class GuiIngame extends Gui {
     private static final ResourceLocation VIGNETTE_TEX_PATH = new ResourceLocation("textures/misc/vignette.png");
     private static final ResourceLocation WIDGETS_TEX_PATH = new ResourceLocation("textures/gui/widgets.png");
     private static final ResourceLocation PUMPKIN_BLUR_TEX_PATH = new ResourceLocation("textures/misc/pumpkinblur.png");
+    private static final ContextualBar EXPERIENCE_BAR = new ExperienceBar();
+    private static final ContextualBar JUMPABLE_VEHICLE_BAR = new JumpableVehicleBar();
     private final Random rand = new Random();
     private final Minecraft mc;
     private final RenderItem itemRenderer;
@@ -166,7 +171,7 @@ public class GuiIngame extends Gui {
         }
 
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        int k1 = i / 2 - 91;
+        int k1 = i / 2 - ContextualBar.WIDTH / 2;
 
         if (this.mc.player.isRidingHorse()) {
             this.renderHorseJumpBar(scaledresolution, k1);
@@ -318,34 +323,11 @@ public class GuiIngame extends Gui {
     }
 
     public void renderHorseJumpBar(ScaledResolution scaledRes, int x) {
-        this.mc.getTextureManager().bindTexture(Gui.ICONS);
-        float f = this.mc.player.getHorseJumpPower();
-        int i = 182;
-        int j = (int) (f * (i + 1));
-        int k = scaledRes.getScaledHeight() - 32 + 3;
-        this.drawTexturedModalRect(x, k, 0, 84, i, 5);
-
-        if (j > 0) {
-            this.drawTexturedModalRect(x, k, 0, 89, j, 5);
-        }
-
+        this.renderContextualBar(JUMPABLE_VEHICLE_BAR, scaledRes, x);
     }
 
     public void renderExpBar(ScaledResolution scaledRes, int x) {
-        this.mc.getTextureManager().bindTexture(Gui.ICONS);
-        int i = this.mc.player.xpBarCap();
-
-        if (i > 0) {
-            int j = 182;
-            int k = (int) (this.mc.player.experience * (j + 1));
-            int l = scaledRes.getScaledHeight() - 32 + 3;
-            this.drawTexturedModalRect(x, l, 0, 64, j, 5);
-
-            if (k > 0) {
-                this.drawTexturedModalRect(x, l, 0, 69, k, 5);
-            }
-        }
-
+        this.renderContextualBar(EXPERIENCE_BAR, scaledRes, x);
 
         if (this.mc.player.experienceLevel > 0) {
             int k1 = 8453920;
@@ -364,6 +346,16 @@ public class GuiIngame extends Gui {
             this.getFontRenderer().drawString(s, l1, i1 - 1, 0);
             this.getFontRenderer().drawString(s, l1, i1, k1);
         }
+    }
+
+    private void renderContextualBar(ContextualBar bar, ScaledResolution size, int x) {
+        this.mc.getTextureManager().bindTexture(Gui.ICONS);
+        int y = size.getScaledHeight() - ContextualBar.MARGIN_BOTTOM - ContextualBar.HEIGHT;
+        bar.extractBackground(this.mc.player, (textureY, width) -> {
+            Runnable reference = () -> this.drawTexturedModalRect(x, y, 0, textureY, width, ContextualBar.HEIGHT);
+            VulkanTerrainPreview.submitContextualBarSprite(size, x, y, textureY, width, ContextualBar.HEIGHT, reference);
+            reference.run();
+        });
     }
 
     public void renderSelectedItem(ScaledResolution scaledRes) {

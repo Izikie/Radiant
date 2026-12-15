@@ -573,6 +573,20 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
+    public static void submitContextualBarSprite(ScaledResolution size, int x, int y, int textureY,
+                                                 int width, int height, Runnable reference) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
+        float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
+        preview.terrain.gui.contextualBar.add(VulkanGuiRenderer.Blit.widget(pipeline,
+                preview.terrain.items.boundTexture(), size, x, y, 0, textureY, width, height, cutoff));
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(reference);
+        }
+    }
+
     public static void withHotbarItem(Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
@@ -610,7 +624,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private void submitItemCountGlyph(int[] vertices) {
         double screenWidth = itemDecorationSize.getScaledWidth_double();
         double screenHeight = itemDecorationSize.getScaledHeight_double();
-        var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.GLYPH;
+        var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
