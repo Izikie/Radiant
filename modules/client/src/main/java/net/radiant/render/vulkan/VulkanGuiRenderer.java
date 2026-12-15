@@ -116,20 +116,22 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<ItemFeatureRenderer.Batch> items = new ArrayList<>(HOTBAR_SLOTS);
         // The legacy durability strip covers the lower glyph pixels when both decorations share a slot.
         final List<Blit> decorations = new ArrayList<>();
+        final List<Blit> playerStats = new ArrayList<>();
 
         void clear() {
             blits.clear();
             hotbar.clear();
             items.clear();
             decorations.clear();
+            playerStats.clear();
         }
     }
 
     private final VulkanDevice device;
     private final EnumMap<Pipeline, BackendRenderPipeline> pipelines = new EnumMap<>(Pipeline.class);
     private final IdentityHashMap<VulkanTextureBindings.Image, VulkanTexture> textures = new IdentityHashMap<>();
-    private final GpuBuffer vertices;
-    private final GpuBufferSlice.MappedView mapped;
+    private GpuBuffer vertices;
+    private GpuBufferSlice.MappedView mapped;
 
     VulkanGuiRenderer(VulkanDevice device, int colorFormat, int depthFormat) {
         this.device = device;
@@ -150,9 +152,6 @@ final class VulkanGuiRenderer implements AutoCloseable {
                 pipelines.put(type, RenderPearlPlatform.compilePipeline(device, pipeline, colorFormat, depthFormat));
             }
         }
-        vertices = device.createBuffer(() -> "GUI vertices", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE,
-                (HUD_QUADS + HOTBAR_SLOTS + DECORATION_QUADS) * QUAD_BYTES);
-        mapped = vertices.map(false, true);
     }
 
     void prepare(RenderState state, VulkanGuiItemAtlas itemAtlas, int width, int height) {
@@ -160,11 +159,23 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.hotbar.clear();
         itemAtlas.prepare(state, width, height);
         state.blits.addAll(state.decorations);
+        state.blits.addAll(state.playerStats);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();
             return true;
         });
+        if (state.blits.isEmpty()) return;
+        long bytes = (long) state.blits.size() * QUAD_BYTES;
+        if (vertices == null || vertices.size() < bytes) {
+            long capacity = vertices == null ? (HUD_QUADS + HOTBAR_SLOTS + DECORATION_QUADS) * QUAD_BYTES
+                    : vertices.size() * 2;
+            if (mapped != null) mapped.close();
+            if (vertices != null) vertices.close();
+            vertices = device.createBuffer(() -> "GUI vertices", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE,
+                    Math.max(bytes, capacity));
+            mapped = vertices.map(false, true);
+        }
         var output = mapped.data().duplicate().order(ByteOrder.nativeOrder());
         for (Blit blit : state.blits) {
             if (blit.image() != null) {
@@ -191,8 +202,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
     @Override
     public void close() {
         for (VulkanTexture texture : textures.values()) texture.close();
-        mapped.close();
-        vertices.close();
+        if (mapped != null) mapped.close();
+        if (vertices != null) vertices.close();
         for (BackendRenderPipeline pipeline : pipelines.values()) pipeline.close();
     }
 }

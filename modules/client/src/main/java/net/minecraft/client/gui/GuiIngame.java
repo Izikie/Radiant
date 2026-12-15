@@ -511,15 +511,15 @@ public class GuiIngame extends Gui {
                     int j3 = i1 + i3 * 8;
 
                     if (i3 * 2 + 1 < k2) {
-                        this.drawTexturedModalRect(j3, j2, 34, 9, 9, 9);
+                        this.drawPlayerStat(scaledRes, j3, j2, 34, 9);
                     }
 
                     if (i3 * 2 + 1 == k2) {
-                        this.drawTexturedModalRect(j3, j2, 25, 9, 9, 9);
+                        this.drawPlayerStat(scaledRes, j3, j2, 25, 9);
                     }
 
                     if (i3 * 2 + 1 > k2) {
-                        this.drawTexturedModalRect(j3, j2, 16, 9, 9, 9);
+                        this.drawPlayerStat(scaledRes, j3, j2, 16, 9);
                     }
                 }
             }
@@ -557,31 +557,31 @@ public class GuiIngame extends Gui {
                     k4 = 5;
                 }
 
-                this.drawTexturedModalRect(i4, j4, 16 + k3 * 9, 9 * k4, 9, 9);
+                this.drawPlayerStat(scaledRes, i4, j4, 16 + k3 * 9, 9 * k4);
 
                 if (flag) {
                     if (i6 * 2 + 1 < j) {
-                        this.drawTexturedModalRect(i4, j4, j6 + 54, 9 * k4, 9, 9);
+                        this.drawPlayerStat(scaledRes, i4, j4, j6 + 54, 9 * k4);
                     }
 
                     if (i6 * 2 + 1 == j) {
-                        this.drawTexturedModalRect(i4, j4, j6 + 63, 9 * k4, 9, 9);
+                        this.drawPlayerStat(scaledRes, i4, j4, j6 + 63, 9 * k4);
                     }
                 }
 
                 if (f2 <= 0.0F) {
                     if (i6 * 2 + 1 < i) {
-                        this.drawTexturedModalRect(i4, j4, j6 + 36, 9 * k4, 9, 9);
+                        this.drawPlayerStat(scaledRes, i4, j4, j6 + 36, 9 * k4);
                     }
 
                     if (i6 * 2 + 1 == i) {
-                        this.drawTexturedModalRect(i4, j4, j6 + 45, 9 * k4, 9, 9);
+                        this.drawPlayerStat(scaledRes, i4, j4, j6 + 45, 9 * k4);
                     }
                 } else {
                     if (f2 == f1 && f1 % 2.0F == 1.0F) {
-                        this.drawTexturedModalRect(i4, j4, j6 + 153, 9 * k4, 9, 9);
+                        this.drawPlayerStat(scaledRes, i4, j4, j6 + 153, 9 * k4);
                     } else {
-                        this.drawTexturedModalRect(i4, j4, j6 + 144, 9 * k4, 9, 9);
+                        this.drawPlayerStat(scaledRes, i4, j4, j6 + 144, 9 * k4);
                     }
 
                     f2 -= 2.0F;
@@ -610,24 +610,24 @@ public class GuiIngame extends Gui {
                     }
 
                     int j9 = j1 - k6 * 8 - 9;
-                    this.drawTexturedModalRect(j9, j7, 16 + k8 * 9, 27, 9, 9);
+                    this.drawPlayerStat(scaledRes, j9, j7, 16 + k8 * 9, 27);
 
                     if (flag1) {
                         if (k6 * 2 + 1 < l) {
-                            this.drawTexturedModalRect(j9, j7, l7 + 54, 27, 9, 9);
+                            this.drawPlayerStat(scaledRes, j9, j7, l7 + 54, 27);
                         }
 
                         if (k6 * 2 + 1 == l) {
-                            this.drawTexturedModalRect(j9, j7, l7 + 63, 27, 9, 9);
+                            this.drawPlayerStat(scaledRes, j9, j7, l7 + 63, 27);
                         }
                     }
 
                     if (k6 * 2 + 1 < k) {
-                        this.drawTexturedModalRect(j9, j7, l7 + 36, 27, 9, 9);
+                        this.drawPlayerStat(scaledRes, j9, j7, l7 + 36, 27);
                     }
 
                     if (k6 * 2 + 1 == k) {
-                        this.drawTexturedModalRect(j9, j7, l7 + 45, 27, 9, 9);
+                        this.drawPlayerStat(scaledRes, j9, j7, l7 + 45, 27);
                     }
                 }
             } else if (entity instanceof EntityLivingBase entitylivingbase) {
@@ -676,13 +676,18 @@ public class GuiIngame extends Gui {
 
                 for (int l8 = 0; l8 < k7 + i8; ++l8) {
                     if (l8 < k7) {
-                        this.drawTexturedModalRect(j1 - l8 * 8 - 9, j2, 16, 18, 9, 9);
+                        this.drawPlayerStat(scaledRes, j1 - l8 * 8 - 9, j2, 16, 18);
                     } else {
-                        this.drawTexturedModalRect(j1 - l8 * 8 - 9, j2, 25, 18, 9, 9);
+                        this.drawPlayerStat(scaledRes, j1 - l8 * 8 - 9, j2, 25, 18);
                     }
                 }
             }
         }
+    }
+
+    private void drawPlayerStat(ScaledResolution size, int x, int y, int u, int v) {
+        VulkanTerrainPreview.submitPlayerStat(size, x, y, u, v, () -> this.drawTexturedModalRect(x, y, u, v, 9, 9));
+        this.drawTexturedModalRect(x, y, u, v, 9, 9);
     }
 
     private void renderBossHealth() {

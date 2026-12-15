@@ -562,6 +562,17 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         return active != null && active.hotbarItem;
     }
 
+    public static void submitPlayerStat(ScaledResolution size, int x, int y, int u, int v, Runnable reference) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        preview.terrain.gui.playerStats.add(VulkanGuiRenderer.Blit.widget(VulkanGuiRenderer.Pipeline.TEXTURED,
+                preview.terrain.items.boundTexture(), size, x, y, u, v, 9, 9, glGetFloat(GL_ALPHA_TEST_REF)));
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(reference);
+        }
+    }
+
     public static void withHotbarItem(Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
