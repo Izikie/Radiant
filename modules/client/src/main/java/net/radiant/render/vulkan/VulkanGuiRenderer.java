@@ -9,6 +9,7 @@ import com.mojang.renderpearl.backend.api.BackendRenderPipeline.CreateInfo;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
+import com.mojang.renderpearl.util.TextureViewAndSampler;
 import net.minecraft.client.gui.ScaledResolution;
 
 import java.nio.ByteBuffer;
@@ -24,6 +25,7 @@ import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_vertex_shader;
 /** Prepares extracted GUI elements as textured quads for the main target. */
 final class VulkanGuiRenderer implements AutoCloseable {
     private static final int HUD_QUADS = 6;
+    private static final int HOTBAR_SLOTS = 9;
     private static final int STRIDE = 9 * Float.BYTES;
     private static final int QUAD_BYTES = 4 * STRIDE;
     private static final String VERTEX = """
@@ -87,6 +89,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
     enum Pipeline {
         VIGNETTE("Vignette", new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_COLOR, BlendFactor.ONE, BlendFactor.ZERO)),
         TEXTURED("GUI textured", new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
+        ITEM_ATLAS("GUI premultiplied item atlas",
+                new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         CROSSHAIR("Crosshair", BlendFunction.INVERT);
 
         final String label;
@@ -103,10 +107,12 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> blits = new ArrayList<>(HUD_QUADS);
         // OpenGL extracts the hotbar before the crosshair. GuiRenderer consumes it in the next stratum.
         final List<Blit> hotbar = new ArrayList<>(2);
+        final List<ItemFeatureRenderer.Batch> items = new ArrayList<>(HOTBAR_SLOTS);
 
         void clear() {
             blits.clear();
             hotbar.clear();
+            items.clear();
         }
     }
 
@@ -134,13 +140,14 @@ final class VulkanGuiRenderer implements AutoCloseable {
             }
         }
         vertices = device.createBuffer(() -> "GUI vertices", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE,
-                HUD_QUADS * QUAD_BYTES);
+                (HUD_QUADS + HOTBAR_SLOTS) * QUAD_BYTES);
         mapped = vertices.map(false, true);
     }
 
-    void prepare(RenderState state) {
+    void prepare(RenderState state, VulkanGuiItemAtlas itemAtlas, int width, int height) {
         state.blits.addAll(state.hotbar);
         state.hotbar.clear();
+        itemAtlas.prepare(state, width, height);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();
@@ -155,13 +162,15 @@ final class VulkanGuiRenderer implements AutoCloseable {
         }
     }
 
-    void draw(RenderState state, VulkanRenderPass pass, VulkanGpuBuffer quadIndices, VulkanTexture atlas) {
+    void draw(RenderState state, VulkanRenderPass pass, VulkanGpuBuffer quadIndices, VulkanTexture atlas,
+              VulkanGuiItemAtlas itemAtlas) {
         pass.setIndexBuffer(quadIndices, IndexType.INT);
         for (int index = 0; index < state.blits.size(); index++) {
             Blit blit = state.blits.get(index);
-            VulkanTexture texture = blit.image() == null ? atlas : textures.get(blit.image());
+            TextureViewAndSampler texture = blit.pipeline() == Pipeline.ITEM_ATLAS ? itemAtlas.binding()
+                    : (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
             pass.setPipeline(pipelines.get(blit.pipeline()));
-            pass.setUniform(0, texture.renderPearlBinding());
+            pass.setUniform(0, texture);
             pass.setVertexBuffer(0, vertices.slice(index * QUAD_BYTES, QUAD_BYTES));
             pass.drawIndexed(6, 1, 0, 0, 0);
         }

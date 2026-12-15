@@ -38,6 +38,10 @@ final class VulkanFogState {
         return constants;
     }
 
+    Vector4f project(Vector4f position) {
+        return transform.transform(position);
+    }
+
     static String shaderHeader(VkDevice device) {
         return shaderHeader(device, "");
     }

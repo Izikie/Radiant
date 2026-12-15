@@ -1,5 +1,6 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.frontend.shaders.SPIRVModule;
 import org.lwjgl.system.MemoryStack;
@@ -165,11 +166,15 @@ final class VulkanGraphics {
     }
 
     static void viewport(MemoryStack stack, VkCommandBuffer commands, int x, int y, int width, int height) {
+        viewport(stack, commands, x, y, width, height, new RenderArea(x, y, width, height));
+    }
+
+    static void viewport(MemoryStack stack, VkCommandBuffer commands, int x, int y, int width, int height, RenderArea clip) {
         VkViewport.Buffer viewport = VkViewport.calloc(1, stack);
         viewport.get(0).x(x).y(y).width(width).height(height).maxDepth(1.0f);
         VkRect2D.Buffer scissor = VkRect2D.calloc(1, stack);
-        scissor.get(0).extent().set(width, height);
-        scissor.get(0).offset().set(x, y);
+        scissor.get(0).extent().set(clip.width(), clip.height());
+        scissor.get(0).offset().set(clip.x(), clip.y());
         vkCmdSetViewport(commands, 0, viewport);
         vkCmdSetScissor(commands, 0, scissor);
     }

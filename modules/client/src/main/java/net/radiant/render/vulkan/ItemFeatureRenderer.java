@@ -78,6 +78,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         private final List<Submit> models = new ArrayList<>();
         private int bytes;
         private int colorOffset;
+        private int firstVertex;
 
         int vertexCount() {
             return bytes / (WORDS_PER_VERTEX * Integer.BYTES);
@@ -85,6 +86,28 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
         boolean isEmpty() {
             return models.isEmpty();
+        }
+
+        RenderArea screenBounds(int width, int height) {
+            float minX = width, minY = height, maxX = 0, maxY = 0;
+            var position = new Vector4f();
+            for (Submit model : models) {
+                for (int i = 0; i < model.quads.length; i += WORDS_PER_VERTEX) {
+                    model.pose.project(position.set(Float.intBitsToFloat(model.quads[i]),
+                            Float.intBitsToFloat(model.quads[i + 1]), Float.intBitsToFloat(model.quads[i + 2]), 1));
+                    float x = (position.x / position.w * 0.5F + 0.5F) * width;
+                    float y = (position.y / position.w * 0.5F + 0.5F) * height;
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
+                }
+            }
+            int left = Math.clamp((int) Math.floor(minX), 0, width);
+            int bottom = Math.clamp((int) Math.floor(minY), 0, height);
+            int right = Math.clamp((int) Math.ceil(maxX), left, width);
+            int top = Math.clamp((int) Math.ceil(maxY), bottom, height);
+            return new RenderArea(left, bottom, right - left, top - bottom);
         }
 
         void append(Batch phase) {
@@ -1383,8 +1406,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
-    void prepare(Submissions submissions) {
-        if (submissions.isEmpty() && renderPearlTextures.isEmpty()) return;
+    void prepare(Submissions submissions, List<Batch> guiItems) {
+        if (submissions.isEmpty() && guiItems.isEmpty() && renderPearlTextures.isEmpty()) return;
         var image = submissions.glintTexture;
         if (image != null && glintImage != image) {
             var replacement = image.uploadSampled(renderDevice, "Item glint");
@@ -1395,8 +1418,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
         // Keep textures referenced by an already submitted draw until that frame finishes.
         var images = Collections.newSetFromMap(new IdentityHashMap<VulkanTextureBindings.Image, Boolean>());
         images.addAll(submissions.textureImages.values());
-        var batches = List.of(submissions.drops, submissions.litParticles, submissions.firstPersonItems,
-                submissions.screenEffects, submissions.debugCrosshair, submissions.entityOutlines);
+        var batches = new ArrayList<>(List.of(submissions.drops, submissions.litParticles, submissions.firstPersonItems,
+                submissions.screenEffects, submissions.debugCrosshair, submissions.entityOutlines));
+        batches.addAll(guiItems);
         int geometryBytes = 0;
         int models = 0;
         for (Batch batch : batches) {
@@ -1429,6 +1453,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         int colorOffset = geometryBytes;
         for (Batch batch : batches) {
             batch.colorOffset = colorOffset;
+            batch.firstVertex = target.position() / WORDS_PER_VERTEX;
             for (Submit model : batch.models) {
                 target.put(model.quads);
                 model.tint.get(colorOffset, colors);
@@ -1470,6 +1495,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 }
             }
         }
+    }
+
+    void drawGuiItem(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
+                     VulkanTexture atlas, VulkanTexture whiteLightmap, Batch batch, RenderArea area) {
+        draw(pass, terrain, indices, atlas, whiteLightmap, batch, batch.firstVertex, area);
     }
 
     void draw(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,

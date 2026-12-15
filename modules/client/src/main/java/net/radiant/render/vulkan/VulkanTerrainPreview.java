@@ -63,6 +63,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private Extraction frame;
     private boolean frameStarted;
     private ItemFeatureRenderer.Batch itemBatch;
+    private boolean hotbarItem;
     private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, ENTITY_OUTLINE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_CRUMBLING }
 
     private ModelCapture modelCapture;
@@ -294,7 +295,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    public static void clearFirstPersonReferenceDepth() {
+    public static void clearReferenceDepth() {
         VulkanTerrainPreview preview = active;
         if (preview != null && preview.frameStarted && preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawSky(() -> glClear(GL_DEPTH_BUFFER_BIT));
@@ -550,6 +551,29 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 selection.run();
             });
         }
+    }
+
+    public static boolean capturingHotbarItem() {
+        return active != null && active.hotbarItem;
+    }
+
+    public static void withHotbarItem(Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        var batch = new ItemFeatureRenderer.Batch();
+        var previous = preview.itemBatch;
+        preview.itemBatch = batch;
+        preview.hotbarItem = true;
+        try {
+            render.run();
+        } finally {
+            preview.hotbarItem = false;
+            preview.itemBatch = previous;
+        }
+        if (!batch.isEmpty()) preview.terrain.gui.items.add(batch);
     }
 
     private static void submitGuiBlit(VulkanGuiRenderer.Pipeline pipeline, ScaledResolution size,

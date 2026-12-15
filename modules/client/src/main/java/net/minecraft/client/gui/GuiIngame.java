@@ -96,6 +96,7 @@ public class GuiIngame extends Gui {
         int i = scaledresolution.getScaledWidth();
         int j = scaledresolution.getScaledHeight();
         this.mc.entityRenderer.setupOverlayRendering();
+        VulkanTerrainPreview.clearReferenceDepth();
         GlStateManager.enableBlend();
 
         if (Config.isVignetteEnabled()) {
@@ -821,7 +822,7 @@ public class GuiIngame extends Gui {
                 GlStateManager.translate((-(xPos + 8)), (-(yPos + 12)), 0.0F);
             }
 
-            this.itemRenderer.renderItemAndEffectIntoGUI(itemstack, xPos, yPos);
+            VulkanTerrainPreview.withHotbarItem(() -> this.itemRenderer.renderItemAndEffectIntoGUI(itemstack, xPos, yPos));
 
             if (f > 0.0F) {
                 GlStateManager.popMatrix();
