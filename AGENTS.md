@@ -18,20 +18,21 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the selected item name from `GuiIngame.renderSelectedItem` through 26.3's
-  `Hud.extractSelectedItemName` in `GUI before blur`. Verify position, styling, fade and visibility
-  in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `17af6c71` matched 108/108 populated frames
+- **Next step.** Port the boss health overlay from `GuiIngame.renderBossHealth` through 26.3's
+  `Hud.extractBossOverlay` and `BossHealthOverlay.extractRenderState` in `GUI before blur`.
+  Verify the title, bar fill and visibility in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `d98e6703` matched 107/107 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-3x4sc_6a`). The [experience-level fixture](renderer-port/docs/history/hud-experience-level.md)
-  matched all 611 populated frames, including 228 with the outlined number visible.
+  (`run-cbkno8b4`). The [selected item name fixture](renderer-port/docs/history/hud-selected-item-name.md)
+  matched all 604 populated frames, including 366 with the name visible.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
   intermittent world differences remain open and are listed in the [world sweep](renderer-port/docs/history/world-rendering-sweep.md).
   The hotbar decoration fixture also had one VBO frame with one-level RGB differences above the hotbar.
-  Sky shader compilation uses Radiant's shaderc path. The selected item name, later HUD elements and the
-  remaining frame composition need parity.
+  The initial selected item name production check had a single VBO render-regions frame with one-level
+  green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.
+  The boss health overlay, later HUD elements and the remaining frame composition need parity.
 
 ## Where to look
 
