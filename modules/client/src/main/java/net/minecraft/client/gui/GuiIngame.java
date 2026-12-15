@@ -239,22 +239,7 @@ public class GuiIngame extends Gui {
         }
 
         Scoreboard scoreboard = this.mc.world.getScoreboard();
-        ScoreObjective scoreobjective = null;
-        ScorePlayerTeam scoreplayerteam = scoreboard.getPlayersTeam(this.mc.player.getName());
-
-        if (scoreplayerteam != null) {
-            int i1 = scoreplayerteam.getChatFormat().getColorIndex();
-
-            if (i1 >= 0) {
-                scoreobjective = scoreboard.getObjectiveInDisplaySlot(3 + i1);
-            }
-        }
-
-        ScoreObjective scoreobjective1 = scoreobjective != null ? scoreobjective : scoreboard.getObjectiveInDisplaySlot(1);
-
-        if (scoreobjective1 != null) {
-            this.renderScoreboard(scoreobjective1, scaledresolution);
-        }
+        this.extractScoreboardSidebar(scoreboard, scaledresolution);
 
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
@@ -263,7 +248,7 @@ public class GuiIngame extends Gui {
         GlStateManager.translate(0.0F, (j - 48), 0.0F);
         this.persistantChatGUI.drawChat(this.updateCounter);
         GlStateManager.popMatrix();
-        scoreobjective1 = scoreboard.getObjectiveInDisplaySlot(0);
+        ScoreObjective scoreobjective1 = scoreboard.getObjectiveInDisplaySlot(0);
 
         if (this.mc.gameSettings.keyBindPlayerList.isKeyDown() && (!this.mc.isIntegratedServerRunning() || this.mc.player.sendQueue.getPlayerInfoMap().size() > 1 || scoreobjective1 != null)) {
             this.overlayPlayerList.updatePlayerList(true);
@@ -377,6 +362,22 @@ public class GuiIngame extends Gui {
         }
     }
 
+    private void extractScoreboardSidebar(Scoreboard scoreboard, ScaledResolution scaledRes) {
+        ScoreObjective teamObjective = null;
+        ScorePlayerTeam team = scoreboard.getPlayersTeam(this.mc.player.getName());
+        if (team != null) {
+            int color = team.getChatFormat().getColorIndex();
+            if (color >= 0) {
+                teamObjective = scoreboard.getObjectiveInDisplaySlot(3 + color);
+            }
+        }
+
+        ScoreObjective objective = teamObjective != null ? teamObjective : scoreboard.getObjectiveInDisplaySlot(1);
+        if (objective != null) {
+            VulkanTerrainPreview.scoreboardSidebar(scaledRes, () -> this.renderScoreboard(objective, scaledRes));
+        }
+    }
+
     private void renderScoreboard(ScoreObjective objective, ScaledResolution scaledRes) {
         Scoreboard scoreboard = objective.getScoreboard();
         Collection<Score> collection = scoreboard.getSortedScores(objective);
@@ -409,17 +410,23 @@ public class GuiIngame extends Gui {
             String s2 = Formatting.RED + "" + score1.getScorePoints();
             int k = j1 - j * this.getFontRenderer().FONT_HEIGHT;
             int l = scaledRes.getScaledWidth() - k1 + 2;
-            drawRect(l1 - 2, k, l, k + this.getFontRenderer().FONT_HEIGHT, 1342177280);
+            drawScoreboardBackground(l1 - 2, k, l, k + this.getFontRenderer().FONT_HEIGHT, 0x50000000);
             this.getFontRenderer().drawString(s1, l1, k, 553648127);
             this.getFontRenderer().drawString(s2, l - this.getFontRenderer().getStringWidth(s2), k, 553648127);
 
             if (j == collection.size()) {
                 String s3 = objective.getDisplayName();
-                drawRect(l1 - 2, k - this.getFontRenderer().FONT_HEIGHT - 1, l, k - 1, 1610612736);
-                drawRect(l1 - 2, k - 1, l, k, 1342177280);
+                drawScoreboardBackground(l1 - 2, k - this.getFontRenderer().FONT_HEIGHT - 1, l, k - 1, 0x60000000);
+                drawScoreboardBackground(l1 - 2, k - 1, l, k, 0x50000000);
                 this.getFontRenderer().drawString(s3, l1 + i / 2 - this.getFontRenderer().getStringWidth(s3) / 2, k - this.getFontRenderer().FONT_HEIGHT, 553648127);
             }
         }
+    }
+
+    private static void drawScoreboardBackground(int left, int top, int right, int bottom, int color) {
+        drawRect(left, top, right, bottom, color);
+        VulkanTerrainPreview.submitScoreboardBackground(left, top, right, bottom, color,
+                () -> drawRect(left, top, right, bottom, color));
     }
 
     private void renderPlayerStats(ScaledResolution scaledRes) {

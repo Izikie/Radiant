@@ -695,6 +695,33 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureHudText(size, preview.terrain.gui.bossOverlay, render);
     }
 
+    public static void scoreboardSidebar(ScaledResolution size, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        preview.captureHudText(size, preview.terrain.gui.scoreboardSidebar, render);
+    }
+
+    public static void submitScoreboardBackground(int left, int top, int right, int bottom, int color, Runnable reference) {
+        var preview = active;
+        if (preview == null || preview.hudText == null) return;
+
+        var size = preview.hudText.size();
+        double screenWidth = size.getScaledWidth_double();
+        double screenHeight = size.getScaledHeight_double();
+        float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
+        preview.hudText.blits().add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL,
+                VulkanGuiRenderer.WHITE, (float) (left / screenWidth), (float) (top / screenHeight),
+                (float) (right / screenWidth), (float) (bottom / screenHeight), 0, 0, 0, 0,
+                (color >>> 16 & 255) / 255.0F, (color >>> 8 & 255) / 255.0F, (color & 255) / 255.0F,
+                (color >>> 24) / 255.0F, cutoff));
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(reference);
+        }
+    }
+
     private void captureHudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits, Runnable render) {
         var previous = hudText;
         hudText = new HudText(size, blits);
@@ -728,10 +755,11 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private VulkanGuiRenderer.Blit guiTextLine(int[] vertices, ScaledResolution size) {
         double screenWidth = size.getScaledWidth_double();
         double screenHeight = size.getScaledHeight_double();
+        var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
-            return new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.TEXTURED, VulkanGuiRenderer.WHITE,
+            return new VulkanGuiRenderer.Blit(pipeline, VulkanGuiRenderer.WHITE,
                     (float) (Float.intBitsToFloat(vertices[0]) / screenWidth),
                     (float) (Float.intBitsToFloat(vertices[7]) / screenHeight),
                     (float) (Float.intBitsToFloat(vertices[3]) / screenWidth),

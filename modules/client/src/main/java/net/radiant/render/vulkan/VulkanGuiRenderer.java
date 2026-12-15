@@ -130,6 +130,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> experienceLevel = new ArrayList<>();
         final List<Blit> selectedItemName = new ArrayList<>();
         final List<Blit> bossOverlay = new ArrayList<>();
+        final List<Blit> scoreboardSidebar = new ArrayList<>();
         Blit sleepOverlay;
 
         void clear() {
@@ -142,6 +143,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             experienceLevel.clear();
             selectedItemName.clear();
             bossOverlay.clear();
+            scoreboardSidebar.clear();
             sleepOverlay = null;
         }
     }
@@ -188,6 +190,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.experienceLevel);
         state.blits.addAll(state.selectedItemName);
         if (state.sleepOverlay == null) state.blits.addAll(state.bossOverlay);
+        state.blits.addAll(state.scoreboardSidebar);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();
