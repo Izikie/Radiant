@@ -30,6 +30,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
     private static final int DECORATION_QUADS = HOTBAR_SLOTS * (2 * 11 + 3);
     private static final int STRIDE = 9 * Float.BYTES;
     private static final int QUAD_BYTES = 4 * STRIDE;
+    // RenderPearl's draw path requires a descriptor even for a solid fill.
+    static final VulkanTextureBindings.Image WHITE = VulkanTextureBindings.Image.nearestArgb(1, 1, new int[]{-1});
     private static final String VERTEX = """
             #version 450
             layout(location=0) in vec2 guiPosition;
@@ -45,15 +47,6 @@ final class VulkanGuiRenderer implements AutoCloseable {
                 texCoord = uv;
                 vertexColor = tint;
                 cutoff = alphaCutoff;
-            }
-            """;
-    private static final String FILL_FRAGMENT = """
-            #version 450
-            layout(location=1) flat in vec4 vertexColor;
-            layout(location=0) out vec4 color;
-
-            void main() {
-                color = vertexColor;
             }
             """;
     private static final String FRAGMENT = """
@@ -141,18 +134,16 @@ final class VulkanGuiRenderer implements AutoCloseable {
     VulkanGuiRenderer(VulkanDevice device, int colorFormat, int depthFormat) {
         this.device = device;
         try (var vertex = VulkanGraphics.spirvModule(VERTEX, ShaderType.VERTEX, shaderc_glsl_vertex_shader, "gui_blit.vert");
-             var fragment = VulkanGraphics.spirvModule(FRAGMENT, ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "gui_blit.frag");
-             var fill = VulkanGraphics.spirvModule(FILL_FRAGMENT, ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "gui_fill.frag")) {
+             var fragment = VulkanGraphics.spirvModule(FRAGMENT, ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "gui_blit.frag")) {
             for (Pipeline type : Pipeline.values()) {
                 var pipeline = new CreateInfo(type.label, List.of(new CreateInfo.Shader("GUI blit", "main", vertex),
-                        new CreateInfo.Shader(type.label, "main", type == Pipeline.FILL ? fill : fragment)),
+                        new CreateInfo.Shader("GUI blit", "main", fragment)),
                         List.of(new CreateInfo.VertexBuffer(0, STRIDE, 0)),
                         List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RG32_FLOAT),
                                 new CreateInfo.AttribBinding(0, 1, 2 * Float.BYTES, GpuFormat.RG32_FLOAT),
                                 new CreateInfo.AttribBinding(0, 2, 4 * Float.BYTES, GpuFormat.RGBA32_FLOAT),
                                 new CreateInfo.AttribBinding(0, 3, 8 * Float.BYTES, GpuFormat.R32_FLOAT)),
-                        type == Pipeline.FILL ? List.of()
-                                : List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)),
+                        List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)),
                         0, null, PolygonMode.FILL, false,
                         List.of(type.blend == null ? ColorTargetState.DEFAULT : new ColorTargetState(type.blend)),
                         PrimitiveTopology.TRIANGLES);
@@ -188,12 +179,10 @@ final class VulkanGuiRenderer implements AutoCloseable {
         pass.setIndexBuffer(quadIndices, IndexType.INT);
         for (int index = 0; index < state.blits.size(); index++) {
             Blit blit = state.blits.get(index);
+            TextureViewAndSampler texture = blit.pipeline() == Pipeline.ITEM_ATLAS ? itemAtlas.binding()
+                    : (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
             pass.setPipeline(pipelines.get(blit.pipeline()));
-            if (blit.pipeline() != Pipeline.FILL) {
-                TextureViewAndSampler texture = blit.pipeline() == Pipeline.ITEM_ATLAS ? itemAtlas.binding()
-                        : (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
-                pass.setUniform(0, texture);
-            }
+            pass.setUniform(0, texture);
             pass.setVertexBuffer(0, vertices.slice(index * QUAD_BYTES, QUAD_BYTES));
             pass.drawIndexed(6, 1, 0, 0, 0);
         }

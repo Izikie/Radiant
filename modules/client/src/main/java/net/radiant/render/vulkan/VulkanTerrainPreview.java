@@ -621,7 +621,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (width > 0 || (width < 0 && !glIsEnabled(GL_CULL_FACE))) {
             double screenWidth = size.getScaledWidth_double();
             double screenHeight = size.getScaledHeight_double();
-            preview.terrain.gui.decorations.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.FILL, null,
+            preview.terrain.gui.decorations.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.FILL, VulkanGuiRenderer.WHITE,
                     (float) (Math.min(x, x + width) / screenWidth), (float) (y / screenHeight),
                     (float) (Math.max(x, x + width) / screenWidth), (float) ((y + height) / screenHeight),
                     0, 0, 0, 0, (red & 255) / 255.0F, (green & 255) / 255.0F, (blue & 255) / 255.0F, 1, -1));
