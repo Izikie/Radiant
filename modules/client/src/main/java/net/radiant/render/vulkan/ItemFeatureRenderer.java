@@ -45,6 +45,7 @@ import static org.lwjgl.vulkan.VK10.*;
 /** Executes ordered item model submissions using Radiant's legacy item lighting. */
 final class ItemFeatureRenderer implements AutoCloseable {
     private static final int WORDS_PER_VERTEX = 7;
+    private static final int WIDE_LINE_WORDS_PER_VERTEX = WORDS_PER_VERTEX + 3;
     private static final int VIEWPORT_OFFSET = VulkanFogState.BYTES + 4 * Float.BYTES;
     private static final int CONSTANTS = VIEWPORT_OFFSET + 2 * Float.BYTES;
     private static final int UNIFORM_BYTES = Math.ceilDiv(CONSTANTS, 16) * 16;
@@ -839,11 +840,13 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     .replace("color.a = texel.a;", "");
             String solidHeader = header.replace("layout(push_constant)", "layout(std140, set=0, binding=3)");
             String wideLineVertex = itemVertex
+                    .replace("layout(location=0) out vec2 uv;",
+                            "layout(location=6) in vec3 previousEndpoint;\nlayout(location=0) out vec2 uv;")
                     .replace("vertexColor.rgb * modelTint.rgb * diffuse", "vertexColor.rgb * modelTint.rgb")
                     .replace("vec4 clip = draw.transform * p;", """
                             vec4 other = vec4(texCoord, diffuse, 1);
                             vec4 clip = expandWideLine(draw.transform * p, draw.transform * other,
-                                    draw.viewport, eyeZ, dot(draw.eyeZ, other));""");
+                                    draw.transform * vec4(previousEndpoint, 1), draw.viewport, eyeZ, dot(draw.eyeZ, other));""");
             String wideLineFragment = untexturedItemFragment.replace("applyFog(color.rgb, eyeZ)",
                     "applyFog(color.rgb, wideLineEyeZ())");
             String vertexColorFragment = """
@@ -1205,24 +1208,36 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     private BackendRenderPipeline compileLinePipeline(String name, List<CreateInfo.Shader> shaders, DepthStencilState depthStencil,
                                                      int colorFormat, int depthFormat, float width) {
-        var topology = width > 1 && !nativeWideLines ? PrimitiveTopology.TRIANGLES : PrimitiveTopology.DEBUG_LINES;
+        boolean expanded = width > 1 && !nativeWideLines;
+        var topology = expanded ? PrimitiveTopology.TRIANGLES : PrimitiveTopology.DEBUG_LINES;
         return compileFeaturePipeline(name, shaders, depthStencil, VK_CULL_MODE_NONE, ColorTargetState.DEFAULT,
-                colorFormat, depthFormat, topology, width);
+                colorFormat, depthFormat, topology, width, expanded);
     }
 
     private BackendRenderPipeline compileFeaturePipeline(String name, List<CreateInfo.Shader> shaders, DepthStencilState depthStencil,
                                                          int cullMode, ColorTargetState colorTarget,
                                                          int colorFormat, int depthFormat, PrimitiveTopology topology, float width) {
+        return compileFeaturePipeline(name, shaders, depthStencil, cullMode, colorTarget, colorFormat, depthFormat, topology, width, false);
+    }
+
+    private BackendRenderPipeline compileFeaturePipeline(String name, List<CreateInfo.Shader> shaders, DepthStencilState depthStencil,
+                                                         int cullMode, ColorTargetState colorTarget, int colorFormat, int depthFormat,
+                                                         PrimitiveTopology topology, float width, boolean expandedLine) {
+        var attributes = new ArrayList<>(List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RGB32_FLOAT),
+                new CreateInfo.AttribBinding(0, 1, 12, GpuFormat.RGBA8_UNORM),
+                new CreateInfo.AttribBinding(0, 2, 16, GpuFormat.RG32_FLOAT),
+                new CreateInfo.AttribBinding(0, 3, 24, GpuFormat.R32_FLOAT),
+                new CreateInfo.AttribBinding(1, 4, 0, GpuFormat.RGBA32_FLOAT),
+                new CreateInfo.AttribBinding(1, 5, 16, GpuFormat.RGBA32_FLOAT)));
+        int wordsPerVertex = WORDS_PER_VERTEX;
+        if (expandedLine) {
+            wordsPerVertex = WIDE_LINE_WORDS_PER_VERTEX;
+            attributes.add(new CreateInfo.AttribBinding(0, 6, WORDS_PER_VERTEX * Integer.BYTES, GpuFormat.RGB32_FLOAT));
+        }
         var state = new CreateInfo(name, shaders,
-                List.of(new CreateInfo.VertexBuffer(0, WORDS_PER_VERTEX * Integer.BYTES, 0),
+                List.of(new CreateInfo.VertexBuffer(0, wordsPerVertex * Integer.BYTES, 0),
                         new CreateInfo.VertexBuffer(1, MODEL_COLOR_BYTES, 1)),
-                List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RGB32_FLOAT),
-                        new CreateInfo.AttribBinding(0, 1, 12, GpuFormat.RGBA8_UNORM),
-                        new CreateInfo.AttribBinding(0, 2, 16, GpuFormat.RG32_FLOAT),
-                        new CreateInfo.AttribBinding(0, 3, 24, GpuFormat.R32_FLOAT),
-                        new CreateInfo.AttribBinding(1, 4, 0, GpuFormat.RGBA32_FLOAT),
-                        new CreateInfo.AttribBinding(1, 5, 16, GpuFormat.RGBA32_FLOAT)),
-                FEATURE_UNIFORMS, 0, depthStencil, PolygonMode.FILL, cullMode != VK_CULL_MODE_NONE, List.of(colorTarget), topology);
+                attributes, FEATURE_UNIFORMS, 0, depthStencil, PolygonMode.FILL, cullMode != VK_CULL_MODE_NONE, List.of(colorTarget), topology);
         return RenderPearlPlatform.compilePipeline(renderDevice, state, colorFormat, depthFormat, width,
                 cullMode == VK_CULL_MODE_FRONT_BIT);
     }
@@ -1620,7 +1635,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             if (!nativeWideLines && (model.material == Material.GIZMO_WIDE_LINES
                     || model.material == Material.GIZMO_OUTLINE_WIDE_LINES || model.material == Material.WIDE_FISHING_LINE)) {
                 data.putFloat(VIEWPORT_OFFSET, width).putFloat(VIEWPORT_OFFSET + Float.BYTES, height);
-                drawWideLineFallback(pass, model.quads, instance);
+                drawWideLineFallback(pass, model.quads, instance, model.material == Material.WIDE_FISHING_LINE);
                 return;
             }
             if (nonIndexed) {
@@ -1635,17 +1650,18 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
-    private void drawWideLineFallback(RenderPassBackend pass, int[] segments, int instance) {
+    private void drawWideLineFallback(RenderPassBackend pass, int[] segments, int instance, boolean strip) {
         var memory = renderDevice.createCommandEncoder().transientMemory();
         int vertexCount = segments.length / (2 * WORDS_PER_VERTEX) * VulkanWideLines.VERTICES_PER_SEGMENT;
-        try (var expanded = memory.allocateGpuMapped((long) vertexCount * WORDS_PER_VERTEX * Integer.BYTES,
+        try (var expanded = memory.allocateGpuMapped((long) vertexCount * WIDE_LINE_WORDS_PER_VERTEX * Integer.BYTES,
                 Float.BYTES, GpuBuffer.USAGE_VERTEX)) {
             var target = expanded.data().asIntBuffer();
             for (int first = 0; first < segments.length; first += 2 * WORDS_PER_VERTEX) {
                 int second = first + WORDS_PER_VERTEX;
+                int previous = strip && first != 0 ? first - 2 * WORDS_PER_VERTEX : first;
                 // The expansion shader takes the second endpoint from the UV and lighting attributes.
                 for (int vertex = 0; vertex < VulkanWideLines.VERTICES_PER_SEGMENT; vertex++) {
-                    target.put(segments, first, 4).put(segments, second, 3);
+                    target.put(segments, first, 4).put(segments, second, 3).put(segments, previous, 3);
                 }
             }
             pass.setVertexBuffer(0, expanded.slice());

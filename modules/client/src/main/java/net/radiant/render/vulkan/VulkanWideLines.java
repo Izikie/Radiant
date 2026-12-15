@@ -8,6 +8,7 @@ final class VulkanWideLines {
             layout(location=4) flat out vec4 lineEnds;
             layout(location=5) flat out vec3 lineDepth;
             layout(location=6) flat out vec4 lineEye;
+            layout(location=7) flat out vec2 linePrevious;
 
             vec2 clipLine(vec4 start, vec4 end) {
                 vec2 interval = vec2(0, 1);
@@ -23,7 +24,7 @@ final class VulkanWideLines {
                 return interval;
             }
 
-            vec4 expandWideLine(vec4 start, vec4 end, vec2 viewport, float startEye, float endEye) {
+            vec4 expandWideLine(vec4 start, vec4 end, vec4 previous, vec2 viewport, float startEye, float endEye) {
                 vec2 interval = clipLine(start, end);
                 vec4 a = mix(start, end, interval.x);
                 vec4 b = mix(start, end, interval.y);
@@ -35,6 +36,11 @@ final class VulkanWideLines {
                 vec2 minor = xMajor ? vec2(0, 1) : vec2(1, 0);
                 vec2 major = xMajor ? vec2(sign(delta.x), 0) : vec2(0, sign(delta.y));
                 lineEnds = vec4(first, last);
+                linePrevious = first;
+                if (interval.x == 0.0) {
+                    vec4 prior = mix(previous, start, clipLine(previous, start).x);
+                    if (prior.w > 0.0) linePrevious = (prior.xy / prior.w * 0.5 + 0.5) * viewport;
+                }
                 lineDepth = vec3(a.z / a.w, b.z / b.w, xMajor ? 0.0 : 1.0);
                 lineEye = vec4(mix(startEye, endEye, interval.x) / a.w,
                         mix(startEye, endEye, interval.y) / b.w, 1.0 / a.w, 1.0 / b.w);
@@ -52,6 +58,7 @@ final class VulkanWideLines {
             layout(location=4) flat in vec4 lineEnds;
             layout(location=5) flat in vec3 lineDepth;
             layout(location=6) flat in vec4 lineEye;
+            layout(location=7) flat in vec2 linePrevious;
 
             vec2 rotateDiamond(vec2 p) {
                 return vec2(p.x + p.y, p.x - p.y);
@@ -65,6 +72,14 @@ final class VulkanWideLines {
                 float t = clamp(tRaw, 0.0, 1.0);
                 // OpenGL chooses the major-axis span with the center line and widens it along the minor axis.
                 float minorPosition = mix(lineEnds[minor], lineEnds[minor + 2], t);
+                // At a strip join, the center of the first column can still lie on the preceding segment.
+                vec2 incoming = lineEnds.xy - linePrevious;
+                float previousDistance = pixel[major] - linePrevious[major];
+                if (tRaw < 0.0 && abs(incoming[major]) >= abs(incoming[minor])
+                        && incoming[major] * (lineEnds[major + 2] - lineEnds[major]) > 0.0
+                        && abs(previousDistance) <= abs(incoming[major]) && previousDistance * incoming[major] >= 0.0) {
+                    minorPosition = mix(linePrevious[minor], lineEnds[minor], previousDistance / incoming[major]);
+                }
                 if (abs(pixel[minor] - (floor(minorPosition - 0.5) + 1.0)) > 0.5) discard;
                 pixel[minor] = floor(mix(lineEnds[minor], lineEnds[minor + 2], tRaw)) + 0.5;
                 vec2 start = lineEnds.xy - pixel - vec2(0.0001, 0.00001);

@@ -90,7 +90,7 @@ final class VulkanBlockOutlinePipeline implements AutoCloseable {
                 vec4 clip = draw.transform * p;
                 #if !WIDE_LINES
                 vec4 other = vec4(otherEndpoint, 1);
-                clip = expandWideLine(clip, draw.transform * other, draw.viewport, eyeZ, dot(draw.eyeZ, other));
+                clip = expandWideLine(clip, draw.transform * other, clip, draw.viewport, eyeZ, dot(draw.eyeZ, other));
                 #endif
                 #if !OPENGL_CLIP_DEPTH
                 clip.z = (clip.z + clip.w) * 0.5;
