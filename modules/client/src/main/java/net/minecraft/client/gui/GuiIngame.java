@@ -177,31 +177,7 @@ public class GuiIngame extends Gui {
             this.overlayDebug.renderDebugInfo(scaledresolution);
         }
 
-        if (this.recordPlayingUpFor > 0) {
-            float f2 = this.recordPlayingUpFor - partialTicks;
-            int l1 = (int) (f2 * 255.0F / 20.0F);
-
-            if (l1 > 255) {
-                l1 = 255;
-            }
-
-            if (l1 > 8) {
-                GlStateManager.pushMatrix();
-                GlStateManager.translate((i / 2), (j - 68), 0.0F);
-                GlStateManager.enableBlend();
-                GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-                int l = 16777215;
-
-                if (this.recordIsPlaying) {
-                    l = MathHelper.hsvToRGB(f2 / 50.0F, 0.7F, 0.6F) & 16777215;
-                }
-
-                this.getFontRenderer().drawString(this.recordPlaying, -this.getFontRenderer().getStringWidth(this.recordPlaying) / 2, -4, l + (l1 << 24 & -16777216));
-                GlStateManager.disableBlend();
-                GlStateManager.popMatrix();
-            }
-
-        }
+        this.extractOverlayMessage(scaledresolution, partialTicks);
 
         if (this.titlesTimer > 0) {
             float f3 = this.titlesTimer - partialTicks;
@@ -260,6 +236,24 @@ public class GuiIngame extends Gui {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.disableLighting();
         GlStateManager.enableAlpha();
+    }
+
+    private void extractOverlayMessage(ScaledResolution size, float partialTicks) {
+        if (this.recordPlayingUpFor <= 0) return;
+
+        float remaining = this.recordPlayingUpFor - partialTicks;
+        int alpha = Math.min(255, (int) (remaining * 255.0F / 20.0F));
+        if (alpha <= 8) return;
+
+        FontRenderer font = this.getFontRenderer();
+        int x = size.getScaledWidth() / 2 - font.getStringWidth(this.recordPlaying) / 2;
+        int y = size.getScaledHeight() - 72;
+        int rgb = this.recordIsPlaying ? MathHelper.hsvToRGB(remaining / 50.0F, 0.7F, 0.6F) : 0xffffff;
+        int color = (alpha << 24) | (rgb & 0xffffff);
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        VulkanTerrainPreview.overlayMessageText(size, () -> font.drawString(this.recordPlaying, x, y, color));
+        GlStateManager.disableBlend();
     }
 
     protected void renderTooltip(ScaledResolution sr, float partialTicks) {
