@@ -21,35 +21,17 @@ ordered section submissions, including translucent order.
 - **Next step.** Port the hotbar item icons from `GuiIngame.renderHotbarItem` through 26.3's
   `Hud.extractSlot` and `GuiRenderer` item-atlas submission. Draw them above the hotbar widgets
   in `GUI before blur`. Verify normal items, enchanted glint and the pickup animation in all four configurations.
-- **Last verified renderer commit.** At `473158a7`, the hotbar background and selected-slot highlight
-  draw after the crosshair in `GUI before blur`. Production `check.py` matched 109/109 populated
-  frames after rebuilding without fixture overrides (`run-2w9ukd19`). The fixture (`run-a5vhbc1e`)
-  matched 276/276 populated frames, including 180 with both sprites visible. Both checks covered
-  all four configurations with zero differing RGB pixels and zero Vulkan validation errors.
-- **Remaining gap.** `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` remain as native fallback branches
-  in `ItemFeatureRenderer`. The default VBO trace at `24a736bb` (`run-ubgzoqg4`) and the nested spawner
-  trace at `50006d0c` (`run-vis25t8q`) did not exercise them. The active guardian beam and slime shell
-  sequence at `71b431ec` (`run-y_fkayy0`, VBOs) selected RenderPearl for the following models.
-  One initial guardian fixture frame (`run-9anl19ad`, display lists with render regions, sample 20)
-  differed by one green-channel level on nine target pig pixels. The discrepancy did not recur in
-  the same-mode rerun. Its cause remains open.
-  In the initial wither-skull production run (`run-dsqtsru4`, display lists, sample 10),
-  774 arm pixels differed by one green-channel level
-  before terrain appeared. The difference did not recur in the fixtures or production rerun. Its cause remains open.
-  In the first fireball production rebuild (`run-tsuk_x8z`, display lists, sample 20),
-  1,833 first-person arm pixels differed by one blue-channel level during the block gallery.
-  The difference did not recur in the production rerun. Its cause remains open.
-  The block selection outline, fishing line and F3 crosshair fallbacks without the line-rasterization extension remain unverified.
-  Two-pixel entity gizmos still use a one-pixel Vulkan fallback without that extension.
-  One initial banner fixture frame (`run-dfa4wuau`, VBO sample 22) differed by one green-channel level on 135
-  standing banner pixels. The difference did not recur in the longer fixture or denser VBO runs.
-  Sky shader compilation uses Radiant's shaderc path.
-  The item-frame fixture differed by one red-channel level on the same enchanted sword pixel at `7f0663fc`
-  (`run-wh1oi4h7`, display lists with render regions, sample 19) and `d6464a70` (`run-o0dqj7_g`, VBOs, sample 43).
-  The live-glint VBO rerun matched 52/52 frames. The cause remains open. Other entity and block-entity
-  draws, the hotbar items and decorations, later 2D HUD elements, and remaining frame composition need parity. The initial `living-overlays`
-  run also showed a one-level red difference on one hurt warmup frame. One production rerun
-  (`run-swdyiwm8`) differed on one block-gallery pixel. The causes remain open.
+- **Last verified renderer commit.** Production `check.py` at `3b11275a` matched 96/96 populated frames
+  across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
+  (`run-4nxxo37l`). The [world sweep](renderer-port/docs/history/world-rendering-sweep.md) records the
+  entity and block-entity galleries, all three RenderPearl model fallback branches, local and remote
+  players, and the forced line fallback comparisons.
+- **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
+  and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
+  The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
+  intermittent world differences remain open and are listed in the world sweep. Sky shader compilation
+  uses Radiant's shaderc path. Hotbar items and decorations, later HUD elements, and the remaining
+  frame composition need parity.
 
 ## Where to look
 
