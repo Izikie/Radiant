@@ -10,7 +10,8 @@ and clears that depth when the crosshair is the first HUD draw.
 The existing visibility check combines F3, hidden HUD, the player's reduced-debug flag and the
 client's reduced-debug option. Radiant's third-person camera still submits the 3D axes with its
 legacy camera offset. The one-pixel aliased Vulkan pipeline uses Bresenham rasterization when
-`VK_EXT_line_rasterization` is available. Coverage with the default line mode remains unverified.
+`VK_EXT_line_rasterization` is available. The [forced fallback sweep](world-rendering-sweep.md#line-rasterization-without-the-extension)
+matched 442/442 frames with the selection outline suppressed across all four configurations.
 
 ## Same-frame comparisons
 

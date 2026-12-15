@@ -1,0 +1,149 @@
+# World rendering sweep
+
+## Current state
+
+Production `check.py` at `3b11275a` matched 96/96 populated frames across all four configurations
+(`run-4nxxo37l`). The entity and block-entity gallery matched 124/124 frames with ordinary poses and
+124/124 with the hurt-state control. The three model fallback branches matched 112/112 frames.
+The fishing fallback matched 47/47 frames at both widths with the extension disabled.
+All these runs reported zero Vulkan validation errors.
+
+The isolated F3 fallback matched 442/442 frames and the main hitbox fixture matched 144/144.
+The selection-outline fixture matched all 55 populated frames and differed at four pixels on
+one warmup frame. Floor-level wide gizmo edges remain open in a separate VBO fixture. The live
+player suite matched 144/148 frames, with one-level RGB differences on swords and a sleeve.
+
+The gallery and player fixtures copy the native OpenGL draw framebuffer at the end of the world pass and compare it
+with Vulkan from the same frame. The gallery covers four groups of entity renders and one group of block entities.
+The player fixture introduces a fake player through the integrated server's player-list, spawn, equipment, movement
+and animation packets. It samples the remote player from first person and the local player from both F5 views.
+
+## Entity attachments
+
+Minecraft 26.3 submits mooshroom mushrooms, the iron golem's flower and the enderman's carried block through
+`BlockModelRenderState`. At `3bf8e3dd`, Radiant submits its corresponding baked block quads through the existing
+RenderPearl block model pipeline at each layer's legacy pose. At `7c43b6be`, the mooshroom's mirrored transform uses
+the existing reversed quad indices to preserve OpenGL's front-face culling. The optional mooshroom texture follows
+the existing model-part capture.
+
+26.3's `ItemInHandLayer` submits the held item's render state after applying the arm pose. Its snow golem head
+layer uses block model render state. At `df22e8fc` and `82cd5f1b`, Radiant submits its baked third-person held
+items and headgear at the original layer location through the transformed item path, including depth-write state
+and both foil layers. The snow golem pumpkin uses the original 1.8.9 item model.
+
+The initial native-frame capture (`run-b70xx2v9`) showed the missing mushrooms, pumpkin and mob weapons. The
+first rerun (`run-l6lymla_`) matched the weapons and pumpkin. It still showed incorrect visible mushroom faces,
+which led to the winding correction.
+
+At `7c43b6be`, the native-frame gallery (`run-zd52zm53`) matched 31/31 populated frames in each configuration,
+124/124 overall, with zero Vulkan validation errors. It included the mooshroom, raised golem flower, enderman
+carried block, snow golem pumpkin, and held weapons, alongside the other gallery entities. The block-entity phase
+included chests, enchanting table, sign, spawner, banner, skull, beacon, end portal and moving piston.
+Production `check.py` (`run-nc569bca`) matched 102/102 populated frames with zero validation errors.
+
+A separate hurt-state probe (`run-m9helvqq`) reproduced missing damage tint on the mushrooms and pumpkin.
+The paired captures bounded the differences to those attachments. At `5d225e88`, textured block and transformed
+item submissions capture the current overlay color just as the living model submissions do.
+The hurt-state rerun (`run-l6go664y`) matched 124/124 populated native frames with zero validation errors across
+all four configurations. It held the two entities in their hurt state while the corresponding phases ran.
+
+## Living-model fallback submissions
+
+At `3168ed00`, `MODEL_BLEND`, `OPAQUE_MODEL` and `LIVING_TRANSLUCENT` submit through RenderPearl with
+their existing model textures, per-draw uniforms and ordered quad data. The opaque branch preserves its
+cull variants. Both source-alpha branches remain unculled, with depth writes enabled for `MODEL_BLEND`
+and disabled for `LIVING_TRANSLUCENT`.
+
+The forced-branch fixture uses the guest's posed base model in all three states. It records `OPAQUE_MODEL`
+in the remote first-person phase, `MODEL_BLEND` in rear F5 and `LIVING_TRANSLUCENT` in front F5.
+With plain weapons it matched 28/28 populated native-frame comparisons in each configuration, 112/112 overall
+with zero Vulkan validation errors (`run-q6y2mv_l`).
+
+## Local and remote players
+
+The packet-spawned guest used the Steve skin, a gold helmet, iron boots and a diamond sword. The local player
+used the Alex skin, a diamond helmet, gold boots and an iron sword. The fixture logged swings for both players,
+both local F5 views, and the guest's name tag. The normal live-foil run (`run-g9ac5o5z`) matched 97/111 populated
+frames. The other 14 frames had 18 differing pixels in total and a maximum channel difference of one.
+All four configurations reported zero Vulkan validation errors.
+
+The OpenGL feedback probe (`run-8c0b9zec`) measured 40,000 third-person glint texture coordinate components.
+Accumulating X first for every slot matched 35,049 components. Changing the accumulation order in slots 1 and 2
+matched all 40,000. At `648383b9`, third-person foil uses that slot order, which the item-frame path already uses.
+The follow-up native capture (`run-62ske8sj`) matched 144/148 frames. Both render-region configurations
+matched 37/37. With render regions off, display lists differed on 32 sleeve pixels during rear F5 warmup
+and two sword pixels during front F5. VBOs differed on two sword pixels across two frames.
+Every delta was one channel level, and all four configurations reported zero validation errors.
+
+## Line rasterization without the extension
+
+The fixtures disable the optional Vulkan line-rasterization feature on the RX 7900 XT. At `6c46850e`, the
+entity gizmo fallback uses the selection outline's two one-pixel lines offset along the minor window axis.
+At `eceddc31`, fishing preserves the OpenGL line width inherited from block selection. The wider pipeline uses
+the same expansion with fishing's depth writes enabled.
+With the extension enabled, the fishing fixture (`run-d_49cxrm`) matched 70/70 populated frames with zero
+validation errors across all four configurations. It exercised both widths with both bobbers and lines visible.
+
+The [initial line fallback comparisons](archive/world-rendering-sweep.md#initial-line-fallback-comparisons) record
+the original endpoint differences, the failed offset probes and the OpenGL feedback that identified the center-line rule.
+
+All 198 differing pixels in saved images from the initial F3 fixture (`run-x45vl8cf`) had the selection
+outline's 40% black blend. The F3 control suppresses block selection outlines on both backends while
+exercising the direction axes and their visibility settings.
+The control showed visible axes in 159 frames at three first-person camera angles. Its separate PNG
+comparison matched all 67 saved pairs.
+
+At `78e161d5`, the two-pixel fallback expands each segment to a quad. The fragment shader tests
+the original line's diamond exit along the major axis and computes the two minor-axis pixels at
+that position. It clamps minor-axis interpolation at a segment endpoint and preserves perspective
+fog and projected depth. The same shader serves entity gizmos, selection outlines and fishing lines.
+The entity gizmo fixture (`run-0591_py7`) matched 144/144 populated frames across all four configurations,
+including one- and two-pixel lines in clear, partially occluded and covered poses. An independent
+comparison matched all 40 saved PNG pairs. Production `check.py` matched 101/101 populated frames
+(`run-jrwjs4k5`). Both runs reported zero Vulkan validation errors.
+
+The selection-outline sweep (`run-c20wnzep`) matched all 55 populated frames. One display-list
+warmup sample with zero visible terrain differed at four outline pixels as the selection fixture
+settled. The run therefore reported FAIL for display lists without render regions.
+
+The fishing fixture at `78e161d5` (`run-49mr20by`) matched all 23 one-pixel frames. Each of the
+24 wide frames had two extra Vulkan pixels. OpenGL feedback (`run-q45owlos`) placed both pixels
+in columns whose centers still lay on the previous strip segment. At `8ddbd936`, the fishing
+fallback used the preceding segment for the minor-axis position in those columns. The rerun
+(`run-fheopwvd`) moved the extra pixels to the opposite side of the line. OpenGL drew the
+pixel common to both spans. At `c63588f4`, the fallback intersects the spans at these joins.
+At `3b11275a`, the shader also uses the viewport origin for the world and outline-mask targets.
+With the line-rasterization extension disabled, the fishing rerun (`run-2xyow7at`) matched all
+47 populated frames across all four configurations, including the one-pixel and inherited two-pixel
+phases with both bobbers and lines visible. Vulkan reported zero validation errors.
+
+The VBO spectator control (`run-r7wkj4au`) logged the two-pixel gizmo draw in the outline mask
+and matched all 13 frames with that mask active. The overall run matched 19/30 populated frames
+with zero validation errors. The other 11 frames each missed the same 70 white pixels on floor-level
+edges in the ordinary world view.
+A one-unit D24 depth bias reduced the remaining difference to eight missing pixels in each
+of the same 11 frames (`run-_537nvna`). The native line extension control matched 29/29 frames
+(`run-2afsegni`). The bias stayed in the fixture.
+
+Production `check.py` at `3b11275a` passed both before and after the controls. The runs matched
+97/97 (`run-y7z8vrqb`) and 96/96 (`run-4nxxo37l`) populated frames across all four configurations,
+each with zero differing RGB pixels and zero Vulkan validation errors.
+
+## Previously recorded differences
+
+| Run and sample | Observed difference in the saved PNGs |
+| --- | --- |
+| `run-9anl19ad`, list with regions, 20 | Nine target pig pixels changed from RGB (130, 77, 76) to (130, 78, 76). |
+| `run-dsqtsru4`, list, 10 | 774 arm pixels shared a one-level green decrease, before terrain was populated. |
+| `run-tsuk_x8z`, list, 20 | 1,833 arm pixels shared a one-level blue decrease during the block gallery. |
+| `run-dfa4wuau`, VBO, 22 | 135 banner pixels increased by one green level across two source colors. |
+| `run-wh1oi4h7`, list with regions, 19, and `run-o0dqj7_g`, VBO, 43 | The same enchanted sword pixel at (468, 248) changed from RGB (81, 89, 230) to (82, 89, 230). |
+| `run-6kpc7yf7`, VBO with regions, 17 | 54 pixels on the hurt pig dropped one red level across several source colors. |
+| `run-swdyiwm8`, list, 7, and `run-jvdq04u4`, list, 17 | The same log texture pixel at (479, 254) changed from RGB (25, 20, 13) to (42, 34, 22). Both runs captured it in the production block gallery. |
+| `run-2a9r3e_u`, list with regions, 26 | 27 local-player forearm pixels in rear F5 changed from RGB (226, 208, 187) to (226, 208, 186). This replay fixture predates third-person item submission. |
+| `run-g9ac5o5z`, list, 27 | One pixel on the guest's foil-covered sword during the front F5 warmup changed from RGB (65, 137, 202) to (65, 137, 203). |
+
+The one-level differences on individual lit surfaces are consistent with a color rounding threshold.
+The log pixel's channels follow the exact 40% black blend, which points to block selection-outline coverage. The item-frame
+glint delta occurred at the same screen coordinate in two configurations. The PNGs establish the patterns,
+and the exact arithmetic or sampling choice responsible remains open for each case.

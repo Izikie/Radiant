@@ -1,5 +1,7 @@
 # Terrain parity measurements
 
+- <a id="world-rendering-sweep"></a>[World rendering sweep](history/world-rendering-sweep.md) · `3b11275a` (96 exact production frames, native-frame galleries, forced model and line fallbacks, and open differences)
+
 - <a id="renderpearl-translucent-terrain"></a>[RenderPearl translucent terrain](history/renderpearl-translucent-terrain.md) · `065ae20f` (107 exact populated frames across all four configurations)
 - <a id="renderpearl-opaque-terrain"></a>[RenderPearl opaque terrain](history/renderpearl-opaque-terrain.md) · `9c5ad9ca` (119 exact populated frames across all four configurations)
 - <a id="renderpearl-main-world-pass"></a>[RenderPearl main world pass](history/renderpearl-main-world-pass.md) · `2e78531c` (116 exact populated frames across all four configurations)
@@ -18,7 +20,7 @@
 - <a id="fancy-overworld-clouds"></a>[Fancy overworld clouds](history/fancy-overworld-clouds.md) · `b9825147`, `0c30f6ea` (316 visible fancy-cloud frames in the exact four-mode RenderPearl fixture)
 - <a id="rain-and-snow"></a>[Rain and snow](history/rain-and-snow.md) · `975895a7`, `537bcc59` (180 exact RenderPearl fixture frames across all four configurations, including 119 wet frames with both textures)
 - <a id="world-border"></a>[World border](history/world-border.md) · `7ad19f64`, `ec791378` (420 exact RenderPearl fixture frames across all four configurations)
-- <a id="block-selection-outline"></a>[Block selection outline](history/block-selection-outline.md) · `6bd11fbe`, `6cc0da09` (149 exact RenderPearl fixture frames across all four configurations)
+- <a id="block-selection-outline"></a>[Block selection outline](history/block-selection-outline.md) · `6bd11fbe`, `6cc0da09`, `78e161d5` (149 exact native fixture frames and 55 exact populated fallback frames across all four configurations, with one warmup discrepancy)
 - <a id="block-damage"></a>[Block damage overlay](history/block-damage.md) · `b6440d4b`, `5a70240d` (366 exact RenderPearl fixture frames across all four configurations, including 108 measured frames with active cracks)
 - <a id="quad-particles"></a>[Textured quad particles](history/quad-particles.md) · `ce99e35e`, `35b340b0` (301 exact RenderPearl fixture frames across all four configurations, including 76 measured frames with visible particles)
 - <a id="dropped-items"></a>[Dropped items and pickup particles](history/dropped-items.md) · `ef20df06`, `4c49c25d`, `174638b0`, `891d2c81`, `8c16a9b0`, `4b914592`, `5f4e7d09`, `f4d011e2` (247 exact baked pickup fixture frames with the pickup shadow disabled and 184 exact built-in fixture frames across all four configurations)
@@ -37,8 +39,8 @@
 - <a id="firework-rocket"></a>[Firework rocket](history/firework-rocket.md) · `4e065479` (305 exact fixture frames across all four configurations, including 303 with the rocket submitted across three occlusion phases)
 - <a id="lightning"></a>[Lightning bolt](history/lightning.md) · `9940b1dd` (178 exact fixture frames with the bolt submitted across three occlusion phases in all four configurations)
 - <a id="entity-name-tags"></a>[Entity name tags](history/entity-name-tags.md) · `c68cba0b` (188 exact fixture frames, with both labels submitted in 173 frames across three occlusion phases in all four configurations)
-- <a id="entity-debug-hitboxes"></a>[Entity debug hitboxes](history/entity-debug-hitboxes.md) · `1d4bc4bc` (222 exact fixture frames, with one- and two-pixel lines submitted in 221 frames across three occlusion phases in all four configurations)
-- <a id="debug-crosshair"></a>[F3 world-direction crosshair](history/debug-crosshair.md) · `33d61c53` (628 exact fixture frames, including 214 with visible axes at three camera angles and 323 with the crosshair disabled across all four configurations)
+- <a id="entity-debug-hitboxes"></a>[Entity debug hitboxes](history/entity-debug-hitboxes.md) · `1d4bc4bc`, `78e161d5` (222 exact native fixture frames and 144 exact fallback frames across all four configurations, with a separate floor-level discrepancy)
+- <a id="debug-crosshair"></a>[F3 world-direction crosshair](history/debug-crosshair.md) · `33d61c53` (628 exact native fixture frames and 442 exact forced-fallback frames with selection outlines suppressed across all four configurations)
 - <a id="hud-vignette"></a>[HUD vignette](history/hud-vignette.md) · `d1e499a0` (449 exact fixture frames and 109 exact production frames across all four configurations)
 - <a id="hud-pumpkin"></a>[HUD pumpkin overlay](history/hud-pumpkin.md) · `2919061b` (514 exact fixture frames, including 211 with the overlay visible, and 88 exact production rebuild frames across all four configurations)
 - <a id="hud-portal"></a>[HUD portal overlay](history/hud-portal.md) · `6026bcc8` (580 exact fixture frames, including 355 with the portal visible, and 95 exact production rebuild frames across all four configurations)
@@ -59,7 +61,7 @@
 - <a id="falling-blocks"></a>[Falling-block entities](history/falling-blocks.md) · `1ddbdace` (71 exact frames across all four configurations, with all four models visible in 70 frames)
 - <a id="primed-tnt"></a>[Primed TNT geometry and fuse flash](history/primed-tnt.md) · `2953da29`, `96e1610f` (58 exact RenderPearl fixture frames across all four configurations, with all four models and both flashes visible in 56 frames)
 - <a id="paintings"></a>[Painting geometry and per-tile lighting](history/paintings.md) · `3bba75cf`, `c730fd98` (64 exact RenderPearl fixture frames across all four configurations, with all 17 tiles visible in every frame)
-- <a id="fishing"></a>[Fishing bobber and line](history/fishing.md) · `5290fee8`, `994acf2b` (71 exact RenderPearl fixture frames across all four configurations, with both bobbers and lines visible in 70 frames)
+- <a id="fishing"></a>[Fishing bobber and line](history/fishing.md) · `5290fee8`, `994acf2b`, `3b11275a` (70 exact native frames and 47 exact fallback frames at both widths across all four configurations)
 - <a id="end-portal"></a>[End portal surface](history/end-portal.md) · `8df96a55`, `ee793d0a`, `a559d721`, `f6621fdd` (343 exact RenderPearl fixture frames across all four configurations, with all four tiles submitted in 329 frames)
 - <a id="maps"></a>[Held and framed maps](history/maps.md) · `7f0663fc` (240 exact held-map and 208 exact framed-map fixture frames with RenderPearl across all four configurations)
 - <a id="item-frames"></a>[Item frames and their contents](history/item-frames.md) · `3758ba95`, `ebc1818e`, `e0e18725`, `7f0663fc`, `d6464a70`, `fa6b2b0c`, `64513981`, `db15bd4e`, `5828e7e5` (121 exact RenderPearl built-in fallback fixture frames across all four configurations, with all three fallbacks visible after the frame bodies in 120 frames)

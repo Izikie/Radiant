@@ -6,10 +6,11 @@ shader expansion. Its render type also applies a view offset.
 
 Radiant submits the bobber through the opaque entity pipeline with the 1.8.9 particle sheet,
 billboard pose, normals and lightmap coordinates. The line uses the same 16 segments,
-attachment points and sag as `RenderFish`. Its pipeline uses native one-pixel aliased lines,
-Bresenham rasterization when enabled, and the unshifted legacy depth. These settings preserve
-the coverage and occlusion of the OpenGL line strip. OpenGL continues to present both draws
-in the main window.
+attachment points and sag as `RenderFish`. Its pipeline uses aliased lines, Bresenham rasterization
+when enabled, and the unshifted legacy depth. At `eceddc31` it also preserves the two-pixel width left
+by block selection. The [forced fallback sweep](world-rendering-sweep.md#line-rasterization-without-the-extension)
+matched 47/47 populated frames at both widths across all four configurations at `3b11275a`.
+With the extension enabled, `run-d_49cxrm` matched 70/70 frames across both widths and all four configurations.
 
 The fixture placed two stationary hooks in view, one attached to the first-person player and
 one attached to a remote angler. Shader packs, antialiasing and anisotropic filtering were off.

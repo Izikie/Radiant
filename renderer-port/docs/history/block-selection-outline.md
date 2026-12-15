@@ -1,6 +1,6 @@
 # Block selection outline
 
-At `6bd11fbe`, Radiant supplies the Vulkan pass with the expanded camera-relative bounds from `RenderGlobal.drawSelectionBox`. The preview draws the twelve edges after opaque terrain and before weather. The RX 7900 XT uses two-pixel Bresenham lines with depth testing and 40% black blending. The comparison replays Radiant's OpenGL draw into the same-frame reference. The fallback for devices without native wide Bresenham lines has not been verified.
+At `6bd11fbe`, Radiant supplies the Vulkan pass with the expanded camera-relative bounds from `RenderGlobal.drawSelectionBox`. The preview draws the twelve edges after opaque terrain and before weather. The RX 7900 XT uses two-pixel Bresenham lines with depth testing and 40% black blending. The comparison replays Radiant's OpenGL draw into the same-frame reference. The [forced fallback sweep](world-rendering-sweep.md#line-rasterization-without-the-extension) at `78e161d5` matched all 55 populated frames. Four outline pixels differed in one display-list warmup frame with zero visible terrain.
 
 All 146 populated RGB comparisons in `run-y3ev8nx6` matched at 854 × 480 with zero validation errors across display lists and VBOs, each with render regions off and on. The crosshair hit a quartz slab with bounds (0,193,4) to (1,193.5,5), with sandstone in front of part of its outline. Tilting from 18 to 7 degrees produced a logged miss. The final fixture refreshed the terrain visibility list during warmup. All four modes had visible terrain in both measured phases.
 

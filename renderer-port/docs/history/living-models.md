@@ -4,7 +4,8 @@ RenderPearl draws textured base models with opaque, translucent and inherited bl
 preserve the current depth-write and cull state. Back-culled blended models with depth writes can blend
 alpha with the RGB factors or replace destination alpha, depending on the effective OpenGL state.
 The isolated boat fixture at `50390c2b` matched 190 populated frames across all four configurations,
-including 48 with alpha replacement. Other states can still select the native model fallback pipelines.
+including 48 with alpha replacement. At `3168ed00`, all three fallback materials also submit through
+RenderPearl. The [world sweep](world-rendering-sweep.md) records the forced branch comparisons.
 
 At `6fd23fc7`, `RendererLivingEntity.renderModel` submits the posed model's textured parts in entity draw order. Vulkan uses the same model geometry, current lightmap, camera-relative transforms and alpha test as the OpenGL draw. The visible-to-player invisibility branch uses source-alpha blending with depth writes disabled.
 

@@ -12,6 +12,12 @@ pipeline uses aliased coverage and captures the current line width, including th
 width left by block selection. During the spectator outline pass, the same geometry goes into
 the existing outline mask with depth testing disabled, before the Sobel and blur chain.
 
+At `78e161d5`, the fallback without the line-rasterization extension uses center-line coverage to
+rasterize two pixels along the minor window axis. The [forced fallback sweep](world-rendering-sweep.md#line-rasterization-without-the-extension)
+matched 144/144 populated frames across all four configurations, including clear, partially occluded and covered draws.
+The VBO spectator mask also matched in all 13 active frames. A separate floor-level case still has
+missing white edge pixels in the ordinary world view.
+
 ## Same-frame comparisons
 
 At `1d4bc4bc`, production `check.py` matched 47/47 populated frames across all four
