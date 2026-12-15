@@ -631,42 +631,7 @@ public class GuiIngame extends Gui {
                     }
                 }
             } else if (entity instanceof EntityLivingBase entitylivingbase) {
-                int i7 = (int) Math.ceil(entitylivingbase.getHealth());
-                float f3 = entitylivingbase.getMaxHealth();
-                int j8 = (int) (f3 + 0.5F) / 2;
-
-                if (j8 > 30) {
-                    j8 = 30;
-                }
-
-                int i9 = k1;
-
-                for (int k9 = 0; j8 > 0; k9 += 20) {
-                    int l4 = Math.min(j8, 10);
-                    j8 -= l4;
-
-                    for (int i5 = 0; i5 < l4; ++i5) {
-                        int j5 = 52;
-                        int k5 = 0;
-
-                        if (flag1) {
-                            k5 = 1;
-                        }
-
-                        int l5 = j1 - i5 * 8 - 9;
-                        this.drawTexturedModalRect(l5, i9, j5 + k5 * 9, 9, 9, 9);
-
-                        if (i5 * 2 + 1 + k9 < i7) {
-                            this.drawTexturedModalRect(l5, i9, j5 + 36, 9, 9, 9);
-                        }
-
-                        if (i5 * 2 + 1 + k9 == i7) {
-                            this.drawTexturedModalRect(l5, i9, j5 + 45, 9, 9, 9);
-                        }
-                    }
-
-                    i9 -= 10;
-                }
+                this.renderVehicleHealth(scaledRes, entitylivingbase, j1, k1);
             }
 
             if (entityplayer.isInsideOfMaterial(Material.WATER)) {
@@ -682,6 +647,30 @@ public class GuiIngame extends Gui {
                     }
                 }
             }
+        }
+    }
+
+    private void renderVehicleHealth(ScaledResolution size, EntityLivingBase vehicle, int right, int y) {
+        int health = (int) Math.ceil(vehicle.getHealth());
+        int hearts = Math.min((int) (vehicle.getMaxHealth() + 0.5F) / 2, 30);
+
+        for (int baseHealth = 0; hearts > 0; baseHealth += 20) {
+            int rowHearts = Math.min(hearts, 10);
+            hearts -= rowHearts;
+
+            for (int i = 0; i < rowHearts; ++i) {
+                int x = right - i * 8 - 9;
+                this.drawPlayerStat(size, x, y, 52, 9);
+
+                int halfHeartHealth = i * 2 + 1 + baseHealth;
+                if (halfHeartHealth < health) {
+                    this.drawPlayerStat(size, x, y, 88, 9);
+                } else if (halfHeartHealth == health) {
+                    this.drawPlayerStat(size, x, y, 97, 9);
+                }
+            }
+
+            y -= 10;
         }
     }
 
