@@ -11,8 +11,8 @@ Radiant selects the jump bar for a saddled horse and the experience bar
 in survival or adventure when the player has no saddled horse. Both fills
 use `(int) (progress * 183)`, so a full fill submits a 183-pixel crop.
 The horse bar uses the 1.8.9 jump power through its countdown. The 26.3
-cooldown sprite would change those pixels. The experience-level number
-is a separate HUD element and still draws through the legacy text path.
+cooldown sprite would change those pixels. The
+[experience-level number](hud-experience-level.md) is a separate HUD element.
 
 ## Same-frame comparisons
 
