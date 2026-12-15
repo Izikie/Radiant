@@ -659,7 +659,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     }
                     submit(batch, vertices, Material.FRAMED_COMPASS, image, false);
                 } else {
-                    submitTransformedItem(batch, vertices, false);
+                    submitTransformedItem(batch, vertices, false, false);
                 }
                 start = end;
             }
@@ -674,11 +674,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return true;
         }
 
-        void submitTransformedItem(Batch batch, int[] quads, boolean glint) {
+        void submitTransformedItem(Batch batch, int[] quads, boolean glint, boolean guiItem) {
             Material material;
             if (glint) {
                 captureGlintTexture();
-                transformTextureUv(quads, batch == firstPersonItems ? TextureUvOrder.X_FIRST : TextureUvOrder.QUAD_SLOTS);
+                transformTextureUv(quads, guiItem || batch == firstPersonItems ? TextureUvOrder.X_FIRST : TextureUvOrder.QUAD_SLOTS);
                 material = Material.HELD_GLINT;
             } else {
                 material = glGetBoolean(GL_DEPTH_WRITEMASK) ? Material.HELD_ITEM : Material.HELD_ITEM_NO_DEPTH_WRITE;
