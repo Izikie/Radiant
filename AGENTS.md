@@ -18,20 +18,20 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the mount hearts from `GuiIngame.renderPlayerStats` through 26.3's
-  `Hud.extractVehicleHealth` in `GUI before blur`. Verify partial and multirow mount hearts and their
-  layering with the air bubbles in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `9ef18774` matched 119/119 populated frames
+- **Next step.** Port the experience and horse jump bar backgrounds and fills from `GuiIngame` through
+  26.3's `ExperienceBar` and `JumpableVehicleBar` in `GUI before blur`. Verify bar selection and fill
+  widths in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `a338bf62` matched 103/103 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-8qc_ivwq`). The [player stats fixture](renderer-port/docs/history/hud-player-stats.md)
-  matched all 644 populated frames with visible stats across all four configurations.
+  (`run-hlf_y35c`). The [mount hearts fixture](renderer-port/docs/history/hud-mount-hearts.md)
+  matched all 672 populated frames, including 445 with air bubbles overlapping the hearts.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
   intermittent world differences remain open and are listed in the [world sweep](renderer-port/docs/history/world-rendering-sweep.md).
   The hotbar decoration fixture also had one VBO frame with one-level RGB differences above the hotbar.
-  Sky shader compilation uses Radiant's shaderc path. Mount hearts, later HUD elements and the remaining frame composition
-  need parity.
+  Sky shader compilation uses Radiant's shaderc path. The contextual bars, later HUD elements and the
+  remaining frame composition need parity.
 
 ## Where to look
 
