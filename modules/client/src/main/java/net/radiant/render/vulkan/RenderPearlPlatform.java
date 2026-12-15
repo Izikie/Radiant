@@ -113,12 +113,12 @@ public final class RenderPearlPlatform {
         return Math.ceilDiv(value, alignment) * alignment;
     }
 
-    static VulkanRenderTarget createTarget(GpuDevice device, String name, int imageFormat, int viewFormat,
+    static VulkanRenderTarget createTarget(VulkanDevice device, String name, int imageFormat, int viewFormat,
                                           GpuFormat format, int width, int height, int usages) {
         return ScopedValue.where(ATTACHMENT_FORMATS, new AttachmentFormats(imageFormat, viewFormat)).call(() -> {
             var texture = device.createTexture(name, usages, format, width, height, 1, 1);
             try {
-                return new VulkanRenderTarget((VulkanGpuTexture) texture, (VulkanGpuTextureView) device.createTextureView(texture));
+                return new VulkanRenderTarget((VulkanGpuTexture) texture, (VulkanGpuTextureView) device.createTextureView(texture, 0, 1));
             } catch (RuntimeException | Error e) {
                 texture.close();
                 throw e;

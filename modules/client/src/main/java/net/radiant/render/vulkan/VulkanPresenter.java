@@ -212,10 +212,11 @@ public final class VulkanPresenter implements AutoCloseable {
         };
         srgbSurface = imageFormat != attachmentFormat;
         int attachments = GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_COPY_DST;
-        colorTarget = RenderPearlPlatform.createTarget(renderPearl, "Comparison color", imageFormat, attachmentFormat,
+        var backend = RenderPearlPlatform.backend(renderPearl);
+        colorTarget = RenderPearlPlatform.createTarget(backend, "Comparison color", imageFormat, attachmentFormat,
                 GpuFormat.RGBA8_UNORM, imageWidth, imageHeight, attachments | GpuTexture.USAGE_COPY_SRC);
         int depthFormat = scene.depthFormat();
-        depth = RenderPearlPlatform.createTarget(renderPearl, "Comparison depth", depthFormat, depthFormat,
+        depth = RenderPearlPlatform.createTarget(backend, "Comparison depth", depthFormat, depthFormat,
                 GpuFormat.D32_FLOAT, imageWidth, imageHeight, attachments);
         if (pipelineFormat != attachmentFormat) {
             scene.configureTarget(attachmentFormat);
