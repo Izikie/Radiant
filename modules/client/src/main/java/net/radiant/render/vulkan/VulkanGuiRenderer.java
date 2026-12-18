@@ -115,6 +115,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
         TEXTURED_OPAQUE("GUI textured without blending", null),
         ITEM_ATLAS("GUI premultiplied item atlas",
                 new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
+        ITEM_ATLAS_STRAIGHT("GUI straight-alpha item atlas",
+                new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         CROSSHAIR("Crosshair", BlendFunction.INVERT);
 
         final String label;
@@ -262,8 +264,10 @@ final class VulkanGuiRenderer implements AutoCloseable {
         pass.setIndexBuffer(quadIndices, IndexType.INT);
         for (int index = 0; index < state.blits.size(); index++) {
             Blit blit = state.blits.get(index);
-            TextureViewAndSampler texture = blit.pipeline() == Pipeline.ITEM_ATLAS ? itemAtlas.binding()
-                    : (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
+            TextureViewAndSampler texture = switch (blit.pipeline()) {
+                case ITEM_ATLAS, ITEM_ATLAS_STRAIGHT -> itemAtlas.binding();
+                default -> (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
+            };
             pass.setPipeline(pipelines.get(blit.pipeline()));
             pass.setUniform(0, texture);
             pass.setVertexBuffer(0, vertices.slice(index * QUAD_BYTES, QUAD_BYTES));

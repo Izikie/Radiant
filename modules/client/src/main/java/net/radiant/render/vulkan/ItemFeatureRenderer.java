@@ -88,6 +88,30 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return models.isEmpty();
         }
 
+        boolean hasSingleGuiQuad(int width, int height, int subpixelScale) {
+            if (models.size() != 1) return false;
+            Submit model = models.getFirst();
+            if (model.material != Material.HELD_ITEM || model.cullMode != VK_CULL_MODE_BACK_BIT) return false;
+
+            var projected = new Vector4f();
+            long[] x = new long[4], y = new long[4];
+            int visibleQuads = 0;
+            for (int quad = 0; quad < model.quads.length; quad += 4 * WORDS_PER_VERTEX) {
+                for (int corner = 0; corner < 4; corner++) {
+                    int i = quad + corner * WORDS_PER_VERTEX;
+                    model.pose.project(projected.set(Float.intBitsToFloat(model.quads[i]),
+                            Float.intBitsToFloat(model.quads[i + 1]), Float.intBitsToFloat(model.quads[i + 2]), 1));
+                    if (projected.w != 1) return false;
+                    x[corner] = Math.round((projected.x * 0.5 + 0.5) * width * subpixelScale);
+                    y[corner] = Math.round((projected.y * 0.5 + 0.5) * height * subpixelScale);
+                }
+                long firstArea = (x[1] - x[0]) * (y[2] - y[0]) - (y[1] - y[0]) * (x[2] - x[0]);
+                long secondArea = (x[2] - x[0]) * (y[3] - y[0]) - (y[2] - y[0]) * (x[3] - x[0]);
+                if ((firstArea > 0 || secondArea > 0) && ++visibleQuads > 1) return false;
+            }
+            return visibleQuads == 1;
+        }
+
         RenderArea screenBounds(int width, int height) {
             float minX = width, minY = height, maxX = 0, maxY = 0;
             var position = new Vector4f();
@@ -761,6 +785,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final VulkanDevice renderDevice;
     private final boolean nativeWideLines;
     private final BackendRenderPipeline solidItemPipeline, solidGlintPipeline, solidUnculledModelPipeline, shadowPipeline, firePipeline;
+    private final BackendRenderPipeline straightGuiItemPipeline;
     private final BackendRenderPipeline entityOutlinePipeline, translucentEntityOutlinePipeline;
     private final BackendRenderPipeline opaqueLivingModelPipeline, opaqueUnculledLivingModelPipeline;
     private final BackendRenderPipeline opaqueFrontCulledLivingModelPipeline;
@@ -928,6 +953,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         true, itemColorTarget, colorFormat, depthFormat);
                 solidUnculledModelPipeline = compileFeaturePipeline("Solid item model without culling", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, false, itemColorTarget, colorFormat, depthFormat);
+                straightGuiItemPipeline = compileFeaturePipeline("Single GUI item quad", shaders,
+                        CompareOp.LESS_THAN_OR_EQUAL, true, true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 heldItemNoDepthWritePipeline = compileFeaturePipeline("Held item without depth writes", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, false, true, itemColorTarget, colorFormat, depthFormat);
                 heldItemNoDepthWriteUnculledPipeline = compileFeaturePipeline("Unculled held item without depth writes", shaders,
@@ -1498,8 +1525,13 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     void drawGuiItem(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
-                     VulkanTexture atlas, VulkanTexture whiteLightmap, Batch batch, RenderArea area) {
-        draw(pass, terrain, indices, atlas, whiteLightmap, batch, batch.firstVertex, area);
+                     VulkanTexture atlas, VulkanTexture whiteLightmap, Batch batch, RenderArea area, boolean straightAlpha) {
+        if (straightAlpha) {
+            drawFeature(pass, terrain, indices, atlas, whiteLightmap, straightGuiItemPipeline, batch,
+                    batch.models.getFirst(), batch.firstVertex, 0, area);
+        } else {
+            draw(pass, terrain, indices, atlas, whiteLightmap, batch, batch.firstVertex, area);
+        }
     }
 
     void draw(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
@@ -1712,6 +1744,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             vertices.close();
         }
         solidItemPipeline.close();
+        straightGuiItemPipeline.close();
         solidGlintPipeline.close();
         solidUnculledModelPipeline.close();
         shadowPipeline.close();

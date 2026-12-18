@@ -15,6 +15,7 @@ import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import com.mojang.renderpearl.util.TextureViewAndSampler;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.vulkan.VkPhysicalDeviceProperties;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -22,15 +23,18 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 
+import static org.lwjgl.vulkan.VK10.vkGetPhysicalDeviceProperties;
+
 /** Renders extracted item models into screen-aligned slots for GUI composition. */
 final class VulkanGuiItemAtlas implements AutoCloseable {
     private static final int MINIMUM_SIZE = 512;
     private static final int COLUMNS = 3;
 
-    private record Slot(VulkanGuiRenderer.Item item, RenderArea screen, RenderArea atlas) {}
+    private record Slot(VulkanGuiRenderer.Item item, RenderArea screen, RenderArea atlas, boolean straightAlpha) {}
 
     private final VulkanDevice device;
     private final int colorFormat, depthFormat;
+    private final int subpixelScale;
     private final List<Slot> slots = new ArrayList<>();
     private VulkanTexture whiteLightmap;
     private GpuSampler sampler;
@@ -41,6 +45,11 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
         this.device = device;
         this.colorFormat = colorFormat;
         this.depthFormat = depthFormat;
+        try (var stack = MemoryStack.stackPush()) {
+            var properties = VkPhysicalDeviceProperties.malloc(stack);
+            vkGetPhysicalDeviceProperties(device.getPhysicalDevice(), properties);
+            subpixelScale = 1 << properties.limits().subPixelPrecisionBits();
+        }
     }
 
     void prepare(List<VulkanGuiRenderer.Item> items, int width, int height) {
@@ -57,7 +66,8 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
                 rowHeight = 0;
             }
             var area = new RenderArea(x, y, bounds.width(), bounds.height());
-            slots.add(new Slot(item, bounds, area));
+            // A single visible quad can defer its blend with the background until the atlas blit.
+            slots.add(new Slot(item, bounds, area, item.model().hasSingleGuiQuad(width, height, subpixelScale)));
             x += bounds.width();
             requiredWidth = Math.max(requiredWidth, x);
             rowHeight = Math.max(rowHeight, bounds.height());
@@ -71,7 +81,8 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
             Slot slot = slots.get(index);
             RenderArea screen = slot.screen;
             RenderArea area = slot.atlas;
-            slot.item.layer().add(slot.item.insertionIndex(), new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.ITEM_ATLAS, null,
+            var pipeline = slot.straightAlpha ? VulkanGuiRenderer.Pipeline.ITEM_ATLAS_STRAIGHT : VulkanGuiRenderer.Pipeline.ITEM_ATLAS;
+            slot.item.layer().add(slot.item.insertionIndex(), new VulkanGuiRenderer.Blit(pipeline, null,
                     (float) screen.x() / width, (float) (height - screen.y() - screen.height()) / height,
                     (float) (screen.x() + screen.width()) / width, (float) (height - screen.y()) / height,
                     area.x() / atlasWidth, (area.y() + area.height()) / atlasHeight,
@@ -105,7 +116,8 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
                         // Preserve the source viewport and translate it by whole pixels into the slot.
                         VulkanGraphics.viewport(slotStack, pass.commandBuffer(), slot.atlas.x() - slot.screen.x(),
                                 slot.atlas.y() - slot.screen.y(), width, height, slot.atlas);
-                        items.drawGuiItem(pass, terrain, indices, blockAtlas, whiteLightmap, slot.item.model(), slot.atlas);
+                        items.drawGuiItem(pass, terrain, indices, blockAtlas, whiteLightmap,
+                                slot.item.model(), slot.atlas, slot.straightAlpha);
                     }
                 }
             } finally {
