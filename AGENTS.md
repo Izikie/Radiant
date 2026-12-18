@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port in-game chat from `GuiNewChat.drawChat` through 26.3's `Hud.extractChat` in
-  `GUI before blur`. Verify line layout, fade and layering in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `53b5266e` matched 103/103 populated frames
+- **Next step.** Port the player list from `GuiPlayerTabOverlay.renderPlayerlist` through 26.3's
+  `Hud.extractTabList` in `GUI before blur`. Verify layout and layering over chat in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `1158a80b` matched 105/105 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-m9zpf5ag`). The [fixed-yaw title fixture](renderer-port/docs/history/hud-title.md)
-  matched all 311 populated frames, including 168 with the title or subtitle visible.
+  (`run-cw41_56y`). The [fixed-yaw chat fixture](renderer-port/docs/history/hud-chat.md)
+  matched all 244 populated frames, including 158 with chat visible.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -33,7 +33,7 @@ ordered section submissions, including translucent order.
   green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.
   The short-window overlay message camera sweep had three one-pixel differences outside the message.
   The initial title production check had one differing display-list world pixel while the title was inactive.
-  Chat, later HUD elements and the remaining frame composition need parity.
+  The player list, later HUD elements and the remaining frame composition need parity.
 
 ## Where to look
 
