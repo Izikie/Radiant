@@ -117,7 +117,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
                 new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         ITEM_ATLAS_STRAIGHT("GUI straight-alpha item atlas",
                 new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
-        CROSSHAIR("Crosshair", BlendFunction.INVERT);
+        INVERT("GUI invert", BlendFunction.INVERT),
+        TEXT_HIGHLIGHT("GUI text highlight", BlendFunction.ADDITIVE);
 
         final String label;
         final BlendFunction blend;

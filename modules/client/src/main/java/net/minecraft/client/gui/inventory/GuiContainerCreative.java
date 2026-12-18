@@ -521,7 +521,9 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
 
         this.mc.getTextureManager().bindTexture(new ResourceLocation("textures/gui/container/creative_inventory/tab_" + creativetabs.getBackgroundImageName()));
         this.drawBackgroundSprite(this.guiLeft, this.guiTop, 0, 0, this.xSize, this.ySize);
-        this.searchField.drawTextBox();
+        if (this.searchField.getVisible()) {
+            VulkanTerrainPreview.extractScreenBackgroundWidget(this.searchField::drawTextBox);
+        }
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         int i = this.guiLeft + 175;
         int j = this.guiTop + 18;

@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.chat.ChatAllowedCharacters;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class GuiTextField extends Gui {
@@ -348,81 +349,65 @@ public class GuiTextField extends Gui {
     }
 
     public void drawTextBox() {
-        if (this.getVisible()) {
-            if (this.getEnableBackgroundDrawing()) {
-                drawRect(this.xPosition - 1, this.yPosition - 1, this.xPosition + this.width + 1, this.yPosition + this.height + 1, -6250336);
-                drawRect(this.xPosition, this.yPosition, this.xPosition + this.width, this.yPosition + this.height, -16777216);
+        if (!this.getVisible()) return;
+
+        if (this.getEnableBackgroundDrawing()) {
+            drawRect(this.xPosition - 1, this.yPosition - 1, this.xPosition + this.width + 1, this.yPosition + this.height + 1, -6250336);
+            drawRect(this.xPosition, this.yPosition, this.xPosition + this.width, this.yPosition + this.height, -16777216);
+        }
+
+        int color = this.isEnabled ? this.enabledColor : this.disabledColor;
+        int relativeCursor = this.cursorPosition - this.lineScrollOffset;
+        String displayed = this.fontRendererInstance.trimStringToWidth(this.text.substring(this.lineScrollOffset), this.getWidth());
+        boolean cursorOnScreen = relativeCursor >= 0 && relativeCursor <= displayed.length();
+        boolean showCursor = this.isFocused && this.cursorCounter / 6 % 2 == 0 && cursorOnScreen;
+        int textX = this.enableBackgroundDrawing ? this.xPosition + 4 : this.xPosition;
+        int textY = this.enableBackgroundDrawing ? this.yPosition + (this.height - 8) / 2 : this.yPosition;
+        int drawX = textX;
+        int relativeHighlight = Math.max(0, Math.min(this.selectionEnd - this.lineScrollOffset, displayed.length()));
+
+        if (!displayed.isEmpty()) {
+            String prefix = cursorOnScreen ? displayed.substring(0, relativeCursor) : displayed;
+            drawX = this.fontRendererInstance.drawStringWithShadow(prefix, textX, textY, color);
+        }
+
+        boolean insert = this.cursorPosition < this.text.length() || this.text.length() >= this.getMaxStringLength();
+        int cursorX = drawX;
+        if (!cursorOnScreen) {
+            cursorX = relativeCursor > 0 ? textX + this.width : textX;
+        } else if (insert) {
+            cursorX--;
+            drawX--;
+        }
+
+        if (cursorOnScreen && relativeCursor < displayed.length()) {
+            this.fontRendererInstance.drawStringWithShadow(displayed.substring(relativeCursor), drawX, textY, color);
+        }
+
+        int top = textY - 1;
+        int bottom = textY + 1 + this.fontRendererInstance.FONT_HEIGHT;
+        if (showCursor) {
+            if (insert) {
+                int x = cursorX;
+                Runnable caret = () -> drawRect(x, top, x + 1, bottom, 0xFFD0D0D0);
+                VulkanTerrainPreview.submitHudFill(x, top, x + 1, bottom, 0xFFD0D0D0, caret);
+                caret.run();
+            } else {
+                this.fontRendererInstance.drawStringWithShadow("_", cursorX, textY, color);
             }
+        }
 
-            int i = this.isEnabled ? this.enabledColor : this.disabledColor;
-            int j = this.cursorPosition - this.lineScrollOffset;
-            int k = this.selectionEnd - this.lineScrollOffset;
-            String s = this.fontRendererInstance.trimStringToWidth(this.text.substring(this.lineScrollOffset), this.getWidth());
-            boolean flag = j >= 0 && j <= s.length();
-            boolean flag1 = this.isFocused && this.cursorCounter / 6 % 2 == 0 && flag;
-            int l = this.enableBackgroundDrawing ? this.xPosition + 4 : this.xPosition;
-            int i1 = this.enableBackgroundDrawing ? this.yPosition + (this.height - 8) / 2 : this.yPosition;
-            int j1 = l;
-
-            if (k > s.length()) {
-                k = s.length();
-            }
-
-            if (!s.isEmpty()) {
-                String s1 = flag ? s.substring(0, j) : s;
-                j1 = this.fontRendererInstance.drawStringWithShadow(s1, l, i1, i);
-            }
-
-            boolean flag2 = this.cursorPosition < this.text.length() || this.text.length() >= this.getMaxStringLength();
-            int k1 = j1;
-
-            if (!flag) {
-                k1 = j > 0 ? l + this.width : l;
-            } else if (flag2) {
-                k1 = j1 - 1;
-                --j1;
-            }
-
-            if (!s.isEmpty() && flag && j < s.length()) {
-                this.fontRendererInstance.drawStringWithShadow(s.substring(j), j1, i1, i);
-            }
-
-            if (flag1) {
-                if (flag2) {
-                    Gui.drawRect(k1, i1 - 1, k1 + 1, i1 + 1 + this.fontRendererInstance.FONT_HEIGHT, -3092272);
-                } else {
-                    this.fontRendererInstance.drawStringWithShadow("_", k1, i1, i);
-                }
-            }
-
-            if (k != j) {
-                int l1 = l + this.fontRendererInstance.getStringWidth(s.substring(0, k));
-                this.drawCursorVertical(k1, i1 - 1, l1 - 1, i1 + 1 + this.fontRendererInstance.FONT_HEIGHT);
-            }
+        // The legacy highlight also inverts any caret pixels it covers.
+        if (relativeHighlight != relativeCursor) {
+            int highlightX = textX + this.fontRendererInstance.getStringWidth(displayed.substring(0, relativeHighlight));
+            this.drawSelection(cursorX, highlightX - 1, top, bottom);
         }
     }
 
-    private void drawCursorVertical(int p_146188_1_, int p_146188_2_, int p_146188_3_, int p_146188_4_) {
-        if (p_146188_1_ < p_146188_3_) {
-            int i = p_146188_1_;
-            p_146188_1_ = p_146188_3_;
-            p_146188_3_ = i;
-        }
-
-        if (p_146188_2_ < p_146188_4_) {
-            int j = p_146188_2_;
-            p_146188_2_ = p_146188_4_;
-            p_146188_4_ = j;
-        }
-
-        if (p_146188_3_ > this.xPosition + this.width) {
-            p_146188_3_ = this.xPosition + this.width;
-        }
-
-        if (p_146188_1_ > this.xPosition + this.width) {
-            p_146188_1_ = this.xPosition + this.width;
-        }
-
+    private void drawSelection(int cursorX, int highlightX, int top, int bottom) {
+        int fieldRight = this.xPosition + this.width;
+        int left = Math.min(Math.min(cursorX, highlightX), fieldRight);
+        int right = Math.min(Math.max(cursorX, highlightX), fieldRight);
         Tessellator tessellator = Tessellator.get();
         WorldRenderer worldrenderer = tessellator.getWorldRenderer();
         GlStateManager.color(0.0F, 0.0F, 255.0F, 255.0F);
@@ -430,10 +415,11 @@ public class GuiTextField extends Gui {
         GlStateManager.enableColorLogic();
         GlStateManager.colorLogicOp(GL11.GL_OR_REVERSE);
         worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION);
-        worldrenderer.pos(p_146188_1_, p_146188_4_, 0.0D).endVertex();
-        worldrenderer.pos(p_146188_3_, p_146188_4_, 0.0D).endVertex();
-        worldrenderer.pos(p_146188_3_, p_146188_2_, 0.0D).endVertex();
-        worldrenderer.pos(p_146188_1_, p_146188_2_, 0.0D).endVertex();
+        worldrenderer.pos(right, top, 0.0D).endVertex();
+        worldrenderer.pos(left, top, 0.0D).endVertex();
+        worldrenderer.pos(left, bottom, 0.0D).endVertex();
+        worldrenderer.pos(right, bottom, 0.0D).endVertex();
+        VulkanTerrainPreview.submitTextHighlight(left, top, right, bottom, worldrenderer);
         tessellator.draw();
         GlStateManager.disableColorLogic();
         GlStateManager.enableTexture2D();

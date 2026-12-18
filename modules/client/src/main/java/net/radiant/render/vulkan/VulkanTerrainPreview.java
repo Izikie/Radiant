@@ -564,7 +564,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         var preview = active;
         if (preview == null || !preview.frameStarted) return;
 
-        preview.terrain.gui.blits.add(VulkanGuiRenderer.Blit.widget(VulkanGuiRenderer.Pipeline.CROSSHAIR,
+        preview.terrain.gui.blits.add(VulkanGuiRenderer.Blit.widget(VulkanGuiRenderer.Pipeline.INVERT,
                 preview.terrain.items.boundTexture(), size, x, y, 0, 0, 16, 16, glGetFloat(GL_ALPHA_TEST_REF)));
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(reference);
@@ -777,6 +777,15 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, render);
     }
 
+    public static void extractScreenBackgroundWidget(Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenBackground, render);
+    }
+
     public static void titleText(ScaledResolution size, int x, int y, int scale, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
@@ -856,20 +865,36 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         var preview = active;
         if (preview == null || preview.hudText == null) return;
 
-        var size = preview.hudText.size();
-        var pose = preview.hudText.pose();
-        double screenWidth = size.getScaledWidth_double();
-        double screenHeight = size.getScaledHeight_double();
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
-        preview.hudText.blits().add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL,
-                VulkanGuiRenderer.WHITE, pose.screenX(Math.min(left, right), screenWidth),
-                pose.screenY(Math.min(top, bottom), screenHeight), pose.screenX(Math.max(left, right), screenWidth),
-                pose.screenY(Math.max(top, bottom), screenHeight), 0, 0, 0, 0,
-                (color >>> 16 & 255) / 255.0F, (color >>> 8 & 255) / 255.0F, (color & 255) / 255.0F,
-                (color >>> 24) / 255.0F, cutoff));
+        preview.submitGuiFill(VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(reference);
         }
+    }
+
+    public static void submitTextHighlight(int left, int top, int right, int bottom, WorldRenderer mesh) {
+        var preview = active;
+        if (preview == null || preview.hudText == null) return;
+
+        // The legacy blue OR_REVERSE inverts red and green and sets blue to full intensity.
+        preview.submitGuiFill(VulkanGuiRenderer.Pipeline.INVERT, left, top, right, bottom, 0xFFFFFFFF, -1);
+        preview.submitGuiFill(VulkanGuiRenderer.Pipeline.TEXT_HIGHLIGHT, left, top, right, bottom, 0xFF0000FF, -1);
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION);
+        }
+    }
+
+    private void submitGuiFill(VulkanGuiRenderer.Pipeline pipeline, float left, float top, float right, float bottom,
+                               int color, float cutoff) {
+        var size = hudText.size();
+        var pose = hudText.pose();
+        double screenWidth = size.getScaledWidth_double();
+        double screenHeight = size.getScaledHeight_double();
+        hudText.blits().add(new VulkanGuiRenderer.Blit(pipeline, VulkanGuiRenderer.WHITE,
+                pose.screenX(Math.min(left, right), screenWidth), pose.screenY(Math.min(top, bottom), screenHeight),
+                pose.screenX(Math.max(left, right), screenWidth), pose.screenY(Math.max(top, bottom), screenHeight),
+                0, 0, 0, 0, (color >>> 16 & 255) / 255.0F, (color >>> 8 & 255) / 255.0F, (color & 255) / 255.0F,
+                (color >>> 24) / 255.0F, cutoff));
     }
 
     private void captureHudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits, Runnable render) {
