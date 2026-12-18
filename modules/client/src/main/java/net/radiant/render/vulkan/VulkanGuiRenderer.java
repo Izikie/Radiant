@@ -66,11 +66,11 @@ final class VulkanGuiRenderer implements AutoCloseable {
     // A blit with no standalone image samples the animated block atlas.
     record Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
                 float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff,
-                float bottomLeft, float bottomRight) {
+                float bottomLeft, float bottomRight, boolean glyph) {
         Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
              float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff) {
             this(pipeline, image, left, top, right, bottom, minU, minV, maxU, maxV, red, green, blue, alpha, cutoff,
-                    left, right);
+                    left, right, false);
         }
 
         static Blit widget(Pipeline pipeline, VulkanTextureBindings.Image image, ScaledResolution size,
@@ -84,11 +84,12 @@ final class VulkanGuiRenderer implements AutoCloseable {
         }
 
         void buildVertices(ByteBuffer output) {
-            // The shared indices use the legacy quad's top-left to bottom-right diagonal.
+            // Start the glyph at top-left so the shared indices split it along the legacy font strip's diagonal.
+            if (glyph) vertex(output, left, top, minU, minV);
             vertex(output, bottomLeft, bottom, minU, maxV);
             vertex(output, bottomRight, bottom, maxU, maxV);
             vertex(output, right, top, maxU, minV);
-            vertex(output, left, top, minU, minV);
+            if (!glyph) vertex(output, left, top, minU, minV);
         }
 
         private void vertex(ByteBuffer output, float x, float y, float u, float v) {

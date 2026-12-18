@@ -799,7 +799,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                     Float.intBitsToFloat(vertices[3]), Float.intBitsToFloat(vertices[4]),
                     Float.intBitsToFloat(vertices[13]), Float.intBitsToFloat(vertices[9]),
                     color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF),
-                    pose.vertexX(vertices[5], screenWidth), pose.vertexX(vertices[15], screenWidth));
+                    pose.vertexX(vertices[5], screenWidth), pose.vertexX(vertices[15], screenWidth), true);
         }
     }
 
