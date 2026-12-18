@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the HUD title and subtitle from `GuiIngame.renderGameOverlay` through 26.3's
-  `Hud.extractTitle` in `GUI before blur`. Verify scaling, shadow, fade and layering in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `13ba69a9` matched 111/111 populated frames
+- **Next step.** Port in-game chat from `GuiNewChat.drawChat` through 26.3's `Hud.extractChat` in
+  `GUI before blur`. Verify line layout, fade and layering in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `53b5266e` matched 103/103 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-shf19z1y`). The [fixed-yaw overlay message fixture](renderer-port/docs/history/hud-overlay-message.md)
-  matched all 307 populated frames, including 205 with the message visible.
+  (`run-m9zpf5ag`). The [fixed-yaw title fixture](renderer-port/docs/history/hud-title.md)
+  matched all 311 populated frames, including 168 with the title or subtitle visible.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -32,7 +32,8 @@ ordered section submissions, including translucent order.
   The initial selected item name production check had a single VBO render-regions frame with one-level
   green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.
   The short-window overlay message camera sweep had three one-pixel differences outside the message.
-  Titles, later HUD elements and the remaining frame composition need parity.
+  The initial title production check had one differing display-list world pixel while the title was inactive.
+  Chat, later HUD elements and the remaining frame composition need parity.
 
 ## Where to look
 
