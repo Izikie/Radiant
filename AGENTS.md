@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the standalone FPS text drawn from `EntityRenderer.updateCameraAndRender`
-  through 26.3's debug text extraction path. Verify its visibility with F3 off and its layering
-  above the HUD in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `998f94c3` matched 94/94 populated frames
+- **Next step.** Port the in-world screen background drawn by `GuiScreen.drawWorldBackground`
+  through 26.3's screen background extraction path. Use the pause menu to verify that the background
+  draws over the HUD and standalone FPS text in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `17d9b144` matched 112/112 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero
-  Vulkan validation errors (`run-9knmef7l`). The [F3 fixture](renderer-port/docs/history/hud-debug-overlay.md)
-  matched all 252 populated frames, including 190 with both columns visible and 61 with later HUD layers over them.
+  Vulkan validation errors (`run-2ofvy4xj`). The [standalone FPS fixture](renderer-port/docs/history/hud-standalone-fps.md)
+  matched all 385 populated frames, including 189 with FPS visible and 93 with FPS above the scoreboard.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -34,7 +34,7 @@ ordered section submissions, including translucent order.
   green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.
   The short-window overlay message camera sweep had three one-pixel differences outside the message.
   The initial title production check had one differing display-list world pixel while the title was inactive.
-  Standalone FPS text, later overlays and the remaining frame composition need parity.
+  Active screens, later overlays and the remaining frame composition need parity.
 
 ## Where to look
 
