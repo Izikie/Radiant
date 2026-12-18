@@ -39,7 +39,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             layout(location=2) in vec4 tint;
             layout(location=3) in float alphaCutoff;
             layout(location=0) out vec2 texCoord;
-            layout(location=1) flat out vec4 vertexColor;
+            layout(location=1) out vec4 vertexColor;
             layout(location=2) flat out float cutoff;
 
             void main() {
@@ -53,7 +53,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             #version 450
             layout(set=0, binding=0) uniform sampler2D Sampler0;
             layout(location=0) in vec2 texCoord;
-            layout(location=1) flat in vec4 vertexColor;
+            layout(location=1) in vec4 vertexColor;
             layout(location=2) flat in float cutoff;
             layout(location=0) out vec4 color;
 
@@ -66,11 +66,19 @@ final class VulkanGuiRenderer implements AutoCloseable {
     // A blit with no standalone image samples the animated block atlas.
     record Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
                 float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff,
-                float bottomLeft, float bottomRight, boolean glyph) {
+                float bottomLeft, float bottomRight, boolean glyph, float bottomAlpha) {
         Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
              float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff) {
             this(pipeline, image, left, top, right, bottom, minU, minV, maxU, maxV, red, green, blue, alpha, cutoff,
-                    left, right, false);
+                    left, right, false, alpha);
+        }
+
+        static Blit backgroundGradient(ScaledResolution size, int width, int height, int topColor, int bottomAlpha) {
+            float right = (float) (width / size.getScaledWidth_double());
+            float bottom = (float) (height / size.getScaledHeight_double());
+            return new Blit(Pipeline.TRANSLUCENT_FILL, WHITE, 0, 0, right, bottom, 0, 0, 0, 0,
+                    (topColor >>> 16 & 255) / 255.0F, (topColor >>> 8 & 255) / 255.0F, (topColor & 255) / 255.0F,
+                    (topColor >>> 24) / 255.0F, -1.0F, 0, right, false, bottomAlpha / 255.0F);
         }
 
         static Blit widget(Pipeline pipeline, VulkanTextureBindings.Image image, ScaledResolution size,
@@ -85,16 +93,16 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
         void buildVertices(ByteBuffer output) {
             // Start the glyph at top-left so the shared indices split it along the legacy font strip's diagonal.
-            if (glyph) vertex(output, left, top, minU, minV);
-            vertex(output, bottomLeft, bottom, minU, maxV);
-            vertex(output, bottomRight, bottom, maxU, maxV);
-            vertex(output, right, top, maxU, minV);
-            if (!glyph) vertex(output, left, top, minU, minV);
+            if (glyph) vertex(output, left, top, minU, minV, alpha);
+            vertex(output, bottomLeft, bottom, minU, maxV, bottomAlpha);
+            vertex(output, bottomRight, bottom, maxU, maxV, bottomAlpha);
+            vertex(output, right, top, maxU, minV, alpha);
+            if (!glyph) vertex(output, left, top, minU, minV, alpha);
         }
 
-        private void vertex(ByteBuffer output, float x, float y, float u, float v) {
+        private void vertex(ByteBuffer output, float x, float y, float u, float v, float opacity) {
             output.putFloat(x).putFloat(y).putFloat(u).putFloat(v)
-                    .putFloat(red).putFloat(green).putFloat(blue).putFloat(alpha).putFloat(cutoff);
+                    .putFloat(red).putFloat(green).putFloat(blue).putFloat(opacity).putFloat(cutoff);
         }
     }
 
@@ -138,6 +146,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> chat = new ArrayList<>();
         final List<Blit> tabList = new ArrayList<>();
         final List<Blit> standaloneFps = new ArrayList<>();
+        final List<Blit> screenBackground = new ArrayList<>();
         Blit sleepOverlay;
 
         void clear() {
@@ -157,6 +166,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             chat.clear();
             tabList.clear();
             standaloneFps.clear();
+            screenBackground.clear();
             sleepOverlay = null;
         }
     }
@@ -212,6 +222,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.chat);
         state.blits.addAll(state.tabList);
         state.blits.addAll(state.standaloneFps);
+        state.blits.addAll(state.screenBackground);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();

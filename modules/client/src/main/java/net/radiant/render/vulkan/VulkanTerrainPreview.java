@@ -743,6 +743,19 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureHudText(size, preview.terrain.gui.standaloneFps, render);
     }
 
+    public static void extractWorldScreenBackground(int width, int height, int topColor, int bottomAlpha, Runnable render) {
+        render.run();
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        var size = new ScaledResolution(Minecraft.get());
+        preview.terrain.gui.screenBackground.add(VulkanGuiRenderer.Blit.backgroundGradient(size, width, height,
+                topColor, bottomAlpha));
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(render);
+        }
+    }
+
     public static void titleText(ScaledResolution size, int x, int y, int scale, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
@@ -850,7 +863,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                     Float.intBitsToFloat(vertices[3]), Float.intBitsToFloat(vertices[4]),
                     Float.intBitsToFloat(vertices[13]), Float.intBitsToFloat(vertices[9]),
                     color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF),
-                    pose.vertexX(vertices[5], screenWidth), pose.vertexX(vertices[15], screenWidth), true);
+                    pose.vertexX(vertices[5], screenWidth), pose.vertexX(vertices[15], screenWidth), true, color.get(3));
         }
     }
 

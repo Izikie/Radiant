@@ -21,6 +21,7 @@ import net.minecraft.util.Util;
 import net.minecraft.util.chat.*;
 import net.radiant.lwjgl.input.Keyboard;
 import net.radiant.lwjgl.input.Mouse;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.apache.commons.lang3.StringUtils;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
@@ -423,7 +424,11 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
 
     public void drawWorldBackground(int tint) {
         if (this.mc.world != null) {
-            this.drawGradientRect(0, 0, this.width, this.height, -1072689136, -804253680);
+            int topColor = 0xC0101010;
+            int bottomAlpha = 0xD0;
+            int bottomColor = (topColor & 0xFFFFFF) | (bottomAlpha << 24);
+            VulkanTerrainPreview.extractWorldScreenBackground(this.width, this.height, topColor, bottomAlpha,
+                    () -> this.drawGradientRect(0, 0, this.width, this.height, topColor, bottomColor));
         } else {
             this.drawBackground(tint);
         }

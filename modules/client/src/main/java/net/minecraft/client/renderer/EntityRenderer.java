@@ -1046,6 +1046,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 
             if (this.mc.currentScreen != null) {
                 GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
+                VulkanTerrainPreview.clearReferenceDepth();
 
                 try {
                     this.mc.currentScreen.drawScreen(k1, l1, partialTicks);
