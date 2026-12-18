@@ -131,6 +131,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> selectedItemName = new ArrayList<>();
         final List<Blit> bossOverlay = new ArrayList<>();
         final List<Blit> overlayMessage = new ArrayList<>();
+        final List<Blit> title = new ArrayList<>();
         final List<Blit> scoreboardSidebar = new ArrayList<>();
         Blit sleepOverlay;
 
@@ -145,6 +146,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             selectedItemName.clear();
             bossOverlay.clear();
             overlayMessage.clear();
+            title.clear();
             scoreboardSidebar.clear();
             sleepOverlay = null;
         }
@@ -192,8 +194,9 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.experienceLevel);
         state.blits.addAll(state.selectedItemName);
         if (state.sleepOverlay == null) state.blits.addAll(state.bossOverlay);
-        // A tall legacy sidebar can cover the overlay message in a short window.
+        // The legacy sidebar covers the overlay message and title where they overlap.
         state.blits.addAll(state.overlayMessage);
+        state.blits.addAll(state.title);
         state.blits.addAll(state.scoreboardSidebar);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;

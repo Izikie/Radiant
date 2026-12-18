@@ -178,41 +178,7 @@ public class GuiIngame extends Gui {
         }
 
         this.extractOverlayMessage(scaledresolution, partialTicks);
-
-        if (this.titlesTimer > 0) {
-            float f3 = this.titlesTimer - partialTicks;
-            int i2 = 255;
-
-            if (this.titlesTimer > this.titleFadeOut + this.titleDisplayTime) {
-                float f4 = (this.titleFadeIn + this.titleDisplayTime + this.titleFadeOut) - f3;
-                i2 = (int) (f4 * 255.0F / this.titleFadeIn);
-            }
-
-            if (this.titlesTimer <= this.titleFadeOut) {
-                i2 = (int) (f3 * 255.0F / this.titleFadeOut);
-            }
-
-            i2 = Math.clamp(i2, 0, 255);
-
-            if (i2 > 8) {
-                GlStateManager.pushMatrix();
-                GlStateManager.translate((i / 2), (j / 2), 0.0F);
-                GlStateManager.enableBlend();
-                GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-                GlStateManager.pushMatrix();
-                GlStateManager.scale(4.0F, 4.0F, 4.0F);
-                int j2 = i2 << 24 & -16777216;
-                this.getFontRenderer().drawString(this.displayedTitle, (-this.getFontRenderer().getStringWidth(this.displayedTitle) / 2), -10.0F, 16777215 | j2, true);
-                GlStateManager.popMatrix();
-                GlStateManager.pushMatrix();
-                GlStateManager.scale(2.0F, 2.0F, 2.0F);
-                this.getFontRenderer().drawString(this.displayedSubTitle, (-this.getFontRenderer().getStringWidth(this.displayedSubTitle) / 2), 5.0F, 16777215 | j2, true);
-                GlStateManager.popMatrix();
-                GlStateManager.disableBlend();
-                GlStateManager.popMatrix();
-            }
-
-        }
+        this.extractTitle(scaledresolution, partialTicks);
 
         Scoreboard scoreboard = this.mc.world.getScoreboard();
         this.extractScoreboardSidebar(scoreboard, scaledresolution);
@@ -254,6 +220,41 @@ public class GuiIngame extends Gui {
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         VulkanTerrainPreview.overlayMessageText(size, () -> font.drawString(this.recordPlaying, x, y, color));
         GlStateManager.disableBlend();
+    }
+
+    private void extractTitle(ScaledResolution size, float partialTicks) {
+        if (this.titlesTimer <= 0) return;
+
+        float remaining = this.titlesTimer - partialTicks;
+        int alpha = 255;
+        if (this.titlesTimer > this.titleFadeOut + this.titleDisplayTime) {
+            float elapsed = (this.titleFadeIn + this.titleDisplayTime + this.titleFadeOut) - remaining;
+            alpha = (int) (elapsed * 255.0F / this.titleFadeIn);
+        }
+        if (this.titlesTimer <= this.titleFadeOut) {
+            alpha = (int) (remaining * 255.0F / this.titleFadeOut);
+        }
+        alpha = Math.clamp(alpha, 0, 255);
+        if (alpha <= 8) return;
+
+        int centerX = size.getScaledWidth() / 2;
+        int centerY = size.getScaledHeight() / 2;
+        int color = (alpha << 24) | 0xffffff;
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        this.extractTitleLine(size, centerX, centerY, 4, this.displayedTitle, -10, color);
+        this.extractTitleLine(size, centerX, centerY, 2, this.displayedSubTitle, 5, color);
+        GlStateManager.disableBlend();
+    }
+
+    private void extractTitleLine(ScaledResolution size, int centerX, int centerY, int scale, String text, int y, int color) {
+        FontRenderer font = this.getFontRenderer();
+        int x = -font.getStringWidth(text) / 2;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(centerX, centerY, 0.0F);
+        GlStateManager.scale(scale, scale, scale);
+        VulkanTerrainPreview.titleText(size, centerX, centerY, scale, () -> font.drawString(text, x, y, color, true));
+        GlStateManager.popMatrix();
     }
 
     protected void renderTooltip(ScaledResolution sr, float partialTicks) {

@@ -66,7 +66,19 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private boolean hotbarItem;
     private ScaledResolution itemDecorationSize;
     private ScaledResolution experienceLevelSize;
-    private record HudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits) {}
+    private record TextPose(int x, int y, int scale) {
+        static final TextPose IDENTITY = new TextPose(0, 0, 1);
+
+        float screenX(int coordinate, double width) {
+            return (float) ((x + scale * Float.intBitsToFloat(coordinate)) / width);
+        }
+
+        float screenY(int coordinate, double height) {
+            return (float) ((y + scale * Float.intBitsToFloat(coordinate)) / height);
+        }
+    }
+
+    private record HudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits, TextPose pose) {}
 
     private HudText hudText;
     private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, ENTITY_OUTLINE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_CRUMBLING }
@@ -475,13 +487,14 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private static void submitText(int[] vertices, VertexFormat format, int mode) {
         VulkanTerrainPreview preview = active;
         if (preview.itemDecorationSize != null) {
-            preview.terrain.gui.decorations.add(preview.guiGlyph(vertices, preview.itemDecorationSize));
+            preview.terrain.gui.decorations.add(preview.guiGlyph(vertices, preview.itemDecorationSize, TextPose.IDENTITY));
         } else if (preview.experienceLevelSize != null) {
-            preview.terrain.gui.experienceLevel.add(preview.guiGlyph(vertices, preview.experienceLevelSize));
+            preview.terrain.gui.experienceLevel.add(preview.guiGlyph(vertices, preview.experienceLevelSize, TextPose.IDENTITY));
         } else if (preview.hudText != null) {
             var size = preview.hudText.size();
             preview.hudText.blits().add(format == DefaultVertexFormats.POSITION_TEX
-                    ? preview.guiGlyph(vertices, size) : preview.guiTextLine(vertices, size));
+                    ? preview.guiGlyph(vertices, size, preview.hudText.pose())
+                    : preview.guiTextLine(vertices, size, preview.hudText.pose()));
         } else {
             preview.ensureAtlas(Minecraft.get());
             boolean textured = format == DefaultVertexFormats.POSITION_TEX;
@@ -704,6 +717,15 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureHudText(size, preview.terrain.gui.overlayMessage, render);
     }
 
+    public static void titleText(ScaledResolution size, int x, int y, int scale, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        preview.captureHudText(new HudText(size, preview.terrain.gui.title, new TextPose(x, y, scale)), render);
+    }
+
     public static void scoreboardSidebar(ScaledResolution size, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
@@ -732,8 +754,12 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     private void captureHudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits, Runnable render) {
+        captureHudText(new HudText(size, blits, TextPose.IDENTITY), render);
+    }
+
+    private void captureHudText(HudText capture, Runnable render) {
         var previous = hudText;
-        hudText = new HudText(size, blits);
+        hudText = capture;
         try {
             render.run();
         } finally {
@@ -741,7 +767,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    private VulkanGuiRenderer.Blit guiGlyph(int[] vertices, ScaledResolution size) {
+    private VulkanGuiRenderer.Blit guiGlyph(int[] vertices, ScaledResolution size, TextPose pose) {
         double screenWidth = size.getScaledWidth_double();
         double screenHeight = size.getScaledHeight_double();
         var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
@@ -749,19 +775,16 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
             return new VulkanGuiRenderer.Blit(pipeline, terrain.items.boundTexture(),
-                    (float) (Float.intBitsToFloat(vertices[0]) / screenWidth),
-                    (float) (Float.intBitsToFloat(vertices[1]) / screenHeight),
-                    (float) (Float.intBitsToFloat(vertices[10]) / screenWidth),
-                    (float) (Float.intBitsToFloat(vertices[6]) / screenHeight),
+                    pose.screenX(vertices[0], screenWidth), pose.screenY(vertices[1], screenHeight),
+                    pose.screenX(vertices[10], screenWidth), pose.screenY(vertices[6], screenHeight),
                     Float.intBitsToFloat(vertices[3]), Float.intBitsToFloat(vertices[4]),
                     Float.intBitsToFloat(vertices[13]), Float.intBitsToFloat(vertices[9]),
                     color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF),
-                    (float) (Float.intBitsToFloat(vertices[5]) / screenWidth),
-                    (float) (Float.intBitsToFloat(vertices[15]) / screenWidth));
+                    pose.screenX(vertices[5], screenWidth), pose.screenX(vertices[15], screenWidth));
         }
     }
 
-    private VulkanGuiRenderer.Blit guiTextLine(int[] vertices, ScaledResolution size) {
+    private VulkanGuiRenderer.Blit guiTextLine(int[] vertices, ScaledResolution size, TextPose pose) {
         double screenWidth = size.getScaledWidth_double();
         double screenHeight = size.getScaledHeight_double();
         var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
@@ -769,10 +792,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
             return new VulkanGuiRenderer.Blit(pipeline, VulkanGuiRenderer.WHITE,
-                    (float) (Float.intBitsToFloat(vertices[0]) / screenWidth),
-                    (float) (Float.intBitsToFloat(vertices[7]) / screenHeight),
-                    (float) (Float.intBitsToFloat(vertices[3]) / screenWidth),
-                    (float) (Float.intBitsToFloat(vertices[1]) / screenHeight),
+                    pose.screenX(vertices[0], screenWidth), pose.screenY(vertices[7], screenHeight),
+                    pose.screenX(vertices[3], screenWidth), pose.screenY(vertices[1], screenHeight),
                     0, 0, 0, 0, color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF));
         }
     }
