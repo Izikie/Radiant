@@ -6,6 +6,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.chat.ChatComponentText;
 import net.minecraft.util.chat.IChatComponent;
 import net.minecraft.util.math.MathHelper;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,81 +27,78 @@ public class GuiNewChat extends Gui {
         this.mc = mcIn;
     }
 
-    public void drawChat(int updateCounter) {
-        if (this.mc.gameSettings.chatVisibility == EntityPlayer.ChatVisibility.HIDDEN) {
+    public void drawChat(ScaledResolution size, int updateCounter) {
+        if (this.mc.gameSettings.chatVisibility == EntityPlayer.ChatVisibility.HIDDEN || this.drawnChatLines.isEmpty()) {
             return;
         }
 
-        int i = this.getLineCount();
-        boolean flag = false;
-        int j = 0;
-        int k = this.drawnChatLines.size();
-        float f = this.mc.gameSettings.chatOpacity * 0.9F + 0.1F;
-
-        if (k > 0) {
-            if (this.getChatOpen()) {
-                flag = true;
-            }
-
-            float f1 = this.getChatScale();
-            int l = MathHelper.ceil(this.getChatWidth() / f1);
-            GlStateManager.pushMatrix();
-            GlStateManager.translate(2.0F, 20.0F, 0.0F);
-            GlStateManager.scale(f1, f1, 1.0F);
-
-            for (int i1 = 0; i1 + this.scrollPos < this.drawnChatLines.size() && i1 < i; ++i1) {
-                ChatLine chatline = this.drawnChatLines.get(i1 + this.scrollPos);
-
-                if (chatline != null) {
-                    int j1 = updateCounter - chatline.getUpdatedCounter();
-
-                    if (j1 < 200 || flag) {
-                        double d0 = j1 / 200.0D;
-                        d0 = 1.0D - d0;
-                        d0 = d0 * 10.0D;
-                        d0 = Math.clamp(d0, 0.0D, 1.0D);
-                        d0 = d0 * d0;
-                        int l1 = (int) (255.0D * d0);
-
-                        if (flag) {
-                            l1 = 255;
-                        }
-
-                        l1 = (int) (l1 * f);
-                        ++j;
-
-                        if (l1 > 3) {
-                            int i2 = 0;
-                            int j2 = -i1 * 9;
-                            drawRect(i2, j2 - 9, i2 + l + 4, j2, l1 / 2 << 24);
-                            String s = chatline.getChatComponent().getFormattedText();
-                            GlStateManager.enableBlend();
-                            this.mc.fontRendererObj.drawStringWithShadow(s, i2, (j2 - 8), 16777215 + (l1 << 24));
-                            GlStateManager.disableAlpha();
-                            GlStateManager.disableBlend();
-                        }
-                    }
-                }
-            }
-
-            if (flag) {
-                int k2 = this.mc.fontRendererObj.FONT_HEIGHT;
-                GlStateManager.translate(-3.0F, 0.0F, 0.0F);
-                int l2 = k * k2 + k;
-                int i3 = j * k2 + j;
-                int j3 = this.scrollPos * i3 / k;
-                int k1 = i3 * i3 / l2;
-
-                if (l2 != i3) {
-                    int k3 = j3 > 0 ? 170 : 96;
-                    int l3 = this.isScrolled ? 13382451 : 3355562;
-                    drawRect(0, -j3, 2, -j3 - k1, l3 + (k3 << 24));
-                    drawRect(2, -j3, 1, -j3 - k1, 13421772 + (k3 << 24));
-                }
-            }
-
+        float scale = this.getChatScale();
+        int bottom = size.getScaledHeight() - 28;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(2.0F, bottom, 0.0F);
+        GlStateManager.scale(scale, scale, 1.0F);
+        try {
+            VulkanTerrainPreview.chat(size, 2.0F, bottom, scale, () -> {
+                boolean focused = this.getChatOpen();
+                int visibleLines = this.drawChatLines(updateCounter, focused, scale);
+                if (focused) this.drawScrollbar(size, bottom, scale, visibleLines);
+            });
+        } finally {
             GlStateManager.popMatrix();
         }
+    }
+
+    private int drawChatLines(int updateCounter, boolean focused, float scale) {
+        int lineLimit = this.getLineCount();
+        int width = MathHelper.ceil(this.getChatWidth() / scale);
+        float opacity = this.mc.gameSettings.chatOpacity * 0.9F + 0.1F;
+        int visibleLines = 0;
+
+        for (int row = 0; row < lineLimit && row + this.scrollPos < this.drawnChatLines.size(); row++) {
+            ChatLine line = this.drawnChatLines.get(row + this.scrollPos);
+            if (line == null) continue;
+
+            int age = updateCounter - line.getUpdatedCounter();
+            if (age >= 200 && !focused) continue;
+
+            double fade = Math.clamp((1.0D - age / 200.0D) * 10.0D, 0.0D, 1.0D);
+            int alpha = focused ? 255 : (int) (255.0D * (fade * fade));
+            alpha = (int) (alpha * opacity);
+            visibleLines++;
+            if (alpha <= 3) continue;
+
+            int y = -row * 9;
+            drawChatFill(0, y - 9, width + 4, y, alpha / 2 << 24);
+            GlStateManager.enableBlend();
+            this.mc.fontRendererObj.drawStringWithShadow(line.getChatComponent().getFormattedText(),
+                    0, y - 8, 0x00ffffff | (alpha << 24));
+            GlStateManager.disableAlpha();
+            GlStateManager.disableBlend();
+        }
+        return visibleLines;
+    }
+
+    private void drawScrollbar(ScaledResolution size, int bottom, float scale, int visibleLines) {
+        int totalLines = this.drawnChatLines.size();
+        if (totalLines == visibleLines) return;
+
+        int heightPerLine = this.mc.fontRendererObj.FONT_HEIGHT + 1;
+        int visibleHeight = visibleLines * heightPerLine;
+        int offset = this.scrollPos * visibleHeight / totalLines;
+        int height = visibleHeight * visibleHeight / (totalLines * heightPerLine);
+        int alpha = (offset > 0 ? 170 : 96) << 24;
+        int color = this.isScrolled ? 13382451 : 3355562;
+        GlStateManager.translate(-3.0F, 0.0F, 0.0F);
+        VulkanTerrainPreview.chat(size, 2.0F - 3.0F * scale, bottom, scale, () -> {
+            drawChatFill(0, -offset, 2, -offset - height, color | alpha);
+            drawChatFill(2, -offset, 1, -offset - height, 13421772 | alpha);
+        });
+    }
+
+    private static void drawChatFill(int left, int top, int right, int bottom, int color) {
+        drawRect(left, top, right, bottom, color);
+        VulkanTerrainPreview.submitHudFill(left, top, right, bottom, color,
+                () -> drawRect(left, top, right, bottom, color));
     }
 
     public void clearChatMessages() {

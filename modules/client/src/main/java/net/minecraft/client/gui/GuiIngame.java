@@ -186,10 +186,7 @@ public class GuiIngame extends Gui {
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         GlStateManager.disableAlpha();
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(0.0F, (j - 48), 0.0F);
-        this.persistantChatGUI.drawChat(this.updateCounter);
-        GlStateManager.popMatrix();
+        this.extractChat(scaledresolution);
         ScoreObjective scoreobjective1 = scoreboard.getObjectiveInDisplaySlot(0);
 
         if (this.mc.gameSettings.keyBindPlayerList.isKeyDown() && (!this.mc.isIntegratedServerRunning() || this.mc.player.sendQueue.getPlayerInfoMap().size() > 1 || scoreobjective1 != null)) {
@@ -202,6 +199,10 @@ public class GuiIngame extends Gui {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.disableLighting();
         GlStateManager.enableAlpha();
+    }
+
+    private void extractChat(ScaledResolution size) {
+        this.persistantChatGUI.drawChat(size, this.updateCounter);
     }
 
     private void extractOverlayMessage(ScaledResolution size, float partialTicks) {
@@ -420,7 +421,7 @@ public class GuiIngame extends Gui {
 
     private static void drawScoreboardBackground(int left, int top, int right, int bottom, int color) {
         drawRect(left, top, right, bottom, color);
-        VulkanTerrainPreview.submitScoreboardBackground(left, top, right, bottom, color,
+        VulkanTerrainPreview.submitHudFill(left, top, right, bottom, color,
                 () -> drawRect(left, top, right, bottom, color));
     }
 
