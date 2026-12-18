@@ -734,6 +734,15 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureHudText(size, preview.terrain.gui.overlayMessage, render);
     }
 
+    public static void standaloneFpsText(ScaledResolution size, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        preview.captureHudText(size, preview.terrain.gui.standaloneFps, render);
+    }
+
     public static void titleText(ScaledResolution size, int x, int y, int scale, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {

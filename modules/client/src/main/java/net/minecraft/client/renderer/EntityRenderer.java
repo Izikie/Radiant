@@ -1028,7 +1028,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
                     this.mc.ingameGUI.renderGameOverlay(partialTicks);
 
                     if (this.mc.gameSettings.ofShowFps && !this.mc.gameSettings.showDebugInfo) {
-                        Config.drawFps();
+                        VulkanTerrainPreview.standaloneFpsText(scaledresolution, Config::drawFps);
                     }
                 }
 

@@ -137,6 +137,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> scoreboardSidebar = new ArrayList<>();
         final List<Blit> chat = new ArrayList<>();
         final List<Blit> tabList = new ArrayList<>();
+        final List<Blit> standaloneFps = new ArrayList<>();
         Blit sleepOverlay;
 
         void clear() {
@@ -155,6 +156,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             scoreboardSidebar.clear();
             chat.clear();
             tabList.clear();
+            standaloneFps.clear();
             sleepOverlay = null;
         }
     }
@@ -209,6 +211,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.scoreboardSidebar);
         state.blits.addAll(state.chat);
         state.blits.addAll(state.tabList);
+        state.blits.addAll(state.standaloneFps);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();
