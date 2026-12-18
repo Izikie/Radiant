@@ -10,8 +10,7 @@ existing textured GUI pipeline.
 The panel uses the active tab's 1.8.9 texture. Tabs and scrollbar thumbs
 use source rectangles from the legacy `tabs.png` atlas, preserving the
 original spacing, overlaps, thumb travel, and enabled and disabled
-sprites. Tab icons, search text, the inventory player preview, and slot
-content remain pending for the Vulkan comparison.
+sprites. Item extraction followed in the [tab icon pass](creative-inventory-tab-icons.md).
 
 ## Same-frame comparisons
 
