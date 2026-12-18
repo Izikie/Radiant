@@ -127,11 +127,13 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
     }
 
+    record Item(ItemFeatureRenderer.Batch model, List<Blit> layer, int insertionIndex) {}
+
     static final class RenderState {
         final List<Blit> blits = new ArrayList<>(HUD_QUADS);
         // OpenGL extracts the hotbar before the crosshair. GuiRenderer consumes it in the next stratum.
         final List<Blit> hotbar = new ArrayList<>(2);
-        final List<ItemFeatureRenderer.Batch> items = new ArrayList<>(HOTBAR_SLOTS);
+        final List<Item> items = new ArrayList<>(HOTBAR_SLOTS);
         // The legacy durability strip covers the lower glyph pixels when both decorations share a slot.
         final List<Blit> decorations = new ArrayList<>();
         final List<Blit> playerStats = new ArrayList<>();
@@ -149,6 +151,10 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> screenBackground = new ArrayList<>();
         final List<Blit> screenContent = new ArrayList<>();
         Blit sleepOverlay;
+
+        void addItem(ItemFeatureRenderer.Batch model, List<Blit> layer) {
+            items.add(new Item(model, layer, layer.size()));
+        }
 
         void clear() {
             blits.clear();
@@ -201,9 +207,9 @@ final class VulkanGuiRenderer implements AutoCloseable {
     }
 
     void prepare(RenderState state, VulkanGuiItemAtlas itemAtlas, int width, int height) {
+        itemAtlas.prepare(state.items, width, height);
         state.blits.addAll(state.hotbar);
         state.hotbar.clear();
-        itemAtlas.prepare(state, width, height);
         state.blits.addAll(state.decorations);
         state.blits.addAll(state.playerStats);
         if (state.sleepOverlay != null) {

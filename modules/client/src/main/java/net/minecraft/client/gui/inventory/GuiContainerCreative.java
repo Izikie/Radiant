@@ -616,13 +616,13 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
         this.drawBackgroundSprite(l, i1, j, k, 28, j1);
         this.zLevel = 100.0F;
         this.itemRender.zLevel = 100.0F;
-        l = l + 6;
-        i1 = i1 + 8 + (flag1 ? 1 : -1);
+        int iconX = l + 6;
+        int iconY = i1 + 8 + (flag1 ? 1 : -1);
         GlStateManager.enableLighting();
         GlStateManager.enableRescaleNormal();
         ItemStack itemstack = p_147051_1_.getIconItemStack();
-        this.itemRender.renderItemAndEffectIntoGUI(itemstack, l, i1);
-        this.itemRender.renderItemOverlays(this.fontRendererObj, itemstack, l, i1);
+        VulkanTerrainPreview.withScreenBackgroundItem(() -> this.itemRender.renderItemAndEffectIntoGUI(itemstack, iconX, iconY));
+        this.itemRender.renderItemOverlays(this.fontRendererObj, itemstack, iconX, iconY);
         GlStateManager.disableLighting();
         this.itemRender.zLevel = 0.0F;
         this.zLevel = 0.0F;

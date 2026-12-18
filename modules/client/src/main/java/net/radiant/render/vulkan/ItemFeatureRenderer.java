@@ -1406,7 +1406,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
-    void prepare(Submissions submissions, List<Batch> guiItems) {
+    void prepare(Submissions submissions, List<VulkanGuiRenderer.Item> guiItems) {
         if (submissions.isEmpty() && guiItems.isEmpty() && renderPearlTextures.isEmpty()) return;
         var image = submissions.glintTexture;
         if (image != null && glintImage != image) {
@@ -1420,7 +1420,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         images.addAll(submissions.textureImages.values());
         var batches = new ArrayList<>(List.of(submissions.drops, submissions.litParticles, submissions.firstPersonItems,
                 submissions.screenEffects, submissions.debugCrosshair, submissions.entityOutlines));
-        batches.addAll(guiItems);
+        for (var item : guiItems) batches.add(item.model());
         int geometryBytes = 0;
         int models = 0;
         for (Batch batch : batches) {

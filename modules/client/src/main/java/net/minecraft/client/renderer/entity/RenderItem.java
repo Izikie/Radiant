@@ -387,7 +387,7 @@ public class RenderItem implements IResourceManagerReloadListener {
         ibakedmodel.getItemCameraTransforms().applyTransform(ItemCameraTransforms.TransformType.GUI);
 
         this.renderItem(stack, ibakedmodel,
-                VulkanTerrainPreview.capturingHotbarItem() ? ModelCapture.ITEM : ModelCapture.NONE);
+                VulkanTerrainPreview.capturingGuiItem() ? ModelCapture.ITEM : ModelCapture.NONE);
         GlStateManager.disableAlpha();
         GlStateManager.disableRescaleNormal();
         GlStateManager.disableLighting();

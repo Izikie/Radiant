@@ -27,7 +27,7 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
     private static final int MINIMUM_SIZE = 512;
     private static final int COLUMNS = 3;
 
-    private record Slot(ItemFeatureRenderer.Batch model, RenderArea screen, RenderArea atlas) {}
+    private record Slot(VulkanGuiRenderer.Item item, RenderArea screen, RenderArea atlas) {}
 
     private final VulkanDevice device;
     private final int colorFormat, depthFormat;
@@ -43,15 +43,13 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
         this.depthFormat = depthFormat;
     }
 
-    void prepare(VulkanGuiRenderer.RenderState state, int width, int height) {
+    void prepare(List<VulkanGuiRenderer.Item> items, int width, int height) {
         this.width = width;
         this.height = height;
         slots.clear();
-        if (state.items.isEmpty()) return;
-
         int x = 0, y = 0, rowHeight = 0, requiredWidth = 0;
-        for (var model : state.items) {
-            var bounds = model.screenBounds(width, height);
+        for (var item : items) {
+            var bounds = item.model().screenBounds(width, height);
             if (bounds.width() == 0 || bounds.height() == 0) continue;
             if (!slots.isEmpty() && slots.size() % COLUMNS == 0) {
                 x = 0;
@@ -59,7 +57,7 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
                 rowHeight = 0;
             }
             var area = new RenderArea(x, y, bounds.width(), bounds.height());
-            slots.add(new Slot(model, bounds, area));
+            slots.add(new Slot(item, bounds, area));
             x += bounds.width();
             requiredWidth = Math.max(requiredWidth, x);
             rowHeight = Math.max(rowHeight, bounds.height());
@@ -68,10 +66,12 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
         ensureTargets(requiredWidth, y + rowHeight);
         float atlasWidth = color.view().getWidth(0);
         float atlasHeight = color.view().getHeight(0);
-        for (Slot slot : slots) {
+        // Inserting from the end preserves the sprite indices recorded during extraction.
+        for (int index = slots.size() - 1; index >= 0; index--) {
+            Slot slot = slots.get(index);
             RenderArea screen = slot.screen;
             RenderArea area = slot.atlas;
-            state.blits.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.ITEM_ATLAS, null,
+            slot.item.layer().add(slot.item.insertionIndex(), new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.ITEM_ATLAS, null,
                     (float) screen.x() / width, (float) (height - screen.y() - screen.height()) / height,
                     (float) (screen.x() + screen.width()) / width, (float) (height - screen.y()) / height,
                     area.x() / atlasWidth, (area.y() + area.height()) / atlasHeight,
@@ -105,7 +105,7 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
                         // Preserve the source viewport and translate it by whole pixels into the slot.
                         VulkanGraphics.viewport(slotStack, pass.commandBuffer(), slot.atlas.x() - slot.screen.x(),
                                 slot.atlas.y() - slot.screen.y(), width, height, slot.atlas);
-                        items.drawGuiItem(pass, terrain, indices, blockAtlas, whiteLightmap, slot.model, slot.atlas);
+                        items.drawGuiItem(pass, terrain, indices, blockAtlas, whiteLightmap, slot.item.model(), slot.atlas);
                     }
                 }
             } finally {

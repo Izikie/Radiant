@@ -63,7 +63,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private Extraction frame;
     private boolean frameStarted;
     private ItemFeatureRenderer.Batch itemBatch;
-    private boolean hotbarItem;
+    private boolean guiItem;
     private ScaledResolution itemDecorationSize;
     private ScaledResolution experienceLevelSize;
     private record TextPose(float x, float y, float scale) {
@@ -591,8 +591,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    public static boolean capturingHotbarItem() {
-        return active != null && active.hotbarItem;
+    public static boolean capturingGuiItem() {
+        return active != null && active.guiItem;
     }
 
     public static void submitPlayerStat(ScaledResolution size, int x, int y, int u, int v, Runnable reference) {
@@ -650,6 +650,14 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void withHotbarItem(Runnable render) {
+        withGuiItem(render, false);
+    }
+
+    public static void withScreenBackgroundItem(Runnable render) {
+        withGuiItem(render, true);
+    }
+
+    private static void withGuiItem(Runnable render, boolean screenBackground) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
@@ -657,15 +665,19 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
         var batch = new ItemFeatureRenderer.Batch();
         var previous = preview.itemBatch;
+        boolean previousGuiItem = preview.guiItem;
         preview.itemBatch = batch;
-        preview.hotbarItem = true;
+        preview.guiItem = true;
         try {
             render.run();
         } finally {
-            preview.hotbarItem = false;
+            preview.guiItem = previousGuiItem;
             preview.itemBatch = previous;
         }
-        if (!batch.isEmpty()) preview.terrain.gui.items.add(batch);
+        if (!batch.isEmpty()) {
+            var gui = preview.terrain.gui;
+            gui.addItem(batch, screenBackground ? gui.screenBackground : gui.hotbar);
+        }
     }
 
     public static void itemDecorations(ScaledResolution size, Runnable render) {
@@ -1221,7 +1233,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && compass.getFrameCount() > 0) {
             preview.terrain.items.submitFramedCompass(preview.itemBatch, vertices, compass);
         } else {
-            preview.terrain.items.submitTransformedItem(preview.itemBatch, vertices, glint, preview.hotbarItem);
+            preview.terrain.items.submitTransformedItem(preview.itemBatch, vertices, glint, preview.guiItem);
         }
     }
 
