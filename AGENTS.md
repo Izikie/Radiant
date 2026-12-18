@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the pause-menu buttons drawn by `GuiScreen.drawScreen` through 26.3's button widget
-  content extraction path. Verify the normal, hovered and disabled states in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `03716cfe` matched 101/101 populated frames
+- **Next step.** Port the creative inventory panel, tab backgrounds and scrollbar through 26.3's
+  `CreativeModeInventoryScreen.extractBackground` path. Verify the background in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `7368b5e7` matched 101/101 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero
-  Vulkan validation errors (`run-g1el_xr9`). The [pause-menu title fixture](renderer-port/docs/history/pause-menu-title.md)
-  matched all 165 populated frames, including 37 with the title and shadow over the pause background.
+  Vulkan validation errors (`run-cc9hagyu`). The [pause-menu button fixture](renderer-port/docs/history/pause-menu-buttons.md)
+  matched all 154 populated frames, including 40 with normal, hovered and disabled buttons.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -33,7 +33,7 @@ ordered section submissions, including translucent order.
   green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.
   The short-window overlay message camera sweep had three one-pixel differences outside the message.
   The initial HUD title production check had one differing display-list world pixel while the title was inactive.
-  Pause-menu buttons, other screen content and backgrounds, later overlays and the remaining frame composition need parity.
+  Other screen content and backgrounds, later overlays and the remaining frame composition need parity.
 
 ## Where to look
 
