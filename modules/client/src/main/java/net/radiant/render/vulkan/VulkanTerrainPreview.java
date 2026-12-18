@@ -752,6 +752,39 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureHudText(new HudText(size, preview.terrain.gui.chat, new TextPose(x, y, scale)), render);
     }
 
+    public static void tabList(ScaledResolution size, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        preview.captureHudText(size, preview.terrain.gui.tabList, render);
+    }
+
+    public static void submitHudTexture(float x, float y, int width, int height,
+                                        float minU, float minV, float maxU, float maxV, Runnable reference) {
+        var preview = active;
+        if (preview == null || preview.hudText == null) return;
+
+        var capture = preview.hudText;
+        var pose = capture.pose();
+        double screenWidth = capture.size().getScaledWidth_double();
+        double screenHeight = capture.size().getScaledHeight_double();
+        var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
+        float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            FloatBuffer color = stack.mallocFloat(4);
+            glGetFloatv(GL_CURRENT_COLOR, color);
+            capture.blits().add(new VulkanGuiRenderer.Blit(pipeline, preview.terrain.items.boundTexture(),
+                    pose.screenX(x, screenWidth), pose.screenY(y, screenHeight),
+                    pose.screenX(x + width, screenWidth), pose.screenY(y + height, screenHeight),
+                    minU, minV, maxU, maxV, color.get(0), color.get(1), color.get(2), color.get(3), cutoff));
+        }
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(reference);
+        }
+    }
+
     public static void submitHudFill(float left, float top, float right, float bottom, int color, Runnable reference) {
         var preview = active;
         if (preview == null || preview.hudText == null) return;

@@ -187,14 +187,7 @@ public class GuiIngame extends Gui {
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
         GlStateManager.disableAlpha();
         this.extractChat(scaledresolution);
-        ScoreObjective scoreobjective1 = scoreboard.getObjectiveInDisplaySlot(0);
-
-        if (this.mc.gameSettings.keyBindPlayerList.isKeyDown() && (!this.mc.isIntegratedServerRunning() || this.mc.player.sendQueue.getPlayerInfoMap().size() > 1 || scoreobjective1 != null)) {
-            this.overlayPlayerList.updatePlayerList(true);
-            this.overlayPlayerList.renderPlayerlist(i, scoreboard, scoreobjective1);
-        } else {
-            this.overlayPlayerList.updatePlayerList(false);
-        }
+        this.extractTabList(scaledresolution, scoreboard);
 
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.disableLighting();
@@ -203,6 +196,17 @@ public class GuiIngame extends Gui {
 
     private void extractChat(ScaledResolution size) {
         this.persistantChatGUI.drawChat(size, this.updateCounter);
+    }
+
+    private void extractTabList(ScaledResolution size, Scoreboard scoreboard) {
+        ScoreObjective objective = scoreboard.getObjectiveInDisplaySlot(0);
+        boolean visible = this.mc.gameSettings.keyBindPlayerList.isKeyDown()
+                && (!this.mc.isIntegratedServerRunning() || this.mc.player.sendQueue.getPlayerInfoMap().size() > 1 || objective != null);
+        this.overlayPlayerList.updatePlayerList(visible);
+        if (visible) {
+            VulkanTerrainPreview.tabList(size,
+                    () -> this.overlayPlayerList.renderPlayerlist(size.getScaledWidth(), scoreboard, objective));
+        }
     }
 
     private void extractOverlayMessage(ScaledResolution size, float partialTicks) {

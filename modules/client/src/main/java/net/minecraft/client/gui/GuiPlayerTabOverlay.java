@@ -17,6 +17,7 @@ import net.minecraft.util.chat.Formatting;
 import net.minecraft.util.chat.IChatComponent;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.WorldSettings;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 import java.util.Comparator;
@@ -110,7 +111,8 @@ public class GuiPlayerTabOverlay extends Gui {
         }
 
         if (list1 != null) {
-            drawRect(width / 2 - l1 / 2 - 1, k1 - 1, width / 2 + l1 / 2 + 1, k1 + list1.size() * this.mc.fontRendererObj.FONT_HEIGHT, Integer.MIN_VALUE);
+            drawListBackground(width / 2 - l1 / 2 - 1, k1 - 1, width / 2 + l1 / 2 + 1,
+                    k1 + list1.size() * this.mc.fontRendererObj.FONT_HEIGHT, Integer.MIN_VALUE);
 
             for (String s3 : list1) {
                 int i2 = this.mc.fontRendererObj.getStringWidth(s3);
@@ -121,14 +123,14 @@ public class GuiPlayerTabOverlay extends Gui {
             ++k1;
         }
 
-        drawRect(width / 2 - l1 / 2 - 1, k1 - 1, width / 2 + l1 / 2 + 1, k1 + i4 * 9, Integer.MIN_VALUE);
+        drawListBackground(width / 2 - l1 / 2 - 1, k1 - 1, width / 2 + l1 / 2 + 1, k1 + i4 * 9, Integer.MIN_VALUE);
 
         for (int k4 = 0; k4 < l3; ++k4) {
             int l4 = k4 / i4;
             int i5 = k4 % i4;
             int j2 = j1 + l4 * i1 + l4 * 5;
             int k2 = k1 + i5 * 9;
-            drawRect(j2, k2, j2 + i1, k2 + 8, 553648127);
+            drawListBackground(j2, k2, j2 + i1, k2 + 8, 553648127);
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             GlStateManager.enableAlpha();
             GlStateManager.enableBlend();
@@ -143,15 +145,13 @@ public class GuiPlayerTabOverlay extends Gui {
                     EntityPlayer entityplayer = this.mc.world.getPlayerEntityByUUID(gameprofile.getId());
                     boolean flag1 = entityplayer != null && entityplayer.isWearing(PlayerModelParts.CAPE) && (gameprofile.getName().equals("Dinnerbone") || gameprofile.getName().equals("Grumm"));
                     this.mc.getTextureManager().bindTexture(networkplayerinfo1.getLocationSkin());
-                    int l2 = 8 + (flag1 ? 8 : 0);
-                    int i3 = 8 * (flag1 ? -1 : 1);
-                    Gui.drawScaledCustomSizeModalRect(j2, k2, 8.0F, l2, 8, i3, 8, 8, 64.0F, 64.0F);
+                    int skinV = flag1 ? 16 : 8;
+                    int skinHeight = flag1 ? -8 : 8;
+                    drawFaceLayer(j2, k2, 8, skinV, skinHeight);
 
                     // BUGFIX: (Credit: Patcher): Layers not rendering properly in tab list
                     if (entityplayer != null) {
-                        int j3 = 8 + (flag1 ? 8 : 0);
-                        int k3 = 8 * (flag1 ? -1 : 1);
-                        Gui.drawScaledCustomSizeModalRect(j2, k2, 40.0F, j3, 8, k3, 8, 8, 64.0F, 64.0F);
+                        drawFaceLayer(j2, k2, 40, skinV, skinHeight);
                     }
 
                     j2 += 9;
@@ -179,7 +179,8 @@ public class GuiPlayerTabOverlay extends Gui {
 
         if (list2 != null) {
             k1 = k1 + i4 * 9 + 1;
-            drawRect(width / 2 - l1 / 2 - 1, k1 - 1, width / 2 + l1 / 2 + 1, k1 + list2.size() * this.mc.fontRendererObj.FONT_HEIGHT, Integer.MIN_VALUE);
+            drawListBackground(width / 2 - l1 / 2 - 1, k1 - 1, width / 2 + l1 / 2 + 1,
+                    k1 + list2.size() * this.mc.fontRendererObj.FONT_HEIGHT, Integer.MIN_VALUE);
 
             for (String s4 : list2) {
                 int j5 = this.mc.fontRendererObj.getStringWidth(s4);
@@ -187,6 +188,26 @@ public class GuiPlayerTabOverlay extends Gui {
                 k1 += this.mc.fontRendererObj.FONT_HEIGHT;
             }
         }
+    }
+
+    private static void drawListBackground(int left, int top, int right, int bottom, int color) {
+        drawRect(left, top, right, bottom, color);
+        VulkanTerrainPreview.submitHudFill(left, top, right, bottom, color,
+                () -> drawRect(left, top, right, bottom, color));
+    }
+
+    private static void drawFaceLayer(int x, int y, int u, int v, int sourceHeight) {
+        Runnable draw = () -> drawScaledCustomSizeModalRect(x, y, u, v, 8, sourceHeight, 8, 8, 64, 64);
+        draw.run();
+        VulkanTerrainPreview.submitHudTexture(x, y, 8, 8,
+                u / 64.0F, v / 64.0F, (u + 8) / 64.0F, (v + sourceHeight) / 64.0F, draw);
+    }
+
+    private void drawListIcon(float x, float y, int u, int v, int width, int height) {
+        Runnable draw = () -> this.drawTexturedModalRect(x, y, u, v, width, height);
+        draw.run();
+        VulkanTerrainPreview.submitHudTexture(x, y, width, height,
+                u / 256.0F, v / 256.0F, (u + width) / 256.0F, (v + height) / 256.0F, draw);
     }
 
     protected void drawPing(int p_175245_1_, int p_175245_2_, int p_175245_3_, NetworkPlayerInfo networkPlayerInfoIn) {
@@ -210,7 +231,7 @@ public class GuiPlayerTabOverlay extends Gui {
         }
 
         this.zLevel += 100.0F;
-        this.drawTexturedModalRect(p_175245_2_ + p_175245_1_ - 11, p_175245_3_, i * 10, 176 + j * 8, 10, 8);
+        this.drawListIcon(p_175245_2_ + p_175245_1_ - 11, p_175245_3_, i * 10, 176 + j * 8, 10, 8);
         this.zLevel -= 100.0F;
     }
 
@@ -247,28 +268,28 @@ public class GuiPlayerTabOverlay extends Gui {
 
                 if (f > 3.0F) {
                     for (int l = j; l < k; ++l) {
-                        this.drawTexturedModalRect(p_175247_4_ + l * f, p_175247_2_, flag ? 25 : 16, 0, 9, 9);
+                        this.drawListIcon(p_175247_4_ + l * f, p_175247_2_, flag ? 25 : 16, 0, 9, 9);
                     }
 
                     for (int j1 = 0; j1 < j; ++j1) {
-                        this.drawTexturedModalRect(p_175247_4_ + j1 * f, p_175247_2_, flag ? 25 : 16, 0, 9, 9);
+                        this.drawListIcon(p_175247_4_ + j1 * f, p_175247_2_, flag ? 25 : 16, 0, 9, 9);
 
                         if (flag) {
                             if (j1 * 2 + 1 < p_175247_6_.func_178860_m()) {
-                                this.drawTexturedModalRect(p_175247_4_ + j1 * f, p_175247_2_, 70, 0, 9, 9);
+                                this.drawListIcon(p_175247_4_ + j1 * f, p_175247_2_, 70, 0, 9, 9);
                             }
 
                             if (j1 * 2 + 1 == p_175247_6_.func_178860_m()) {
-                                this.drawTexturedModalRect(p_175247_4_ + j1 * f, p_175247_2_, 79, 0, 9, 9);
+                                this.drawListIcon(p_175247_4_ + j1 * f, p_175247_2_, 79, 0, 9, 9);
                             }
                         }
 
                         if (j1 * 2 + 1 < i) {
-                            this.drawTexturedModalRect(p_175247_4_ + j1 * f, p_175247_2_, j1 >= 10 ? 160 : 52, 0, 9, 9);
+                            this.drawListIcon(p_175247_4_ + j1 * f, p_175247_2_, j1 >= 10 ? 160 : 52, 0, 9, 9);
                         }
 
                         if (j1 * 2 + 1 == i) {
-                            this.drawTexturedModalRect(p_175247_4_ + j1 * f, p_175247_2_, j1 >= 10 ? 169 : 61, 0, 9, 9);
+                            this.drawListIcon(p_175247_4_ + j1 * f, p_175247_2_, j1 >= 10 ? 169 : 61, 0, 9, 9);
                         }
                     }
                 } else {
