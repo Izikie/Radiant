@@ -26,6 +26,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.chat.Formatting;
 import net.radiant.lwjgl.input.Keyboard;
 import net.radiant.lwjgl.input.Mouse;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -519,7 +520,7 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
         }
 
         this.mc.getTextureManager().bindTexture(new ResourceLocation("textures/gui/container/creative_inventory/tab_" + creativetabs.getBackgroundImageName()));
-        this.drawTexturedModalRect(this.guiLeft, this.guiTop, 0, 0, this.xSize, this.ySize);
+        this.drawBackgroundSprite(this.guiLeft, this.guiTop, 0, 0, this.xSize, this.ySize);
         this.searchField.drawTextBox();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         int i = this.guiLeft + 175;
@@ -528,7 +529,8 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
         this.mc.getTextureManager().bindTexture(CREATIVE_INVENTORY_TABS);
 
         if (creativetabs.shouldHidePlayerInventory()) {
-            this.drawTexturedModalRect(i, j + (int) ((k - j - 17) * this.currentScroll), 232 + (this.needsScrollBars() ? 0 : 12), 0, 12, 15);
+            this.drawBackgroundSprite(i, j + (int) ((k - j - 17) * this.currentScroll),
+                    this.needsScrollBars() ? 232 : 244, 0, 12, 15);
         }
 
         this.func_147051_a(creativetabs);
@@ -611,7 +613,7 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
         }
 
         GlStateManager.disableLighting();
-        this.drawTexturedModalRect(l, i1, j, k, 28, j1);
+        this.drawBackgroundSprite(l, i1, j, k, 28, j1);
         this.zLevel = 100.0F;
         this.itemRender.zLevel = 100.0F;
         l = l + 6;
@@ -624,6 +626,12 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
         GlStateManager.disableLighting();
         this.itemRender.zLevel = 0.0F;
         this.zLevel = 0.0F;
+    }
+
+    private void drawBackgroundSprite(int x, int y, int textureX, int textureY, int width, int height) {
+        this.drawTexturedModalRect(x, y, textureX, textureY, width, height);
+        VulkanTerrainPreview.submitScreenBackgroundSprite(x, y, textureX, textureY, width, height,
+                () -> this.drawTexturedModalRect(x, y, textureX, textureY, width, height));
     }
 
     @Override

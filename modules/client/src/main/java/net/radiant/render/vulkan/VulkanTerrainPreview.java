@@ -806,7 +806,22 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         var preview = active;
         if (preview == null || preview.hudText == null) return;
 
-        var capture = preview.hudText;
+        preview.submitGuiTexture(preview.hudText, x, y, width, height, minU, minV, maxU, maxV, reference);
+    }
+
+    public static void submitScreenBackgroundSprite(int x, int y, int textureX, int textureY,
+                                                    int width, int height, Runnable reference) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        var capture = new HudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenBackground,
+                TextPose.IDENTITY);
+        preview.submitGuiTexture(capture, x, y, width, height, textureX / 256.0F, textureY / 256.0F,
+                (textureX + width) / 256.0F, (textureY + height) / 256.0F, reference);
+    }
+
+    private void submitGuiTexture(HudText capture, float x, float y, int width, int height,
+                                  float minU, float minV, float maxU, float maxV, Runnable reference) {
         var pose = capture.pose();
         double screenWidth = capture.size().getScaledWidth_double();
         double screenHeight = capture.size().getScaledHeight_double();
@@ -815,13 +830,13 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
-            capture.blits().add(new VulkanGuiRenderer.Blit(pipeline, preview.terrain.items.boundTexture(),
+            capture.blits().add(new VulkanGuiRenderer.Blit(pipeline, terrain.items.boundTexture(),
                     pose.screenX(x, screenWidth), pose.screenY(y, screenHeight),
                     pose.screenX(x + width, screenWidth), pose.screenY(y + height, screenHeight),
                     minU, minV, maxU, maxV, color.get(0), color.get(1), color.get(2), color.get(3), cutoff));
         }
-        if (preview.comparison != null && preview.comparison.active()) {
-            preview.comparison.drawOverlay(reference);
+        if (comparison != null && comparison.active()) {
+            comparison.drawOverlay(reference);
         }
     }
 
