@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the creative inventory panel, tab backgrounds and scrollbar through 26.3's
-  `CreativeModeInventoryScreen.extractBackground` path. Verify the background in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `7368b5e7` matched 101/101 populated frames
+- **Next step.** Port creative inventory tab icons through 26.3's `CreativeModeInventoryScreen.extractTabButton`
+  GUI item extraction. Verify their placement over the tab sprites in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `43c75457` matched 116/116 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero
-  Vulkan validation errors (`run-cc9hagyu`). The [pause-menu button fixture](renderer-port/docs/history/pause-menu-buttons.md)
-  matched all 154 populated frames, including 40 with normal, hovered and disabled buttons.
+  Vulkan validation errors (`run-37u0zs3q`). The [creative inventory background fixture](renderer-port/docs/history/creative-inventory-background.md)
+  matched all 274 populated frames, including 120 with the creative background visible.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -33,7 +33,8 @@ ordered section submissions, including translucent order.
   green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.
   The short-window overlay message camera sweep had three one-pixel differences outside the message.
   The initial HUD title production check had one differing display-list world pixel while the title was inactive.
-  Other screen content and backgrounds, later overlays and the remaining frame composition need parity.
+  Creative tab icons, search field, player preview and slot content, other screen content and backgrounds,
+  later overlays and the remaining frame composition need parity.
 
 ## Where to look
 
