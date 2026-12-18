@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port creative inventory tab icons through 26.3's `CreativeModeInventoryScreen.extractTabButton`
-  GUI item extraction. Verify their placement over the tab sprites in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `43c75457` matched 116/116 populated frames
+- **Next step.** Port the creative inventory search field through 26.3's `EditBox.extractWidgetRenderState`.
+  Verify text, caret and selection placement in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `3640a705` matched 103/103 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero
-  Vulkan validation errors (`run-37u0zs3q`). The [creative inventory background fixture](renderer-port/docs/history/creative-inventory-background.md)
-  matched all 274 populated frames, including 120 with the creative background visible.
+  Vulkan validation errors (`run-sj57ie3a`). The fixture matched 242/242 populated frames, including 107
+  with all 12 [creative inventory tab icons](renderer-port/docs/history/creative-inventory-tab-icons.md).
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -33,7 +33,9 @@ ordered section submissions, including translucent order.
   green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.
   The short-window overlay message camera sweep had three one-pixel differences outside the message.
   The initial HUD title production check had one differing display-list world pixel while the title was inactive.
-  Creative tab icons, search field, player preview and slot content, other screen content and backgrounds,
+  The tab icon pass's hotbar regression had a display-list render-regions frame with one-level green
+  differences on 717 first-person hand pixels.
+  The creative search field, player preview and slot content, other screen content and backgrounds,
   later overlays and the remaining frame composition need parity.
 
 ## Where to look
