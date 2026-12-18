@@ -105,9 +105,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     x[corner] = Math.round((projected.x * 0.5 + 0.5) * width * subpixelScale);
                     y[corner] = Math.round((projected.y * 0.5 + 0.5) * height * subpixelScale);
                 }
-                long firstArea = (x[1] - x[0]) * (y[2] - y[0]) - (y[1] - y[0]) * (x[2] - x[0]);
-                long secondArea = (x[2] - x[0]) * (y[3] - y[0]) - (y[2] - y[0]) * (x[3] - x[0]);
-                if ((firstArea > 0 || secondArea > 0) && ++visibleQuads > 1) return false;
+                // Use the same diagonal as VulkanQuadIndices when testing the front-facing triangles.
+                long firstArea = (x[1] - x[0]) * (y[3] - y[0]) - (y[1] - y[0]) * (x[3] - x[0]);
+                long secondArea = (x[2] - x[1]) * (y[3] - y[1]) - (y[2] - y[1]) * (x[3] - x[1]);
+                if (firstArea <= 0 && secondArea <= 0) continue;
+                if (++visibleQuads > 1) return false;
             }
             return visibleQuads == 1;
         }
