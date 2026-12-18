@@ -15,6 +15,7 @@ import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import com.mojang.renderpearl.util.TextureViewAndSampler;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.vulkan.VkPhysicalDevice;
 import org.lwjgl.vulkan.VkPhysicalDeviceProperties;
 
 import java.nio.ByteBuffer;
@@ -41,13 +42,13 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
     private VulkanRenderTarget color, depth;
     private int width, height;
 
-    VulkanGuiItemAtlas(VulkanDevice device, int colorFormat, int depthFormat) {
+    VulkanGuiItemAtlas(VulkanDevice device, VkPhysicalDevice physicalDevice, int colorFormat, int depthFormat) {
         this.device = device;
         this.colorFormat = colorFormat;
         this.depthFormat = depthFormat;
         try (var stack = MemoryStack.stackPush()) {
             var properties = VkPhysicalDeviceProperties.malloc(stack);
-            vkGetPhysicalDeviceProperties(device.getPhysicalDevice(), properties);
+            vkGetPhysicalDeviceProperties(physicalDevice, properties);
             subpixelScale = 1 << properties.limits().subPixelPrecisionBits();
         }
     }

@@ -173,7 +173,7 @@ final class VulkanTerrainScene implements VulkanScene {
         if (guiRenderer != null) guiRenderer.close();
         guiRenderer = new VulkanGuiRenderer(renderDevice, colorFormat, depthFormat());
         if (guiItemAtlas != null) guiItemAtlas.close();
-        guiItemAtlas = new VulkanGuiItemAtlas(renderDevice, colorFormat, depthFormat());
+        guiItemAtlas = new VulkanGuiItemAtlas(renderDevice, physicalDevice, colorFormat, depthFormat());
         if (atlas != null) {
             pipeline.setMipmapFilter(mipWeights);
             pipeline.bindTextures(atlas, lightmap);
