@@ -62,8 +62,13 @@ public class GuiIngameMenu extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        VulkanTerrainPreview.extractScreenText(() ->
+        VulkanTerrainPreview.extractScreenContent(() ->
                 drawCenteredString(this.fontRendererObj, I18n.format("menu.game"), this.width / 2, 40, 16777215));
         super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    @Override
+    protected void drawButtons(int mouseX, int mouseY) {
+        VulkanTerrainPreview.extractScreenContent(() -> super.drawButtons(mouseX, mouseY));
     }
 }

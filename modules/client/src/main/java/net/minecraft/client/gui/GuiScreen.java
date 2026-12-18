@@ -56,12 +56,16 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
     private URI clickedLinkURI;
 
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        for (GuiButton guiButton : this.buttonList) {
-            guiButton.drawButton(this.mc, mouseX, mouseY);
-        }
+        this.drawButtons(mouseX, mouseY);
 
         for (GuiLabel guiLabel : this.labelList) {
             guiLabel.drawLabel(this.mc, mouseX, mouseY);
+        }
+    }
+
+    protected void drawButtons(int mouseX, int mouseY) {
+        for (GuiButton guiButton : this.buttonList) {
+            guiButton.drawButton(this.mc, mouseX, mouseY);
         }
     }
 

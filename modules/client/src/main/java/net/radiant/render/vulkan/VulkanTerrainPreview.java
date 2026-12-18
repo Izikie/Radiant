@@ -756,7 +756,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    public static void extractScreenText(Runnable render) {
+    public static void extractScreenContent(Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
@@ -801,7 +801,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureHudText(size, preview.terrain.gui.tabList, render);
     }
 
-    public static void submitHudTexture(float x, float y, int width, int height,
+    public static void submitGuiTexture(float x, float y, int width, int height,
                                         float minU, float minV, float maxU, float maxV, Runnable reference) {
         var preview = active;
         if (preview == null || preview.hudText == null) return;

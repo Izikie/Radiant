@@ -5,6 +5,7 @@ import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.audio.SoundHandler;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class GuiButton extends Gui {
@@ -57,8 +58,10 @@ public class GuiButton extends Gui {
             GlStateManager.enableBlend();
             GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            this.drawTexturedModalRect(this.xPosition, this.yPosition, 0, 46 + i * 20, this.width / 2, this.height);
-            this.drawTexturedModalRect(this.xPosition + this.width / 2, this.yPosition, 200 - this.width / 2, 46 + i * 20, this.width / 2, this.height);
+            int halfWidth = this.width / 2;
+            int textureY = 46 + i * 20;
+            this.drawSpriteHalf(this.xPosition, 0, textureY, halfWidth);
+            this.drawSpriteHalf(this.xPosition + halfWidth, 200 - halfWidth, textureY, halfWidth);
             this.mouseDragged(mc, mouseX, mouseY);
             int j = 14737632;
 
@@ -70,6 +73,13 @@ public class GuiButton extends Gui {
 
             this.drawCenteredString(fontrenderer, this.displayString, this.xPosition + this.width / 2, this.yPosition + (this.height - 8) / 2, j);
         }
+    }
+
+    private void drawSpriteHalf(int x, int textureX, int textureY, int width) {
+        this.drawTexturedModalRect(x, this.yPosition, textureX, textureY, width, this.height);
+        VulkanTerrainPreview.submitGuiTexture(x, this.yPosition, width, this.height,
+                textureX / 256.0F, textureY / 256.0F, (textureX + width) / 256.0F, (textureY + this.height) / 256.0F,
+                () -> this.drawTexturedModalRect(x, this.yPosition, textureX, textureY, width, this.height));
     }
 
     protected void mouseDragged(Minecraft mc, int mouseX, int mouseY) {

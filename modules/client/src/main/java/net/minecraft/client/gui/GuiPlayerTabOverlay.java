@@ -199,14 +199,14 @@ public class GuiPlayerTabOverlay extends Gui {
     private static void drawFaceLayer(int x, int y, int u, int v, int sourceHeight) {
         Runnable draw = () -> drawScaledCustomSizeModalRect(x, y, u, v, 8, sourceHeight, 8, 8, 64, 64);
         draw.run();
-        VulkanTerrainPreview.submitHudTexture(x, y, 8, 8,
+        VulkanTerrainPreview.submitGuiTexture(x, y, 8, 8,
                 u / 64.0F, v / 64.0F, (u + 8) / 64.0F, (v + sourceHeight) / 64.0F, draw);
     }
 
     private void drawListIcon(float x, float y, int u, int v, int width, int height) {
         Runnable draw = () -> this.drawTexturedModalRect(x, y, u, v, width, height);
         draw.run();
-        VulkanTerrainPreview.submitHudTexture(x, y, width, height,
+        VulkanTerrainPreview.submitGuiTexture(x, y, width, height,
                 u / 256.0F, v / 256.0F, (u + width) / 256.0F, (v + height) / 256.0F, draw);
     }
 
