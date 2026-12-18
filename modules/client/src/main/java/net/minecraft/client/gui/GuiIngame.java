@@ -173,9 +173,7 @@ public class GuiIngame extends Gui {
             this.spectatorGui.renderSelectedItem(scaledresolution);
         }
 
-        if (this.mc.gameSettings.showDebugInfo) {
-            this.overlayDebug.renderDebugInfo(scaledresolution);
-        }
+        this.extractDebugOverlay(scaledresolution);
 
         this.extractOverlayMessage(scaledresolution, partialTicks);
         this.extractTitle(scaledresolution, partialTicks);
@@ -192,6 +190,12 @@ public class GuiIngame extends Gui {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.disableLighting();
         GlStateManager.enableAlpha();
+    }
+
+    private void extractDebugOverlay(ScaledResolution size) {
+        if (this.mc.gameSettings.showDebugInfo) {
+            this.overlayDebug.extractRenderState(size);
+        }
     }
 
     private void extractChat(ScaledResolution size) {

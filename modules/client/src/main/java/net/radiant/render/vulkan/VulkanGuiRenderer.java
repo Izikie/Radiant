@@ -131,6 +131,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> experienceLevel = new ArrayList<>();
         final List<Blit> selectedItemName = new ArrayList<>();
         final List<Blit> bossOverlay = new ArrayList<>();
+        final List<Blit> debugOverlay = new ArrayList<>();
         final List<Blit> overlayMessage = new ArrayList<>();
         final List<Blit> title = new ArrayList<>();
         final List<Blit> scoreboardSidebar = new ArrayList<>();
@@ -148,6 +149,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             experienceLevel.clear();
             selectedItemName.clear();
             bossOverlay.clear();
+            debugOverlay.clear();
             overlayMessage.clear();
             title.clear();
             scoreboardSidebar.clear();
@@ -199,6 +201,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.experienceLevel);
         state.blits.addAll(state.selectedItemName);
         if (state.sleepOverlay == null) state.blits.addAll(state.bossOverlay);
+        // Legacy HUD messages, titles, sidebar, chat and player list draw over the debug text.
+        state.blits.addAll(state.debugOverlay);
         // The legacy sidebar covers the overlay message and title where they overlap.
         state.blits.addAll(state.overlayMessage);
         state.blits.addAll(state.title);

@@ -23,6 +23,7 @@ import net.optifine.SmartAnimations;
 import net.optifine.TextureAnimations;
 import net.optifine.util.MemoryMonitor;
 import net.radiant.lwjgl.opengl.Display;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
@@ -43,7 +44,7 @@ public class GuiOverlayDebug extends Gui {
         this.fontRenderer = mc.fontRendererObj;
     }
 
-    public void renderDebugInfo(ScaledResolution scaledResolutionIn) {
+    public void extractRenderState(ScaledResolution size) {
         GlStateManager.pushMatrix();
 
         if (debugInfoLeft == null || debugInfoRight == null || System.currentTimeMillis() > updateTimeMS) {
@@ -52,34 +53,19 @@ public class GuiOverlayDebug extends Gui {
             updateTimeMS = System.currentTimeMillis() + 150L;
         }
 
-        renderDebugInfoLeft();
-        renderDebugInfoRight(scaledResolutionIn);
+        VulkanTerrainPreview.debugOverlay(size, () -> {
+            extractLines(debugInfoLeft, true, size.getScaledWidth());
+            extractLines(debugInfoRight, false, size.getScaledWidth());
+        });
         GlStateManager.popMatrix();
     }
 
-    protected void renderDebugInfoLeft() {
-        List<String> list = debugInfoLeft;
-
-        for (int i = 0; i < list.size(); ++i) {
-            String line = list.get(i);
+    private void extractLines(List<String> lines, boolean alignLeft, int scaledWidth) {
+        for (int i = 0; i < lines.size(); ++i) {
+            String line = lines.get(i);
 
             if (!Strings.isNullOrEmpty(line)) {
-                int fontHeight = fontRenderer.FONT_HEIGHT;
-                int yPos = 2 + fontHeight * i;
-                fontRenderer.drawStringWithShadow(line, 2, yPos, -1);
-            }
-        }
-    }
-
-    protected void renderDebugInfoRight(ScaledResolution scaledRes) {
-        List<String> list = debugInfoRight;
-
-        for (int i = 0; i < list.size(); ++i) {
-            String line = list.get(i);
-
-            if (!Strings.isNullOrEmpty(line)) {
-                int lineWidth = fontRenderer.getStringWidth(line);
-                int xPos = scaledRes.getScaledWidth() - 2 - lineWidth;
+                int xPos = alignLeft ? 2 : scaledWidth - 2 - fontRenderer.getStringWidth(line);
                 int yPos = 2 + fontRenderer.FONT_HEIGHT * i;
                 fontRenderer.drawStringWithShadow(line, xPos, yPos, -1);
             }
