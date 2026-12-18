@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the pause-menu title drawn by `GuiIngameMenu.drawScreen` through 26.3's screen
-  content extraction path. Verify that the title draws over the background in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `788e41cd` matched 108/108 populated frames
+- **Next step.** Port the pause-menu buttons drawn by `GuiScreen.drawScreen` through 26.3's button widget
+  content extraction path. Verify the normal, hovered and disabled states in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `03716cfe` matched 101/101 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero
-  Vulkan validation errors (`run-gzy66d8r`). The [in-world screen background fixture](renderer-port/docs/history/world-screen-background.md)
-  matched all 137 populated frames, including 40 with the pause background over the HUD and standalone FPS text.
+  Vulkan validation errors (`run-g1el_xr9`). The [pause-menu title fixture](renderer-port/docs/history/pause-menu-title.md)
+  matched all 165 populated frames, including 37 with the title and shadow over the pause background.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -32,8 +32,8 @@ ordered section submissions, including translucent order.
   The initial selected item name production check had a single VBO render-regions frame with one-level
   green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.
   The short-window overlay message camera sweep had three one-pixel differences outside the message.
-  The initial title production check had one differing display-list world pixel while the title was inactive.
-  Screen content, other screen backgrounds, later overlays and the remaining frame composition need parity.
+  The initial HUD title production check had one differing display-list world pixel while the title was inactive.
+  Pause-menu buttons, other screen content and backgrounds, later overlays and the remaining frame composition need parity.
 
 ## Where to look
 
