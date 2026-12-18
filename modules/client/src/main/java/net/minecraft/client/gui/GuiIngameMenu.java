@@ -4,6 +4,7 @@ import net.minecraft.client.gui.achievement.GuiAchievements;
 import net.minecraft.client.gui.achievement.GuiStats;
 import net.minecraft.client.resources.I18n;
 import net.radiant.GuiInGameMultiplayer;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 
@@ -61,7 +62,8 @@ public class GuiIngameMenu extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        drawCenteredString(this.fontRendererObj, I18n.format("menu.game"), this.width / 2, 40, 16777215);
+        VulkanTerrainPreview.extractScreenText(() ->
+                drawCenteredString(this.fontRendererObj, I18n.format("menu.game"), this.width / 2, 40, 16777215));
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 }
