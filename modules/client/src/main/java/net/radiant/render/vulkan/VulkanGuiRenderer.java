@@ -158,6 +158,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> screenLabels = new ArrayList<>();
         final List<Blit> screenContent = new ArrayList<>();
         final List<Blit> slotHighlightFront = new ArrayList<>();
+        final List<Blit> carriedItem = new ArrayList<>();
         ItemFeatureRenderer.Batch entity;
         Blit sleepOverlay;
 
@@ -186,6 +187,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             screenLabels.clear();
             screenContent.clear();
             slotHighlightFront.clear();
+            carriedItem.clear();
             entity = null;
             sleepOverlay = null;
         }
@@ -247,6 +249,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.screenLabels);
         state.blits.addAll(state.screenContent);
         state.blits.addAll(state.slotHighlightFront);
+        state.blits.addAll(state.carriedItem);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();

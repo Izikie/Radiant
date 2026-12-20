@@ -120,7 +120,15 @@ public abstract class GuiContainer extends GuiScreen {
                 }
             }
 
-            this.drawItemStack(itemstack, mouseX - i - j2, mouseY - j - k2, s);
+            ItemStack stack = itemstack;
+            String count = s;
+            int x = mouseX - i - j2;
+            int y = mouseY - j - k2;
+            if (this instanceof GuiContainerCreative) {
+                VulkanTerrainPreview.extractCarriedItem(i, j, () -> this.drawItemStack(stack, x, y, count));
+            } else {
+                this.drawItemStack(stack, x, y, count);
+            }
         }
 
         if (this.returningStack != null) {
@@ -164,8 +172,9 @@ public abstract class GuiContainer extends GuiScreen {
         GlStateManager.translate(0.0F, 0.0F, 32.0F);
         this.zLevel = 200.0F;
         this.itemRender.zLevel = 200.0F;
-        this.itemRender.renderItemAndEffectIntoGUI(stack, x, y);
-        this.itemRender.renderItemOverlayIntoGUI(this.fontRendererObj, stack, x, y - (this.draggedStack == null ? 0 : 8), altText);
+        int decorationY = y - (this.draggedStack == null ? 0 : 8);
+        VulkanTerrainPreview.extractGuiItem(() -> this.itemRender.renderItemAndEffectIntoGUI(stack, x, y),
+                () -> this.itemRender.renderItemOverlayIntoGUI(this.fontRendererObj, stack, x, decorationY, altText));
         this.zLevel = 0.0F;
         this.itemRender.zLevel = 0.0F;
     }
@@ -240,7 +249,7 @@ public abstract class GuiContainer extends GuiScreen {
             GlStateManager.enableDepth();
             ItemStack stack = itemstack;
             String count = s;
-            VulkanTerrainPreview.extractSlotItem(() -> this.itemRender.renderItemAndEffectIntoGUI(stack, i, j),
+            VulkanTerrainPreview.extractGuiItem(() -> this.itemRender.renderItemAndEffectIntoGUI(stack, i, j),
                     () -> this.itemRender.renderItemOverlayIntoGUI(this.fontRendererObj, stack, i, j, count));
         }
 
