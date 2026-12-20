@@ -58,6 +58,13 @@ public class GuiInventory extends InventoryEffectRenderer {
     }
 
     @Override
+    protected void drawSlotHighlight(int x, int y, int color) {
+        VulkanTerrainPreview.extractSlotHighlightFront(this.guiLeft, this.guiTop, x, y, color,
+                () -> super.drawSlotHighlight(x, y, color));
+        super.drawSlotHighlight(x, y, color);
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         super.drawScreen(mouseX, mouseY, partialTicks);
         this.oldMouseX = mouseX;
