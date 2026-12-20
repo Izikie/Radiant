@@ -18,13 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port creative inventory slot hover highlights through 26.3's
-  `AbstractContainerScreen.extractSlotHighlightBack` and `extractSlotHighlightFront`. Verify hovered slots in all
-  four configurations.
-- **Last verified renderer commit.** Production `check.py` at `5d467a8d` matched 98/98 populated frames
+- **Next step.** Port the creative inventory tab title through 26.3's `CreativeModeInventoryScreen.extractLabels`.
+  Verify tabs that show and hide the title in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `93257f1c` matched 106/106 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-25oc12ra`). The centered preview fixture matched 305/305 populated frames, including 155 with
-  visible [creative inventory slot contents](renderer-port/docs/history/creative-inventory-slots.md).
+  errors (`run-1d6tl49k`). The hover fixture matched 297/297 populated frames, including 137 with visible
+  [creative inventory slot highlights](renderer-port/docs/history/creative-inventory-slot-hover.md).
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -37,8 +36,8 @@ ordered section submissions, including translucent order.
   The tab icon pass's hotbar regression had a display-list render-regions frame with one-level green
   differences on 717 first-person hand pixels.
   The slot fixture with a mouse-following preview had one display-list render-regions frame with two differing
-  player preview pixels outside the slot content. Creative inventory hover highlights, other screen content and
-  backgrounds, later overlays and the remaining frame composition need parity.
+  player preview pixels outside the slot content. The creative inventory tab title, other screen content and backgrounds,
+  later overlays and the remaining frame composition need parity.
 
 ## Where to look
 
