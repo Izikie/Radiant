@@ -173,8 +173,10 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> screenLabels = new ArrayList<>();
         final List<Blit> screenContent = new ArrayList<>();
         final List<Blit> slotHighlightFront = new ArrayList<>();
+        final List<Blit> slotTooltip = new ArrayList<>();
+        final List<Blit> inventoryEffects = new ArrayList<>();
         final List<Blit> carriedItem = new ArrayList<>();
-        final List<Blit> screenOverlays = new ArrayList<>();
+        final List<Blit> tooltip = new ArrayList<>();
         ItemFeatureRenderer.Batch entity;
         Blit sleepOverlay;
 
@@ -203,8 +205,10 @@ final class VulkanGuiRenderer implements AutoCloseable {
             screenLabels.clear();
             screenContent.clear();
             slotHighlightFront.clear();
+            slotTooltip.clear();
+            inventoryEffects.clear();
             carriedItem.clear();
-            screenOverlays.clear();
+            tooltip.clear();
             entity = null;
             sleepOverlay = null;
         }
@@ -266,8 +270,11 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.screenLabels);
         state.blits.addAll(state.screenContent);
         state.blits.addAll(state.slotHighlightFront);
+        state.blits.addAll(state.slotTooltip);
+        // Legacy effects cover slot tooltips, while the carried item stays above the panel by depth.
+        state.blits.addAll(state.inventoryEffects);
         state.blits.addAll(state.carriedItem);
-        state.blits.addAll(state.screenOverlays);
+        state.blits.addAll(state.tooltip);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();

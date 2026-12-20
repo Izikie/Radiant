@@ -35,6 +35,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import static org.lwjgl.glfw.GLFW.*;
 import static org.lwjgl.opengl.GL11.*;
@@ -842,32 +843,39 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureItemDecorations(preview.hudText, decorations);
     }
 
+    public static void extractSlotTooltip(Runnable render) {
+        extractScreenOverlay(gui -> gui.slotTooltip, render);
+    }
+
     public static void extractTooltip(Runnable render) {
-        extractScreenOverlay(render);
+        extractScreenOverlay(gui -> gui.tooltip, render);
     }
 
     public static void extractEffectsInInventory(Runnable render) {
-        extractScreenOverlay(render);
+        extractScreenOverlay(gui -> gui.inventoryEffects, render);
     }
 
-    private static void extractScreenOverlay(Runnable render) {
+    private static void extractScreenOverlay(
+            Function<VulkanGuiRenderer.RenderState, List<VulkanGuiRenderer.Blit>> layer, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
             return;
         }
-        preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenOverlays, render);
+        preview.captureHudText(new ScaledResolution(Minecraft.get()), layer.apply(preview.terrain.gui), render);
     }
 
     public static void submitTooltipBackground(WorldRenderer mesh, int left, int top, int right, int bottom,
                                                int topColor, int bottomColor) {
         var preview = active;
-        if (preview == null || preview.hudText == null || preview.hudText.blits() != preview.terrain.gui.screenOverlays) return;
+        if (preview == null || preview.hudText == null) return;
+        var layer = preview.hudText.blits();
+        if (layer != preview.terrain.gui.slotTooltip && layer != preview.terrain.gui.tooltip) return;
 
         var size = preview.hudText.size();
         double width = size.getScaledWidth_double();
         double height = size.getScaledHeight_double();
-        preview.terrain.gui.screenOverlays.add(VulkanGuiRenderer.Blit.gradient((float) (left / width), (float) (top / height),
+        layer.add(VulkanGuiRenderer.Blit.gradient((float) (left / width), (float) (top / height),
                 (float) (right / width), (float) (bottom / height), topColor, bottomColor));
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_COLOR);
