@@ -842,6 +842,30 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureItemDecorations(preview.hudText, decorations);
     }
 
+    public static void extractTooltip(Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.tooltip, render);
+    }
+
+    public static void submitTooltipBackground(WorldRenderer mesh, int left, int top, int right, int bottom,
+                                               int topColor, int bottomColor) {
+        var preview = active;
+        if (preview == null || preview.hudText == null || preview.hudText.blits() != preview.terrain.gui.tooltip) return;
+
+        var size = preview.hudText.size();
+        double width = size.getScaledWidth_double();
+        double height = size.getScaledHeight_double();
+        preview.terrain.gui.tooltip.add(VulkanGuiRenderer.Blit.gradient((float) (left / width), (float) (top / height),
+                (float) (right / width), (float) (bottom / height), topColor, bottomColor));
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_COLOR);
+        }
+    }
+
     public static void extractSlotHighlightFront(int left, int top, int x, int y, int color, Runnable reference) {
         var preview = active;
         if (preview == null || !preview.frameStarted) return;

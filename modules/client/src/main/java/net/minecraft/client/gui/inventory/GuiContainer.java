@@ -150,7 +150,11 @@ public abstract class GuiContainer extends GuiScreen {
 
         if (inventoryplayer.getItemStack() == null && this.theSlot != null && this.theSlot.getHasStack()) {
             ItemStack itemstack1 = this.theSlot.getStack();
-            this.renderToolTip(itemstack1, mouseX, mouseY);
+            if (this instanceof GuiContainerCreative) {
+                VulkanTerrainPreview.extractTooltip(() -> this.renderToolTip(itemstack1, mouseX, mouseY));
+            } else {
+                this.renderToolTip(itemstack1, mouseX, mouseY);
+            }
         }
 
         GlStateManager.enableLighting();

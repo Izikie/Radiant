@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class Gui {
@@ -88,6 +89,7 @@ public class Gui {
         worldrenderer.pos(left, top, this.zLevel).color(f1, f2, f3, f).endVertex();
         worldrenderer.pos(left, bottom, this.zLevel).color(f5, f6, f7, f4).endVertex();
         worldrenderer.pos(right, bottom, this.zLevel).color(f5, f6, f7, f4).endVertex();
+        VulkanTerrainPreview.submitTooltipBackground(worldrenderer, left, top, right, bottom, startColor, endColor);
         tessellator.draw();
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.disableBlend();
