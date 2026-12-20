@@ -304,7 +304,8 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
 
         if (creativetabs.drawInForegroundOfTab()) {
             GlStateManager.disableBlend();
-            this.fontRendererObj.drawString(I18n.format(creativetabs.getTranslatedTabLabel()), 8, 6, 4210752);
+            VulkanTerrainPreview.extractLabels(this.guiLeft, this.guiTop,
+                    () -> this.fontRendererObj.drawString(I18n.format(creativetabs.getTranslatedTabLabel()), 8, 6, 0x404040));
         }
     }
 

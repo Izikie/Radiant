@@ -801,6 +801,16 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, render);
     }
 
+    public static void extractLabels(int left, int top, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        preview.captureHudText(new HudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenLabels,
+                new TextPose(left, top, 1)), render);
+    }
+
     public static void extractSlot(int left, int top, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
