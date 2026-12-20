@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the creative inventory's mouse-carried item through 26.3's `AbstractContainerScreen.extractCarriedItem`.
-  Verify the carried item and its count overlay in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `263e0590` matched 108/108 populated frames
+- **Next step.** Port creative inventory slot item tooltips through 26.3's `AbstractContainerScreen.extractTooltip`.
+  Verify visible tooltips and their suppression with a carried item in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `565a7291` matched 110/110 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-oxogg_7u`). The [creative inventory tab title fixture](renderer-port/docs/history/creative-inventory-tab-title.md)
-  matched 314/314 populated frames, including 114 with visible titles and 57 with the title hidden on Survival Inventory.
+  errors (`run-vmdj15jo`). The [creative inventory carried item fixture](renderer-port/docs/history/creative-inventory-carried-item.md)
+  matched 318/318 populated frames, including 130 with a visible carried item and 96 with a visible count.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -36,7 +36,7 @@ ordered section submissions, including translucent order.
   The tab icon pass's hotbar regression had a display-list render-regions frame with one-level green
   differences on 717 first-person hand pixels.
   The slot fixture with a mouse-following preview had one display-list render-regions frame with two differing
-  player preview pixels outside the slot content. The creative inventory carried item, other screen content and backgrounds,
+  player preview pixels outside the slot content. Creative inventory tooltips, other screen content and backgrounds,
   later overlays and the remaining frame composition need parity.
 
 ## Where to look
