@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port creative inventory slot item tooltips through 26.3's `AbstractContainerScreen.extractTooltip`.
-  Verify visible tooltips and their suppression with a carried item in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `565a7291` matched 110/110 populated frames
+- **Next step.** Port creative inventory tab and destroy-slot tooltips through 26.3's deferred tooltip extraction.
+  Verify both tooltips in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `b57832bf` matched 119/119 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-vmdj15jo`). The [creative inventory carried item fixture](renderer-port/docs/history/creative-inventory-carried-item.md)
-  matched 318/318 populated frames, including 130 with a visible carried item and 96 with a visible count.
+  errors (`run-s1cz6alq`). The [creative inventory slot tooltip fixture](renderer-port/docs/history/creative-inventory-slot-tooltip.md)
+  matched 312/312 populated frames, including 85 with visible tooltips and 42 suppressed by a carried stack.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -36,8 +36,8 @@ ordered section submissions, including translucent order.
   The tab icon pass's hotbar regression had a display-list render-regions frame with one-level green
   differences on 717 first-person hand pixels.
   The slot fixture with a mouse-following preview had one display-list render-regions frame with two differing
-  player preview pixels outside the slot content. Creative inventory tooltips, other screen content and backgrounds,
-  later overlays and the remaining frame composition need parity.
+  player preview pixels outside the slot content. Creative inventory tab and destroy-slot tooltips, other screen
+  content and backgrounds, later overlays and the remaining frame composition need parity.
 
 ## Where to look
 
