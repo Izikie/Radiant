@@ -1013,7 +1013,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 solidUnculledModelPipeline = compileFeaturePipeline("Solid item model without culling", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, false, itemColorTarget, colorFormat, depthFormat);
                 straightGuiItemPipeline = compileFeaturePipeline("GUI item with straight alpha", shaders,
-                        CompareOp.LESS_THAN_OR_EQUAL, true, true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
+                        CompareOp.LESS_THAN_OR_EQUAL, true, true, ColorTargetState.DEFAULT,
+                        VulkanGuiItemAtlas.STRAIGHT_COLOR_FORMAT, depthFormat);
                 heldItemNoDepthWritePipeline = compileFeaturePipeline("Held item without depth writes", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, false, true, itemColorTarget, colorFormat, depthFormat);
                 heldItemNoDepthWriteUnculledPipeline = compileFeaturePipeline("Unculled held item without depth writes", shaders,

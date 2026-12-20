@@ -24,10 +24,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 
+import static org.lwjgl.vulkan.VK10.VK_FORMAT_R32G32B32A32_SFLOAT;
 import static org.lwjgl.vulkan.VK10.vkGetPhysicalDeviceProperties;
 
 /** Renders extracted item models into screen-aligned slots for GUI composition. */
 final class VulkanGuiItemAtlas implements AutoCloseable {
+    static final int STRAIGHT_COLOR_FORMAT = VK_FORMAT_R32G32B32A32_SFLOAT;
     private static final int MINIMUM_SIZE = 512;
     private static final int COLUMNS = 3;
 
@@ -39,7 +41,7 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
     private final List<Slot> slots = new ArrayList<>();
     private VulkanTexture whiteLightmap;
     private GpuSampler sampler;
-    private VulkanRenderTarget color, depth;
+    private VulkanRenderTarget color, straightColor, depth;
     private int width, height;
 
     VulkanGuiItemAtlas(VulkanDevice device, VkPhysicalDevice physicalDevice, int colorFormat, int depthFormat) {
@@ -92,33 +94,45 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
         }
     }
 
-    boolean isEmpty() {
-        return slots.isEmpty();
+    TextureViewAndSampler binding(boolean straightAlpha) {
+        return new TextureViewAndSampler((straightAlpha ? straightColor : color).view(), sampler);
     }
 
-    TextureViewAndSampler binding() {
-        return new TextureViewAndSampler(color.view(), sampler);
+    List<ResourceHandle<RenderPassDescriptor>> addPasses(FrameGraphBuilder graph, MemoryStack stack,
+                                                        ItemFeatureRenderer items, VulkanTerrainPipeline terrain,
+                                                        VulkanGpuBuffer indices, VulkanTexture blockAtlas) {
+        var outputs = new ArrayList<ResourceHandle<RenderPassDescriptor>>(2);
+        if (slots.stream().anyMatch(slot -> !slot.straightAlpha)) {
+            outputs.add(addPass(graph, stack, items, terrain, indices, blockAtlas, false));
+        }
+        if (slots.stream().anyMatch(Slot::straightAlpha)) {
+            outputs.add(addPass(graph, stack, items, terrain, indices, blockAtlas, true));
+        }
+        return outputs;
     }
 
-    ResourceHandle<RenderPassDescriptor> addPass(FrameGraphBuilder graph, MemoryStack stack,
-                                                 ItemFeatureRenderer items, VulkanTerrainPipeline terrain,
-                                                 VulkanGpuBuffer indices, VulkanTexture blockAtlas) {
-        var target = RenderPassDescriptor.builder(() -> "Item to GUI item atlas")
-                .withColorAttachment(color.view(), Optional.of(new Vector4f(0)))
+    private ResourceHandle<RenderPassDescriptor> addPass(FrameGraphBuilder graph, MemoryStack stack,
+                                                          ItemFeatureRenderer items, VulkanTerrainPipeline terrain,
+                                                          VulkanGpuBuffer indices, VulkanTexture blockAtlas,
+                                                          boolean straightAlpha) {
+        String name = straightAlpha ? "Straight-alpha GUI item atlas" : "GUI item atlas";
+        var target = RenderPassDescriptor.builder(() -> name)
+                .withColorAttachment((straightAlpha ? straightColor : color).view(), Optional.of(new Vector4f(0)))
                 .withDepthAttachment(depth.view(), OptionalDouble.of(1)).build();
-        var framePass = graph.addPass("GUI item atlas");
-        var output = framePass.readsAndWrites(graph.importExternal("GUI item atlas", target));
+        var framePass = graph.addPass(name);
+        var output = framePass.readsAndWrites(graph.importExternal(name, target));
         framePass.executes(() -> {
             var encoder = device.createCommandEncoder();
             var pass = (VulkanRenderPass) encoder.createRenderPass(output.get());
             try {
                 for (Slot slot : slots) {
+                    if (slot.straightAlpha != straightAlpha) continue;
                     try (var slotStack = stack.push()) {
                         // Preserve the source viewport and translate it by whole pixels into the slot.
                         VulkanGraphics.viewport(slotStack, pass.commandBuffer(), slot.atlas.x() - slot.screen.x(),
                                 slot.atlas.y() - slot.screen.y(), width, height, slot.atlas);
                         items.drawGuiItem(pass, terrain, indices, blockAtlas, whiteLightmap,
-                                slot.item.model(), slot.atlas, slot.straightAlpha);
+                                slot.item.model(), slot.atlas, straightAlpha);
                     }
                 }
             } finally {
@@ -134,8 +148,9 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
             width = Math.max(width, color.view().getWidth(0));
             height = Math.max(height, color.view().getHeight(0));
             color.close();
+            straightColor.close();
             depth.close();
-            color = depth = null;
+            color = straightColor = depth = null;
         }
         if (sampler == null) {
             sampler = device.createSampler(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE,
@@ -149,6 +164,10 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
         height = Math.max(MINIMUM_SIZE, height);
         color = RenderPearlPlatform.createTarget(device, "GUI item atlas", colorFormat, colorFormat, GpuFormat.RGBA8_UNORM,
                 width, height, GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING);
+        // Keep the unblended fragment color at shader precision until it reaches the GUI target.
+        straightColor = RenderPearlPlatform.createTarget(device, "Straight-alpha GUI item atlas", STRAIGHT_COLOR_FORMAT,
+                STRAIGHT_COLOR_FORMAT, GpuFormat.RGBA32_FLOAT,
+                width, height, GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING);
         depth = RenderPearlPlatform.createTarget(device, "GUI item atlas depth", depthFormat, depthFormat, GpuFormat.D32_FLOAT,
                 width, height, GpuTexture.USAGE_RENDER_ATTACHMENT);
     }
@@ -157,6 +176,7 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
     public void close() {
         if (depth != null) depth.close();
         if (color != null) color.close();
+        if (straightColor != null) straightColor.close();
         if (whiteLightmap != null) whiteLightmap.close();
         if (sampler != null) sampler.close();
     }

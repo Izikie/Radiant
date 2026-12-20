@@ -270,7 +270,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
         for (int index = 0; index < state.blits.size(); index++) {
             Blit blit = state.blits.get(index);
             TextureViewAndSampler texture = switch (blit.pipeline()) {
-                case ITEM_ATLAS, ITEM_ATLAS_STRAIGHT -> itemAtlas.binding();
+                case ITEM_ATLAS -> itemAtlas.binding(false);
+                case ITEM_ATLAS_STRAIGHT -> itemAtlas.binding(true);
                 case PICTURE_IN_PICTURE -> entityRenderer.binding();
                 default -> (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
             };

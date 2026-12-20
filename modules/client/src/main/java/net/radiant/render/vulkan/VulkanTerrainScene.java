@@ -300,10 +300,9 @@ final class VulkanTerrainScene implements VulkanScene {
             }
         }
         if (!gui.blits.isEmpty()) {
-            var itemAtlas = guiItemAtlas.isEmpty() ? null
-                    : guiItemAtlas.addPass(graph, stack, itemRenderer, pipeline, quadIndices, atlas);
+            var itemAtlases = guiItemAtlas.addPasses(graph, stack, itemRenderer, pipeline, quadIndices, atlas);
             FramePass guiPass = graph.addPass("GUI before blur");
-            if (itemAtlas != null) guiPass.reads(itemAtlas);
+            for (var itemAtlas : itemAtlases) guiPass.reads(itemAtlas);
             if (!guiEntityRenderer.isEmpty()) {
                 guiPass.reads(guiEntityRenderer.addPass(graph, stack, itemRenderer, pipeline, quadIndices, atlas, lightmap));
             }
