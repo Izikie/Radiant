@@ -843,23 +843,31 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void extractTooltip(Runnable render) {
+        extractScreenOverlay(render);
+    }
+
+    public static void extractEffectsInInventory(Runnable render) {
+        extractScreenOverlay(render);
+    }
+
+    private static void extractScreenOverlay(Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
             return;
         }
-        preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.tooltip, render);
+        preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenOverlays, render);
     }
 
     public static void submitTooltipBackground(WorldRenderer mesh, int left, int top, int right, int bottom,
                                                int topColor, int bottomColor) {
         var preview = active;
-        if (preview == null || preview.hudText == null || preview.hudText.blits() != preview.terrain.gui.tooltip) return;
+        if (preview == null || preview.hudText == null || preview.hudText.blits() != preview.terrain.gui.screenOverlays) return;
 
         var size = preview.hudText.size();
         double width = size.getScaledWidth_double();
         double height = size.getScaledHeight_double();
-        preview.terrain.gui.tooltip.add(VulkanGuiRenderer.Blit.gradient((float) (left / width), (float) (top / height),
+        preview.terrain.gui.screenOverlays.add(VulkanGuiRenderer.Blit.gradient((float) (left / width), (float) (top / height),
                 (float) (right / width), (float) (bottom / height), topColor, bottomColor));
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_COLOR);

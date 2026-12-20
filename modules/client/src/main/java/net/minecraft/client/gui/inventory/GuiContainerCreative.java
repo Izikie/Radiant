@@ -480,6 +480,11 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
     }
 
     @Override
+    protected void drawActivePotionEffects() {
+        VulkanTerrainPreview.extractEffectsInInventory(super::drawActivePotionEffects);
+    }
+
+    @Override
     protected void drawCreativeTabHoveringText(String text, int mouseX, int mouseY) {
         VulkanTerrainPreview.extractTooltip(() -> super.drawCreativeTabHoveringText(text, mouseX, mouseY));
     }

@@ -5,6 +5,7 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.inventory.Container;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.util.Collection;
 
@@ -33,7 +34,7 @@ public abstract class InventoryEffectRenderer extends GuiContainer {
         }
     }
 
-    private void drawActivePotionEffects() {
+    protected void drawActivePotionEffects() {
         int x = this.guiLeft - 124;
         int y = this.guiTop;
         Collection<PotionEffect> collection = this.mc.player.getActivePotionEffects();
@@ -49,15 +50,15 @@ public abstract class InventoryEffectRenderer extends GuiContainer {
             l = 132 / (collection.size() - 1);
         }
 
-        for (PotionEffect effect : this.mc.player.getActivePotionEffects()) {
+        for (PotionEffect effect : collection) {
             Potion potion = Potion.POTION_TYPES[effect.getPotionID()];
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             this.mc.getTextureManager().bindTexture(INVENTORY_BACKGROUND);
-            this.drawTexturedModalRect(x, y, 0, 166, 140, 32);
+            this.drawEffectSprite(x, y, 0, 166, 140, 32);
 
             if (potion.hasStatusIcon()) {
                 int iconIndex = potion.getStatusIconIndex();
-                this.drawTexturedModalRect(x + 6, y + 7, iconIndex % 8 * 18, 198 + iconIndex / 8 * 18, 18, 18);
+                this.drawEffectSprite(x + 6, y + 7, iconIndex % 8 * 18, 198 + iconIndex / 8 * 18, 18, 18);
             }
 
             String name = I18n.format(potion.getName());
@@ -75,6 +76,13 @@ public abstract class InventoryEffectRenderer extends GuiContainer {
             this.fontRendererObj.drawStringWithShadow(duration, (x + 10 + 18), (y + 6 + 10), 8355711);
             y += l;
         }
+    }
+
+    private void drawEffectSprite(int x, int y, int textureX, int textureY, int width, int height) {
+        this.drawTexturedModalRect(x, y, textureX, textureY, width, height);
+        VulkanTerrainPreview.submitGuiTexture(x, y, width, height, textureX / 256.0F, textureY / 256.0F,
+                (textureX + width) / 256.0F, (textureY + height) / 256.0F,
+                () -> this.drawTexturedModalRect(x, y, textureX, textureY, width, height));
     }
 
     private boolean hasActivePotionEffects() {
