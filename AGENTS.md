@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the player inventory background through 26.3's `InventoryScreen.extractBackground`.
-  Verify the rendered background in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `b14758d5` matched 109/109 populated frames
+- **Next step.** Port the player inventory crafting label through 26.3's `InventoryScreen.extractLabels`.
+  Verify the rendered label in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `e64f8e3b` matched 98/98 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-zpfnlei0`). The [creative inventory active effects fixture](renderer-port/docs/history/creative-inventory-effects.md)
-  matched 266/266 populated frames, including 106 with the panel and 24 with an overlapping carried stack.
+  errors (`run-p0wo2v_4`). The [player inventory background fixture](renderer-port/docs/history/player-inventory-background.md)
+  matched 626/629 populated frames, including 328/331 with the panel and player preview across two runs.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -38,6 +38,8 @@ ordered section submissions, including translucent order.
   The slot fixture with a mouse-following preview had one display-list render-regions frame with two differing
   player preview pixels outside the slot content. The tab and destroy-slot tooltip fixture with a mouse-following
   preview had one display-list render-regions frame with a four-level green difference on one player preview pixel.
+  The survival inventory background fixture had three single-pixel differences inside the player preview at the
+  same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
   Other screen content and backgrounds, later overlays and the remaining frame composition need parity.
 
 ## Where to look
