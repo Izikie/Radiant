@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 
@@ -60,10 +61,16 @@ public class GuiInventory extends InventoryEffectRenderer {
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         this.mc.getTextureManager().bindTexture(INVENTORY_BACKGROUND);
-        int i = this.guiLeft;
-        int j = this.guiTop;
-        this.drawTexturedModalRect(i, j, 0, 0, this.xSize, this.ySize);
-        drawEntityOnScreen(i + 51, j + 75, 30, (i + 51) - this.oldMouseX, (j + 75 - 50) - this.oldMouseY, this.mc.player);
+        int left = this.guiLeft;
+        int top = this.guiTop;
+        this.drawTexturedModalRect(left, top, 0, 0, this.xSize, this.ySize);
+        VulkanTerrainPreview.submitScreenBackgroundSprite(left, top, 0, 0, this.xSize, this.ySize,
+                () -> this.drawTexturedModalRect(left, top, 0, 0, this.xSize, this.ySize));
+
+        int x = left + 51;
+        int y = top + 75;
+        VulkanTerrainPreview.extractEntityInInventoryFollowsMouse(
+                () -> drawEntityOnScreen(x, y, 30, x - this.oldMouseX, y - 50 - this.oldMouseY, this.mc.player));
     }
 
     public static void drawEntityOnScreen(int posX, int posY, int scale, float mouseX, float mouseY, EntityLivingBase ent) {
