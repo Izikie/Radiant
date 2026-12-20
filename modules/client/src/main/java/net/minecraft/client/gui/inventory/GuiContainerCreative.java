@@ -480,6 +480,11 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
     }
 
     @Override
+    protected void drawCreativeTabHoveringText(String text, int mouseX, int mouseY) {
+        VulkanTerrainPreview.extractTooltip(() -> super.drawCreativeTabHoveringText(text, mouseX, mouseY));
+    }
+
+    @Override
     protected void renderToolTip(ItemStack stack, int x, int y) {
         if (selectedTabIndex == CreativeTabs.TAB_ALL_SEARCH.getTabIndex()) {
             List<String> list = stack.getTooltip(this.mc.player, this.mc.gameSettings.advancedItemTooltips);
