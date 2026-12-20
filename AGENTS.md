@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the player inventory crafting label through 26.3's `InventoryScreen.extractLabels`.
-  Verify the rendered label in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `e64f8e3b` matched 98/98 populated frames
+- **Next step.** Port the player inventory slot contents through 26.3's `AbstractContainerScreen.extractSlots`.
+  Verify the rendered slots in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `a50fafaf` matched 106/106 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-p0wo2v_4`). The [player inventory background fixture](renderer-port/docs/history/player-inventory-background.md)
-  matched 626/629 populated frames, including 328/331 with the panel and player preview across two runs.
+  errors (`run-kk7ut4sm`). The [player inventory crafting label fixture](renderer-port/docs/history/player-inventory-label.md)
+  matched all 331 populated frames, including 170 with the label visible.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
