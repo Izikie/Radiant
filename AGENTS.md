@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the creative inventory active effect panel through 26.3's `EffectsInInventory` extraction.
-  Verify the rendered panel in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `5fad2992` matched 104/104 populated frames
+- **Next step.** Port the player inventory background through 26.3's `InventoryScreen.extractBackground`.
+  Verify the rendered background in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `b14758d5` matched 109/109 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-37izr80b`). The [creative tab and destroy-slot tooltip fixture](renderer-port/docs/history/creative-inventory-tab-and-destroy-tooltips.md)
-  matched 327/327 populated frames, including 70 with tab tooltips and 65 with the destroy-slot tooltip.
+  errors (`run-zpfnlei0`). The [creative inventory active effects fixture](renderer-port/docs/history/creative-inventory-effects.md)
+  matched 266/266 populated frames, including 106 with the panel and 24 with an overlapping carried stack.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -38,8 +38,7 @@ ordered section submissions, including translucent order.
   The slot fixture with a mouse-following preview had one display-list render-regions frame with two differing
   player preview pixels outside the slot content. The tab and destroy-slot tooltip fixture with a mouse-following
   preview had one display-list render-regions frame with a four-level green difference on one player preview pixel.
-  Creative inventory effects, other screen content and backgrounds, later overlays and the remaining frame
-  composition need parity.
+  Other screen content and backgrounds, later overlays and the remaining frame composition need parity.
 
 ## Where to look
 
