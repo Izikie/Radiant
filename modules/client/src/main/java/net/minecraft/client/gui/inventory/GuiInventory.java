@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.Slot;
 import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
@@ -49,6 +50,11 @@ public class GuiInventory extends InventoryEffectRenderer {
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         VulkanTerrainPreview.extractLabels(this.guiLeft, this.guiTop,
                 () -> this.fontRendererObj.drawString(I18n.format("container.crafting"), 86, 16, 0x404040));
+    }
+
+    @Override
+    protected void drawSlot(Slot slot) {
+        VulkanTerrainPreview.extractSlot(this.guiLeft, this.guiTop, () -> super.drawSlot(slot));
     }
 
     @Override
