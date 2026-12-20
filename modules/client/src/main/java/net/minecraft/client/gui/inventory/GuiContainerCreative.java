@@ -287,6 +287,11 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
     }
 
     @Override
+    protected void drawSlot(Slot slot) {
+        VulkanTerrainPreview.extractSlot(this.guiLeft, this.guiTop, () -> super.drawSlot(slot));
+    }
+
+    @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         CreativeTabs creativetabs = CreativeTabs.CREATIVE_TABS[selectedTabIndex];
 

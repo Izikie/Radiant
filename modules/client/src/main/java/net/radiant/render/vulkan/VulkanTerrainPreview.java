@@ -64,7 +64,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private boolean frameStarted;
     private ItemFeatureRenderer.Batch itemBatch;
     private boolean guiItem;
-    private ScaledResolution itemDecorationSize;
+    private HudText itemDecorations;
     private ScaledResolution experienceLevelSize;
     private record TextPose(float x, float y, float scale) {
         static final TextPose IDENTITY = new TextPose(0, 0, 1);
@@ -474,7 +474,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     public static boolean capturingText() {
         return active != null && (active.signText || active.nameTags != null
-                || active.itemDecorationSize != null || active.experienceLevelSize != null
+                || active.itemDecorations != null || active.experienceLevelSize != null
                 || active.hudText != null);
     }
 
@@ -494,8 +494,9 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     private static void submitText(int[] vertices, VertexFormat format, int mode) {
         VulkanTerrainPreview preview = active;
-        if (preview.itemDecorationSize != null) {
-            preview.terrain.gui.decorations.add(preview.guiGlyph(vertices, preview.itemDecorationSize, TextPose.IDENTITY));
+        if (preview.itemDecorations != null) {
+            var capture = preview.itemDecorations;
+            capture.blits().add(preview.guiGlyph(vertices, capture.size(), capture.pose()));
         } else if (preview.experienceLevelSize != null) {
             preview.terrain.gui.experienceLevel.add(preview.guiGlyph(vertices, preview.experienceLevelSize, TextPose.IDENTITY));
         } else if (preview.hudText != null) {
@@ -680,21 +681,23 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             render.run();
             return;
         }
+        var gui = preview.terrain.gui;
+        preview.captureGuiItem(screenBackground ? gui.screenBackground : gui.hotbar, render);
+    }
+
+    private void captureGuiItem(List<VulkanGuiRenderer.Blit> layer, Runnable render) {
         var batch = new ItemFeatureRenderer.Batch();
-        var previous = preview.itemBatch;
-        boolean previousGuiItem = preview.guiItem;
-        preview.itemBatch = batch;
-        preview.guiItem = true;
+        var previous = itemBatch;
+        boolean previousGuiItem = guiItem;
+        itemBatch = batch;
+        guiItem = true;
         try {
             render.run();
         } finally {
-            preview.guiItem = previousGuiItem;
-            preview.itemBatch = previous;
+            guiItem = previousGuiItem;
+            itemBatch = previous;
         }
-        if (!batch.isEmpty()) {
-            var gui = preview.terrain.gui;
-            gui.addItem(batch, screenBackground ? gui.screenBackground : gui.hotbar);
-        }
+        if (!batch.isEmpty()) terrain.gui.addItem(batch, layer);
     }
 
     public static void itemDecorations(ScaledResolution size, Runnable render) {
@@ -703,12 +706,16 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             render.run();
             return;
         }
-        var previous = preview.itemDecorationSize;
-        preview.itemDecorationSize = size;
+        preview.captureItemDecorations(new HudText(size, preview.terrain.gui.decorations, TextPose.IDENTITY), render);
+    }
+
+    private void captureItemDecorations(HudText capture, Runnable render) {
+        var previous = itemDecorations;
+        itemDecorations = capture;
         try {
             render.run();
         } finally {
-            preview.itemDecorationSize = previous;
+            itemDecorations = previous;
         }
     }
 
@@ -794,6 +801,36 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, render);
     }
 
+    public static void extractSlot(int left, int top, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        preview.captureHudText(new HudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent,
+                new TextPose(left, top, 1)), render);
+    }
+
+    public static void extractSlotItem(Runnable model, Runnable decorations) {
+        var preview = active;
+        if (preview == null || preview.hudText == null) {
+            model.run();
+            decorations.run();
+            return;
+        }
+        preview.captureGuiItem(preview.hudText.blits(), model);
+        preview.captureItemDecorations(preview.hudText, decorations);
+    }
+
+    public static void submitSlotSprite(int x, int y, TextureAtlasSprite sprite, Runnable reference) {
+        var preview = active;
+        if (preview == null || preview.hudText == null) return;
+
+        preview.ensureAtlas(Minecraft.get());
+        preview.submitGuiTexture(preview.hudText, null, x, y, 16, 16,
+                sprite.getMinU(), sprite.getMinV(), sprite.getMaxU(), sprite.getMaxV(), reference);
+    }
+
     public static void extractScreenBackgroundWidget(Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
@@ -860,6 +897,11 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     private void submitGuiTexture(HudText capture, float x, float y, int width, int height,
                                   float minU, float minV, float maxU, float maxV, Runnable reference) {
+        submitGuiTexture(capture, terrain.items.boundTexture(), x, y, width, height, minU, minV, maxU, maxV, reference);
+    }
+
+    private void submitGuiTexture(HudText capture, VulkanTextureBindings.Image image, float x, float y, int width, int height,
+                                  float minU, float minV, float maxU, float maxV, Runnable reference) {
         var pose = capture.pose();
         double screenWidth = capture.size().getScaledWidth_double();
         double screenHeight = capture.size().getScaledHeight_double();
@@ -868,7 +910,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
-            capture.blits().add(new VulkanGuiRenderer.Blit(pipeline, terrain.items.boundTexture(),
+            capture.blits().add(new VulkanGuiRenderer.Blit(pipeline, image,
                     pose.screenX(x, screenWidth), pose.screenY(y, screenHeight),
                     pose.screenX(x + width, screenWidth), pose.screenY(y + height, screenHeight),
                     minU, minV, maxU, maxV, color.get(0), color.get(1), color.get(2), color.get(3), cutoff));
@@ -961,14 +1003,15 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     public static void submitItemBar(WorldRenderer mesh, int x, int y, int width, int height, int red, int green, int blue) {
         var preview = active;
-        if (preview == null || preview.itemDecorationSize == null) return;
-        var size = preview.itemDecorationSize;
+        if (preview == null || preview.itemDecorations == null) return;
+        var capture = preview.itemDecorations;
         if (width > 0 || (width < 0 && !glIsEnabled(GL_CULL_FACE))) {
-            double screenWidth = size.getScaledWidth_double();
-            double screenHeight = size.getScaledHeight_double();
-            preview.terrain.gui.decorations.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.FILL, VulkanGuiRenderer.WHITE,
-                    (float) (Math.min(x, x + width) / screenWidth), (float) (y / screenHeight),
-                    (float) (Math.max(x, x + width) / screenWidth), (float) ((y + height) / screenHeight),
+            double screenWidth = capture.size().getScaledWidth_double();
+            double screenHeight = capture.size().getScaledHeight_double();
+            var pose = capture.pose();
+            capture.blits().add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.FILL, VulkanGuiRenderer.WHITE,
+                    pose.screenX(Math.min(x, x + width), screenWidth), pose.screenY(y, screenHeight),
+                    pose.screenX(Math.max(x, x + width), screenWidth), pose.screenY(y + height, screenHeight),
                     0, 0, 0, 0, (red & 255) / 255.0F, (green & 255) / 255.0F, (blue & 255) / 255.0F, 1, -1));
         }
         if (preview.comparison != null && preview.comparison.active()) {

@@ -16,6 +16,7 @@ import net.minecraft.util.chat.Formatting;
 import net.minecraft.util.math.MathHelper;
 import net.radiant.lwjgl.input.Keyboard;
 import net.radiant.lwjgl.input.Mouse;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.util.HashSet;
@@ -172,7 +173,7 @@ public abstract class GuiContainer extends GuiScreen {
 
     protected abstract void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY);
 
-    private void drawSlot(Slot slotIn) {
+    protected void drawSlot(Slot slotIn) {
         int i = slotIn.xDisplayPosition;
         int j = slotIn.yDisplayPosition;
         ItemStack itemstack = slotIn.getStack();
@@ -219,7 +220,9 @@ public abstract class GuiContainer extends GuiScreen {
                 TextureAtlasSprite textureatlassprite = this.mc.getTextureMapBlocks().getAtlasSprite(s1);
                 GlStateManager.disableLighting();
                 this.mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-                this.drawTexturedModalRect(i, j, textureatlassprite, 16, 16);
+                Runnable sprite = () -> this.drawTexturedModalRect(i, j, textureatlassprite, 16, 16);
+                VulkanTerrainPreview.submitSlotSprite(i, j, textureatlassprite, sprite);
+                sprite.run();
                 GlStateManager.enableLighting();
                 flag1 = true;
             }
@@ -227,12 +230,16 @@ public abstract class GuiContainer extends GuiScreen {
 
         if (!flag1) {
             if (flag) {
+                VulkanTerrainPreview.submitHudFill(i, j, i + 16, j + 16, -2130706433,
+                        () -> drawRect(i, j, i + 16, j + 16, -2130706433));
                 drawRect(i, j, i + 16, j + 16, -2130706433);
             }
 
             GlStateManager.enableDepth();
-            this.itemRender.renderItemAndEffectIntoGUI(itemstack, i, j);
-            this.itemRender.renderItemOverlayIntoGUI(this.fontRendererObj, itemstack, i, j, s);
+            ItemStack stack = itemstack;
+            String count = s;
+            VulkanTerrainPreview.extractSlotItem(() -> this.itemRender.renderItemAndEffectIntoGUI(stack, i, j),
+                    () -> this.itemRender.renderItemOverlayIntoGUI(this.fontRendererObj, stack, i, j, count));
         }
 
         this.itemRender.zLevel = 0.0F;
