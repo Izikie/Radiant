@@ -47,7 +47,8 @@ public class GuiInventory extends InventoryEffectRenderer {
 
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        this.fontRendererObj.drawString(I18n.format("container.crafting"), 86, 16, 4210752);
+        VulkanTerrainPreview.extractLabels(this.guiLeft, this.guiTop,
+                () -> this.fontRendererObj.drawString(I18n.format("container.crafting"), 86, 16, 0x404040));
     }
 
     @Override
