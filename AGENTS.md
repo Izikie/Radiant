@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the creative inventory player preview through 26.3's
-  `InventoryScreen.extractEntityInInventoryFollowsMouse`. Verify the pose and clipping in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `ad97b2f1` matched 106/106 populated frames
+- **Next step.** Port creative inventory slot contents through 26.3's
+  `AbstractContainerScreen.extractSlot`. Verify slot sprites, item models and decorations in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `1626a147` matched 108/108 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero
-  Vulkan validation errors (`run-747y0k9x`). The fixture matched 365/365 populated frames, including 194
-  with visible [creative search field](renderer-port/docs/history/creative-inventory-search-field.md) content.
+  Vulkan validation errors (`run-agvlvi47`). The fixture matched 273/273 populated frames, including 125
+  with a visible [creative inventory player preview](renderer-port/docs/history/creative-inventory-player-preview.md).
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -35,7 +35,7 @@ ordered section submissions, including translucent order.
   The initial HUD title production check had one differing display-list world pixel while the title was inactive.
   The tab icon pass's hotbar regression had a display-list render-regions frame with one-level green
   differences on 717 first-person hand pixels.
-  The creative inventory player preview and slot content, other screen content and backgrounds,
+  Creative inventory slot content, other screen content and backgrounds,
   later overlays and the remaining frame composition need parity.
 
 ## Where to look
