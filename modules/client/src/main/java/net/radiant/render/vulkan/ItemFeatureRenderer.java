@@ -71,14 +71,24 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static final Vector4f NO_OVERLAY = new Vector4f(0, 0, 0, -1);
 
     private record Submit(VulkanFogState pose, float blockLight, float skyLight, int[] quads,
-                          Material material, VulkanTextureBindings.Image texture, boolean mipmapped, Vector4f tint, Vector4f overlay,
+                          Material material, VulkanTextureBindings.Image texture, boolean mipmapped, boolean lightmapped,
+                          Vector4f tint, Vector4f overlay,
                           int cullMode) {}
 
     static final class Batch {
         private final List<Submit> models = new ArrayList<>();
+        private final boolean captureLightmapState;
         private int bytes;
         private int colorOffset;
         private int firstVertex;
+
+        Batch() {
+            this(false);
+        }
+
+        Batch(boolean captureLightmapState) {
+            this.captureLightmapState = captureLightmapState;
+        }
 
         int vertexCount() {
             return bytes / (WORDS_PER_VERTEX * Integer.BYTES);
@@ -564,7 +574,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             int minFilter = glGetTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER);
             boolean mipmapped = minFilter != GL_NEAREST && minFilter != GL_LINEAR;
             Material material = glIsEnabled(GL_BLEND) ? Material.MOVING_BLOCK : Material.MOVING_BLOCK_OPAQUE;
-            batch.models.add(new Submit(pose, 0, 0, quads, material, null, mipmapped,
+            batch.models.add(new Submit(pose, 0, 0, quads, material, null, mipmapped, true,
                     WHITE, NO_OVERLAY, currentCullMode()));
             batch.bytes += quads.length * Integer.BYTES;
         }
@@ -635,7 +645,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 boolean mipmapped = !water && minFilter != GL_NEAREST && minFilter != GL_LINEAR;
                 int[] quads = expandPositionTex(vertices);
                 screenEffects.models.add(new Submit(pose, 0, 0, quads, material, water ? boundTexture() : null,
-                        mipmapped, tint, NO_OVERLAY, VK_CULL_MODE_BACK_BIT));
+                        mipmapped, true, tint, NO_OVERLAY, VK_CULL_MODE_BACK_BIT));
                 screenEffects.bytes += quads.length * Integer.BYTES;
             }
         }
@@ -774,8 +784,19 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     || material == Material.MAP_OPAQUE || material == Material.MAP_PIXELS)) {
                 cullMode = currentCullMode();
             }
-            batch.models.add(new Submit(pose, blockLight, skyLight, quads, material, texture, mipmapped, tint, overlay, cullMode));
+            boolean lightmapped = !batch.captureLightmapState || lightmapEnabled();
+            batch.models.add(new Submit(pose, blockLight, skyLight, quads, material, texture, mipmapped, lightmapped, tint, overlay, cullMode));
             batch.bytes += quads.length * Integer.BYTES;
+        }
+
+        private static boolean lightmapEnabled() {
+            int unit = glGetInteger(GL_ACTIVE_TEXTURE);
+            glActiveTexture(OpenGlHelper.lightmapTexUnit);
+            try {
+                return glIsEnabled(GL_TEXTURE_2D);
+            } finally {
+                glActiveTexture(unit);
+            }
         }
     }
 
@@ -838,7 +859,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         this.renderDevice = renderDevice;
         nativeWideLines = renderDevice.vkDevice().getCapabilities().VK_EXT_line_rasterization;
         {
-            String header = VulkanFogState.shaderHeader(renderDevice.vkDevice(), "vec2 lightUv; int mipmapped; vec4 viewport;\n");
+            String header = VulkanFogState.shaderHeader(renderDevice.vkDevice(), "vec2 lightUv; int mipmapped; int lightmapped; vec4 viewport;\n");
             String itemVertex = """
                     layout(location=0) in vec3 position;
                     layout(location=1) in vec4 vertexColor;
@@ -880,7 +901,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             color.a = texel.a;
                         }
                         if (color.a <= draw.fogColorAndAlphaRef.a) discard;
-                        color.rgb *= texture(lightmap, (draw.lightUv + 8.0) / 256.0).rgb;
+                        if (draw.lightmapped != 0) {
+                            color.rgb *= texture(lightmap, (draw.lightUv + 8.0) / 256.0).rgb;
+                        }
                         color.rgb = applyFog(color.rgb, eyeZ);
                     }
                     """;
@@ -1743,6 +1766,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private static void writeItemParameters(ByteBuffer data, int offset, Submit model) {
         data.putFloat(offset, model.blockLight).putFloat(offset + Float.BYTES, model.skyLight);
         data.putInt(offset + 2 * Float.BYTES, model.mipmapped ? 1 : 0);
+        data.putInt(offset + 3 * Float.BYTES, model.lightmapped ? 1 : 0);
     }
 
     @Override
