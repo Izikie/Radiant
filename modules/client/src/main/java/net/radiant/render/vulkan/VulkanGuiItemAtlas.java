@@ -67,8 +67,8 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
                 rowHeight = 0;
             }
             var area = new RenderArea(x, y, bounds.width(), bounds.height());
-            // A single visible quad can defer its blend with the background until the atlas blit.
-            slots.add(new Slot(item, bounds, area, item.model().hasSingleGuiQuad(width, height, subpixelScale)));
+            // Disjoint visible quads can defer their blend with the background until the atlas blit.
+            slots.add(new Slot(item, bounds, area, item.model().hasDisjointGuiQuads(width, height, subpixelScale)));
             x += bounds.width();
             requiredWidth = Math.max(requiredWidth, x);
             rowHeight = Math.max(rowHeight, bounds.height());

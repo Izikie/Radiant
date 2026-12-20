@@ -75,6 +75,37 @@ final class ItemFeatureRenderer implements AutoCloseable {
                           Vector4f tint, Vector4f overlay,
                           int cullMode) {}
 
+    private record GuiQuad(long[] x, long[] y) {
+        GuiQuad() {
+            this(new long[4], new long[4]);
+        }
+
+        long side(int start, int end, long px, long py) {
+            return (x[end] - x[start]) * (py - y[start]) - (y[end] - y[start]) * (px - x[start]);
+        }
+
+        boolean separates(GuiQuad other) {
+            for (int start = 0; start < 4; start++) {
+                int end = (start + 1) % 4;
+                int a = (start + 2) % 4;
+                int b = (start + 3) % 4;
+                long first = side(start, end, x[a], y[a]);
+                long second = side(start, end, x[b], y[b]);
+                if (first < 0 || second < 0 || first + second == 0) continue;
+
+                boolean outside = true;
+                for (int corner = 0; corner < 4; corner++) {
+                    if (side(start, end, other.x[corner], other.y[corner]) > 0) {
+                        outside = false;
+                        break;
+                    }
+                }
+                if (outside) return true;
+            }
+            return false;
+        }
+    }
+
     static final class Batch {
         private final List<Submit> models = new ArrayList<>();
         private final boolean captureLightmapState;
@@ -98,30 +129,33 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return models.isEmpty();
         }
 
-        boolean hasSingleGuiQuad(int width, int height, int subpixelScale) {
+        boolean hasDisjointGuiQuads(int width, int height, int subpixelScale) {
             if (models.size() != 1) return false;
             Submit model = models.getFirst();
             if (model.material != Material.HELD_ITEM || model.cullMode != VK_CULL_MODE_BACK_BIT) return false;
 
             var projected = new Vector4f();
-            long[] x = new long[4], y = new long[4];
-            int visibleQuads = 0;
+            var visibleQuads = new ArrayList<GuiQuad>();
             for (int quad = 0; quad < model.quads.length; quad += 4 * WORDS_PER_VERTEX) {
+                var face = new GuiQuad();
                 for (int corner = 0; corner < 4; corner++) {
                     int i = quad + corner * WORDS_PER_VERTEX;
                     model.pose.project(projected.set(Float.intBitsToFloat(model.quads[i]),
                             Float.intBitsToFloat(model.quads[i + 1]), Float.intBitsToFloat(model.quads[i + 2]), 1));
                     if (projected.w != 1) return false;
-                    x[corner] = Math.round((projected.x * 0.5 + 0.5) * width * subpixelScale);
-                    y[corner] = Math.round((projected.y * 0.5 + 0.5) * height * subpixelScale);
+                    face.x[corner] = Math.round((projected.x * 0.5 + 0.5) * width * subpixelScale);
+                    face.y[corner] = Math.round((projected.y * 0.5 + 0.5) * height * subpixelScale);
                 }
                 // Use the same diagonal as VulkanQuadIndices when testing the front-facing triangles.
-                long firstArea = (x[1] - x[0]) * (y[3] - y[0]) - (y[1] - y[0]) * (x[3] - x[0]);
-                long secondArea = (x[2] - x[1]) * (y[3] - y[1]) - (y[2] - y[1]) * (x[3] - x[1]);
+                long firstArea = face.side(0, 1, face.x[3], face.y[3]);
+                long secondArea = face.side(1, 2, face.x[3], face.y[3]);
                 if (firstArea <= 0 && secondArea <= 0) continue;
-                if (++visibleQuads > 1) return false;
+                for (GuiQuad other : visibleQuads) {
+                    if (!face.separates(other) && !other.separates(face)) return false;
+                }
+                visibleQuads.add(face);
             }
-            return visibleQuads == 1;
+            return !visibleQuads.isEmpty();
         }
 
         RenderArea screenBounds(int width, int height) {
@@ -978,7 +1012,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         true, itemColorTarget, colorFormat, depthFormat);
                 solidUnculledModelPipeline = compileFeaturePipeline("Solid item model without culling", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, false, itemColorTarget, colorFormat, depthFormat);
-                straightGuiItemPipeline = compileFeaturePipeline("Single GUI item quad", shaders,
+                straightGuiItemPipeline = compileFeaturePipeline("GUI item with straight alpha", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, true, ColorTargetState.DEFAULT, colorFormat, depthFormat);
                 heldItemNoDepthWritePipeline = compileFeaturePipeline("Held item without depth writes", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, false, true, itemColorTarget, colorFormat, depthFormat);
