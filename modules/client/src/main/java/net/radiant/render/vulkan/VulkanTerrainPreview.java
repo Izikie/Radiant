@@ -822,6 +822,19 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureItemDecorations(preview.hudText, decorations);
     }
 
+    public static void extractSlotHighlightFront(int left, int top, int x, int y, int color, Runnable reference) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        // The legacy back highlight is transparent. Only the front contributes a GUI element.
+        var capture = new HudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.slotHighlightFront,
+                new TextPose(left, top, 1));
+        submitGuiFill(capture, VulkanGuiRenderer.Pipeline.SLOT_HIGHLIGHT, x, y, x + 16, y + 16, color, -1);
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(reference);
+        }
+    }
+
     public static void submitSlotSprite(int x, int y, TextureAtlasSprite sprite, Runnable reference) {
         var preview = active;
         if (preview == null || preview.hudText == null) return;
@@ -925,7 +938,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview == null || preview.hudText == null) return;
 
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
-        preview.submitGuiFill(VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);
+        submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(reference);
         }
@@ -936,20 +949,20 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview == null || preview.hudText == null) return;
 
         // The legacy blue OR_REVERSE inverts red and green and sets blue to full intensity.
-        preview.submitGuiFill(VulkanGuiRenderer.Pipeline.INVERT, left, top, right, bottom, 0xFFFFFFFF, -1);
-        preview.submitGuiFill(VulkanGuiRenderer.Pipeline.TEXT_HIGHLIGHT, left, top, right, bottom, 0xFF0000FF, -1);
+        submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.INVERT, left, top, right, bottom, 0xFFFFFFFF, -1);
+        submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TEXT_HIGHLIGHT, left, top, right, bottom, 0xFF0000FF, -1);
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION);
         }
     }
 
-    private void submitGuiFill(VulkanGuiRenderer.Pipeline pipeline, float left, float top, float right, float bottom,
-                               int color, float cutoff) {
-        var size = hudText.size();
-        var pose = hudText.pose();
+    private static void submitGuiFill(HudText capture, VulkanGuiRenderer.Pipeline pipeline,
+                                      float left, float top, float right, float bottom, int color, float cutoff) {
+        var size = capture.size();
+        var pose = capture.pose();
         double screenWidth = size.getScaledWidth_double();
         double screenHeight = size.getScaledHeight_double();
-        hudText.blits().add(new VulkanGuiRenderer.Blit(pipeline, VulkanGuiRenderer.WHITE,
+        capture.blits().add(new VulkanGuiRenderer.Blit(pipeline, VulkanGuiRenderer.WHITE,
                 pose.screenX(Math.min(left, right), screenWidth), pose.screenY(Math.min(top, bottom), screenHeight),
                 pose.screenX(Math.max(left, right), screenWidth), pose.screenY(Math.max(top, bottom), screenHeight),
                 0, 0, 0, 0, (color >>> 16 & 255) / 255.0F, (color >>> 8 & 255) / 255.0F, (color & 255) / 255.0F,

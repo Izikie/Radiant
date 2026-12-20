@@ -112,6 +112,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
         FILL("GUI fill", null),
         TRANSLUCENT_FILL("GUI translucent fill",
                 new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
+        SLOT_HIGHLIGHT("GUI slot highlight",
+                new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE)),
         TEXTURED_OPAQUE("GUI textured without blending", null),
         ITEM_ATLAS("GUI premultiplied item atlas",
                 new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
@@ -154,6 +156,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> standaloneFps = new ArrayList<>();
         final List<Blit> screenBackground = new ArrayList<>();
         final List<Blit> screenContent = new ArrayList<>();
+        final List<Blit> slotHighlightFront = new ArrayList<>();
         ItemFeatureRenderer.Batch entity;
         Blit sleepOverlay;
 
@@ -180,6 +183,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             standaloneFps.clear();
             screenBackground.clear();
             screenContent.clear();
+            slotHighlightFront.clear();
             entity = null;
             sleepOverlay = null;
         }
@@ -239,6 +243,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.standaloneFps);
         state.blits.addAll(state.screenBackground);
         state.blits.addAll(state.screenContent);
+        state.blits.addAll(state.slotHighlightFront);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();

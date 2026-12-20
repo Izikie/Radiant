@@ -93,15 +93,7 @@ public abstract class GuiContainer extends GuiScreen {
 
             if (this.isMouseOverSlot(slot, mouseX, mouseY) && slot.canBeHovered()) {
                 this.theSlot = slot;
-                GlStateManager.disableLighting();
-                GlStateManager.disableDepth();
-                int j1 = slot.xDisplayPosition;
-                int k1 = slot.yDisplayPosition;
-                GlStateManager.colorMask(true, true, true, false);
-                this.drawGradientRect(j1, k1, j1 + 16, k1 + 16, -2130706433, -2130706433);
-                GlStateManager.colorMask(true, true, true, true);
-                GlStateManager.enableLighting();
-                GlStateManager.enableDepth();
+                this.drawSlotHighlight(slot.xDisplayPosition, slot.yDisplayPosition, 0x80FFFFFF);
             }
         }
 
@@ -156,6 +148,16 @@ public abstract class GuiContainer extends GuiScreen {
         GlStateManager.enableLighting();
         GlStateManager.enableDepth();
         RenderHelper.enableStandardItemLighting();
+    }
+
+    protected void drawSlotHighlight(int x, int y, int color) {
+        GlStateManager.disableLighting();
+        GlStateManager.disableDepth();
+        GlStateManager.colorMask(true, true, true, false);
+        this.drawGradientRect(x, y, x + 16, y + 16, color, color);
+        GlStateManager.colorMask(true, true, true, true);
+        GlStateManager.enableLighting();
+        GlStateManager.enableDepth();
     }
 
     private void drawItemStack(ItemStack stack, int x, int y, String altText) {
