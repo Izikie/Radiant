@@ -130,20 +130,32 @@ final class VulkanGuiRenderer implements AutoCloseable {
         SLOT_HIGHLIGHT("GUI slot highlight",
                 new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE)),
         TEXTURED_OPAQUE("GUI textured without blending", null),
+        INVENTORY_EFFECT("Inventory effect textured", TEXTURED.blend, new DepthStencilState(CompareOp.LESS_THAN, false)),
+        INVENTORY_EFFECT_OPAQUE("Inventory effect without blending", null, new DepthStencilState(CompareOp.LESS_THAN, false)),
         ITEM_ATLAS("GUI premultiplied item atlas",
                 new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         ITEM_ATLAS_STRAIGHT("GUI straight-alpha item atlas",
                 new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
+        ITEM_ATLAS_DEPTH("GUI premultiplied item atlas with depth", ITEM_ATLAS.blend,
+                new DepthStencilState(CompareOp.ALWAYS_PASS, true)),
+        ITEM_ATLAS_STRAIGHT_DEPTH("GUI straight-alpha item atlas with depth", ITEM_ATLAS_STRAIGHT.blend,
+                new DepthStencilState(CompareOp.ALWAYS_PASS, true)),
         PICTURE_IN_PICTURE("GUI premultiplied picture in picture", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA),
         INVERT("GUI invert", BlendFunction.INVERT),
         TEXT_HIGHLIGHT("GUI text highlight", BlendFunction.ADDITIVE);
 
         final String label;
         final BlendFunction blend;
+        final DepthStencilState depth;
 
         Pipeline(String label, BlendFunction blend) {
+            this(label, blend, null);
+        }
+
+        Pipeline(String label, BlendFunction blend, DepthStencilState depth) {
             this.label = label;
             this.blend = blend;
+            this.depth = depth;
         }
 
     }
@@ -233,7 +245,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
                                 new CreateInfo.AttribBinding(0, 2, 4 * Float.BYTES, GpuFormat.RGBA32_FLOAT),
                                 new CreateInfo.AttribBinding(0, 3, 8 * Float.BYTES, GpuFormat.R32_FLOAT)),
                         List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)),
-                        0, null, PolygonMode.FILL, false,
+                        0, type.depth, PolygonMode.FILL, false,
                         List.of(type.blend == null ? ColorTargetState.DEFAULT : new ColorTargetState(type.blend)),
                         PrimitiveTopology.TRIANGLES);
                 pipelines.put(type, RenderPearlPlatform.compilePipeline(device, pipeline, colorFormat, depthFormat));
@@ -242,7 +254,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
     }
 
     void prepare(RenderState state, VulkanGuiItemAtlas itemAtlas, VulkanGuiEntityRenderer entityRenderer, int width, int height) {
-        itemAtlas.prepare(state.items, width, height);
+        itemAtlas.prepare(state, width, height);
         entityRenderer.prepare(state, width, height);
         state.blits.addAll(state.hotbar);
         state.hotbar.clear();
@@ -270,10 +282,10 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.screenLabels);
         state.blits.addAll(state.screenContent);
         state.blits.addAll(state.slotHighlightFront);
-        state.blits.addAll(state.slotTooltip);
-        // Legacy effects cover slot tooltips, while the carried item stays above the panel by depth.
-        state.blits.addAll(state.inventoryEffects);
         state.blits.addAll(state.carriedItem);
+        state.blits.addAll(state.slotTooltip);
+        // The effect panel draws over decorations wherever the item model did not write depth.
+        state.blits.addAll(state.inventoryEffects);
         state.blits.addAll(state.tooltip);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
@@ -306,8 +318,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
         for (int index = 0; index < state.blits.size(); index++) {
             Blit blit = state.blits.get(index);
             TextureViewAndSampler texture = switch (blit.pipeline()) {
-                case ITEM_ATLAS -> itemAtlas.binding(false);
-                case ITEM_ATLAS_STRAIGHT -> itemAtlas.binding(true);
+                case ITEM_ATLAS, ITEM_ATLAS_DEPTH -> itemAtlas.binding(false);
+                case ITEM_ATLAS_STRAIGHT, ITEM_ATLAS_STRAIGHT_DEPTH -> itemAtlas.binding(true);
                 case PICTURE_IN_PICTURE -> entityRenderer.binding();
                 default -> (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
             };

@@ -55,12 +55,12 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
         }
     }
 
-    void prepare(List<VulkanGuiRenderer.Item> items, int width, int height) {
+    void prepare(VulkanGuiRenderer.RenderState state, int width, int height) {
         this.width = width;
         this.height = height;
         slots.clear();
         int x = 0, y = 0, rowHeight = 0, requiredWidth = 0;
-        for (var item : items) {
+        for (var item : state.items) {
             var bounds = item.model().screenBounds(width, height);
             if (bounds.width() == 0 || bounds.height() == 0) continue;
             if (!slots.isEmpty() && slots.size() % COLUMNS == 0) {
@@ -84,8 +84,14 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
             Slot slot = slots.get(index);
             RenderArea screen = slot.screen;
             RenderArea area = slot.atlas;
+            var layer = slot.item.layer();
             var pipeline = slot.straightAlpha ? VulkanGuiRenderer.Pipeline.ITEM_ATLAS_STRAIGHT : VulkanGuiRenderer.Pipeline.ITEM_ATLAS;
-            slot.item.layer().add(slot.item.insertionIndex(), new VulkanGuiRenderer.Blit(pipeline, null,
+            if (!state.inventoryEffects.isEmpty()
+                    && (layer == state.carriedItem || layer == state.screenContent || layer == state.screenBackground)) {
+                pipeline = slot.straightAlpha ? VulkanGuiRenderer.Pipeline.ITEM_ATLAS_STRAIGHT_DEPTH
+                        : VulkanGuiRenderer.Pipeline.ITEM_ATLAS_DEPTH;
+            }
+            layer.add(slot.item.insertionIndex(), new VulkanGuiRenderer.Blit(pipeline, null,
                     (float) screen.x() / width, (float) (height - screen.y() - screen.height()) / height,
                     (float) (screen.x() + screen.width()) / width, (float) (height - screen.y()) / height,
                     area.x() / atlasWidth, (area.y() + area.height()) / atlasHeight,

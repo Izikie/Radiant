@@ -309,7 +309,12 @@ final class VulkanTerrainScene implements VulkanScene {
             var guiTarget = guiPass.readsAndWrites(hudTarget);
             guiPass.executes(() -> {
                 var encoder = renderDevice.createCommandEncoder();
-                var pass = (VulkanRenderPass) encoder.createRenderPass(guiTarget.get());
+                var target = guiTarget.get();
+                if (!gui.inventoryEffects.isEmpty()) {
+                    target = new RenderPassDescriptor(target.label(), target.colorAttachments(),
+                            new RenderPassDescriptor.Attachment<>(depth.view(), OptionalDouble.of(1.0)), target.renderArea());
+                }
+                var pass = (VulkanRenderPass) encoder.createRenderPass(target);
                 try {
                     VulkanGraphics.viewport(stack, pass.commandBuffer(), view.x(), view.y(), view.width(), view.height());
                     guiRenderer.draw(gui, pass, quadIndices, atlas, guiItemAtlas, guiEntityRenderer);

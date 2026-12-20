@@ -978,7 +978,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         var pose = capture.pose();
         double screenWidth = capture.size().getScaledWidth_double();
         double screenHeight = capture.size().getScaledHeight_double();
-        var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
+        var pipeline = guiTexturePipeline(capture);
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
@@ -1046,7 +1046,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private VulkanGuiRenderer.Blit guiGlyph(int[] vertices, ScaledResolution size, TextPose pose) {
         double screenWidth = size.getScaledWidth_double();
         double screenHeight = size.getScaledHeight_double();
-        var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
+        var pipeline = guiTexturePipeline(hudText);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
@@ -1063,7 +1063,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private VulkanGuiRenderer.Blit guiTextLine(int[] vertices, ScaledResolution size, TextPose pose) {
         double screenWidth = size.getScaledWidth_double();
         double screenHeight = size.getScaledHeight_double();
-        var pipeline = glIsEnabled(GL_BLEND) ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
+        var pipeline = guiTexturePipeline(hudText);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
@@ -1072,6 +1072,14 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                     pose.vertexX(vertices[3], screenWidth), pose.vertexY(vertices[1], screenHeight),
                     0, 0, 0, 0, color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF));
         }
+    }
+
+    private VulkanGuiRenderer.Pipeline guiTexturePipeline(HudText capture) {
+        boolean blend = glIsEnabled(GL_BLEND);
+        if (capture != null && capture.blits() == terrain.gui.inventoryEffects) {
+            return blend ? VulkanGuiRenderer.Pipeline.INVENTORY_EFFECT : VulkanGuiRenderer.Pipeline.INVENTORY_EFFECT_OPAQUE;
+        }
+        return blend ? VulkanGuiRenderer.Pipeline.TEXTURED : VulkanGuiRenderer.Pipeline.TEXTURED_OPAQUE;
     }
 
     public static void submitItemBar(WorldRenderer mesh, int x, int y, int width, int height, int red, int green, int blue) {
