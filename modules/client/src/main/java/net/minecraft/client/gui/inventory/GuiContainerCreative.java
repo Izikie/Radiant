@@ -538,7 +538,10 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
         this.func_147051_a(creativetabs);
 
         if (creativetabs == CreativeTabs.TAB_INVENTORY) {
-            GuiInventory.drawEntityOnScreen(this.guiLeft + 43, this.guiTop + 45, 20, (this.guiLeft + 43 - mouseX), (this.guiTop + 45 - 30 - mouseY), this.mc.player);
+            int x = this.guiLeft + 43;
+            int y = this.guiTop + 45;
+            VulkanTerrainPreview.extractEntityInInventoryFollowsMouse(
+                    () -> GuiInventory.drawEntityOnScreen(x, y, 20, x - mouseX, y - 30 - mouseY, this.mc.player));
         }
     }
 

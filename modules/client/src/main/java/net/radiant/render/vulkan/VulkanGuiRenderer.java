@@ -117,6 +117,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
                 new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         ITEM_ATLAS_STRAIGHT("GUI straight-alpha item atlas",
                 new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
+        PICTURE_IN_PICTURE("GUI premultiplied picture in picture",
+                new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         INVERT("GUI invert", BlendFunction.INVERT),
         TEXT_HIGHLIGHT("GUI text highlight", BlendFunction.ADDITIVE);
 
@@ -153,6 +155,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> standaloneFps = new ArrayList<>();
         final List<Blit> screenBackground = new ArrayList<>();
         final List<Blit> screenContent = new ArrayList<>();
+        ItemFeatureRenderer.Batch entity;
         Blit sleepOverlay;
 
         void addItem(ItemFeatureRenderer.Batch model, List<Blit> layer) {
@@ -178,6 +181,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             standaloneFps.clear();
             screenBackground.clear();
             screenContent.clear();
+            entity = null;
             sleepOverlay = null;
         }
     }
@@ -209,8 +213,9 @@ final class VulkanGuiRenderer implements AutoCloseable {
         }
     }
 
-    void prepare(RenderState state, VulkanGuiItemAtlas itemAtlas, int width, int height) {
+    void prepare(RenderState state, VulkanGuiItemAtlas itemAtlas, VulkanGuiEntityRenderer entityRenderer, int width, int height) {
         itemAtlas.prepare(state.items, width, height);
+        entityRenderer.prepare(state, width, height);
         state.blits.addAll(state.hotbar);
         state.hotbar.clear();
         state.blits.addAll(state.decorations);
@@ -261,12 +266,13 @@ final class VulkanGuiRenderer implements AutoCloseable {
     }
 
     void draw(RenderState state, VulkanRenderPass pass, VulkanGpuBuffer quadIndices, VulkanTexture atlas,
-              VulkanGuiItemAtlas itemAtlas) {
+              VulkanGuiItemAtlas itemAtlas, VulkanGuiEntityRenderer entityRenderer) {
         pass.setIndexBuffer(quadIndices, IndexType.INT);
         for (int index = 0; index < state.blits.size(); index++) {
             Blit blit = state.blits.get(index);
             TextureViewAndSampler texture = switch (blit.pipeline()) {
                 case ITEM_ATLAS, ITEM_ATLAS_STRAIGHT -> itemAtlas.binding();
+                case PICTURE_IN_PICTURE -> entityRenderer.binding();
                 default -> (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
             };
             pass.setPipeline(pipelines.get(blit.pipeline()));

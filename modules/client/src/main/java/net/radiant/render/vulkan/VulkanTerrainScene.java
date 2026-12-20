@@ -49,6 +49,7 @@ final class VulkanTerrainScene implements VulkanScene {
     final ItemFeatureRenderer.Submissions items = new ItemFeatureRenderer.Submissions();
     private VulkanGuiRenderer guiRenderer;
     private VulkanGuiItemAtlas guiItemAtlas;
+    private VulkanGuiEntityRenderer guiEntityRenderer;
     final VulkanGuiRenderer.RenderState gui = new VulkanGuiRenderer.RenderState();
     private VulkanParticlePipeline particlePipeline;
     final VulkanParticlePipeline.State particles = new VulkanParticlePipeline.State();
@@ -174,6 +175,8 @@ final class VulkanTerrainScene implements VulkanScene {
         guiRenderer = new VulkanGuiRenderer(renderDevice, colorFormat, depthFormat());
         if (guiItemAtlas != null) guiItemAtlas.close();
         guiItemAtlas = new VulkanGuiItemAtlas(renderDevice, physicalDevice, colorFormat, depthFormat());
+        if (guiEntityRenderer != null) guiEntityRenderer.close();
+        guiEntityRenderer = new VulkanGuiEntityRenderer(renderDevice, colorFormat, depthFormat());
         if (atlas != null) {
             pipeline.setMipmapFilter(mipWeights);
             pipeline.bindTextures(atlas, lightmap);
@@ -196,8 +199,8 @@ final class VulkanTerrainScene implements VulkanScene {
 
     @Override
     public void prepareFrame() {
-        itemRenderer.prepare(items, gui.items);
-        guiRenderer.prepare(gui, guiItemAtlas, sourceWidth, sourceHeight);
+        itemRenderer.prepare(items, gui);
+        guiRenderer.prepare(gui, guiItemAtlas, guiEntityRenderer, sourceWidth, sourceHeight);
         if (!particles.isEmpty()) particlePipeline.prepare(particles);
         if (border.vertices != null) borderPipeline.prepare(border);
         if (!weather.isEmpty()) weatherPipeline.prepare(weather);
@@ -301,13 +304,16 @@ final class VulkanTerrainScene implements VulkanScene {
                     : guiItemAtlas.addPass(graph, stack, itemRenderer, pipeline, quadIndices, atlas);
             FramePass guiPass = graph.addPass("GUI before blur");
             if (itemAtlas != null) guiPass.reads(itemAtlas);
+            if (!guiEntityRenderer.isEmpty()) {
+                guiPass.reads(guiEntityRenderer.addPass(graph, stack, itemRenderer, pipeline, quadIndices, atlas, lightmap));
+            }
             var guiTarget = guiPass.readsAndWrites(hudTarget);
             guiPass.executes(() -> {
                 var encoder = renderDevice.createCommandEncoder();
                 var pass = (VulkanRenderPass) encoder.createRenderPass(guiTarget.get());
                 try {
                     VulkanGraphics.viewport(stack, pass.commandBuffer(), view.x(), view.y(), view.width(), view.height());
-                    guiRenderer.draw(gui, pass, quadIndices, atlas, guiItemAtlas);
+                    guiRenderer.draw(gui, pass, quadIndices, atlas, guiItemAtlas, guiEntityRenderer);
                 } finally {
                     encoder.submitRenderPass();
                 }
@@ -410,6 +416,7 @@ final class VulkanTerrainScene implements VulkanScene {
     public void close() {
         if (guiRenderer != null) guiRenderer.close();
         if (guiItemAtlas != null) guiItemAtlas.close();
+        if (guiEntityRenderer != null) guiEntityRenderer.close();
         if (entityOutlines != null) entityOutlines.close();
         if (itemRenderer != null) itemRenderer.close();
         if (particlePipeline != null) particlePipeline.close();

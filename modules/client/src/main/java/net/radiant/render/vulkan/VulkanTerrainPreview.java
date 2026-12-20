@@ -649,6 +649,23 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
+    public static void extractEntityInInventoryFollowsMouse(Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        var previous = preview.itemBatch;
+        var model = new ItemFeatureRenderer.Batch();
+        preview.itemBatch = model;
+        try {
+            render.run();
+        } finally {
+            preview.itemBatch = previous;
+        }
+        if (!model.isEmpty()) preview.terrain.gui.entity = model;
+    }
+
     public static void withHotbarItem(Runnable render) {
         withGuiItem(render, false);
     }

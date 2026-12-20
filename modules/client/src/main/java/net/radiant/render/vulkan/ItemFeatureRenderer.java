@@ -1435,8 +1435,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
     }
 
-    void prepare(Submissions submissions, List<VulkanGuiRenderer.Item> guiItems) {
-        if (submissions.isEmpty() && guiItems.isEmpty() && renderPearlTextures.isEmpty()) return;
+    void prepare(Submissions submissions, VulkanGuiRenderer.RenderState gui) {
+        if (submissions.isEmpty() && gui.items.isEmpty() && gui.entity == null && renderPearlTextures.isEmpty()) return;
         var image = submissions.glintTexture;
         if (image != null && glintImage != image) {
             var replacement = image.uploadSampled(renderDevice, "Item glint");
@@ -1449,7 +1449,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         images.addAll(submissions.textureImages.values());
         var batches = new ArrayList<>(List.of(submissions.drops, submissions.litParticles, submissions.firstPersonItems,
                 submissions.screenEffects, submissions.debugCrosshair, submissions.entityOutlines));
-        for (var item : guiItems) batches.add(item.model());
+        for (var item : gui.items) batches.add(item.model());
+        if (gui.entity != null) batches.add(gui.entity);
         int geometryBytes = 0;
         int models = 0;
         for (Batch batch : batches) {
@@ -1534,6 +1535,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
         } else {
             draw(pass, terrain, indices, atlas, whiteLightmap, batch, batch.firstVertex, area);
         }
+    }
+
+    void drawGuiEntity(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
+                       VulkanTexture atlas, VulkanTexture lightmap, Batch batch, RenderArea area) {
+        draw(pass, terrain, indices, atlas, lightmap, batch, batch.firstVertex, area);
     }
 
     void draw(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
