@@ -18,13 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the player inventory active effects through 26.3's
-  `EffectsInInventory.extractRenderState`. Verify the effect rows and their overlap with carried items and slot tooltips
-  in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `992a9fb8` matched 96/96 populated frames
+- **Next step.** Port the chat screen input bar through 26.3's `ChatScreen.extractRenderState` and the edit box
+  extraction it invokes. Verify the background, input text, caret and selection over the existing chat HUD in all
+  four configurations.
+- **Last verified renderer commit.** Production `check.py` at `e8a9f1c0` matched 95/95 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-5x7kvkti`). The [player inventory slot tooltip fixture](renderer-port/docs/history/player-inventory-slot-tooltip.md)
-  matched all 332 populated frames, including 88 with a visible tooltip and 44 suppressed by a carried stack.
+  errors (`run-j0icnhps`). The [player inventory effects fixture](renderer-port/docs/history/player-inventory-effects.md)
+  matched all 112 populated frames with visible effects, including 20 with an overlapping carried stack and 20 with
+  an overlapping slot tooltip.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -41,6 +42,8 @@ ordered section submissions, including translucent order.
   preview had one display-list render-regions frame with a four-level green difference on one player preview pixel.
   The survival inventory background fixture had three single-pixel differences inside the player preview at the
   same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
+  The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
+  recur in the VBO rerun.
   Other screen content and backgrounds, later overlays and the remaining frame composition need parity.
 
 ## Where to look
