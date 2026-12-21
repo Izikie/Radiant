@@ -124,7 +124,7 @@ public abstract class GuiContainer extends GuiScreen {
             String count = s;
             int x = mouseX - i - j2;
             int y = mouseY - j - k2;
-            if (this instanceof GuiContainerCreative) {
+            if (this instanceof GuiContainerCreative || this instanceof GuiInventory) {
                 VulkanTerrainPreview.extractCarriedItem(i, j, () -> this.drawItemStack(stack, x, y, count));
             } else {
                 this.drawItemStack(stack, x, y, count);
