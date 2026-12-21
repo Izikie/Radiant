@@ -60,6 +60,7 @@
 - <a id="hud-title"></a>[HUD title and subtitle](history/hud-title.md) · `53b5266e` (311 exact fixture frames across all four configurations, including 168 with visible title text, and 103 exact production rebuild frames)
 - <a id="hud-chat"></a>[In-game chat](history/hud-chat.md) · `1158a80b` (244 exact fixture frames across all four configurations, including 158 with visible chat)
 - <a id="chat-screen-input"></a>[Chat screen input bar](history/chat-screen-input.md) · `f6f4f785` (274 exact fixture frames across all four configurations, including 146 with the input bar and 60 with a selection)
+- <a id="chat-message-hover-tooltips"></a>[Chat message hover tooltips](history/chat-message-hover-tooltips.md) · `8252d8ec` (255 exact fixture frames across all four configurations, including 99 with a tooltip over chat history and 34 with a tooltip over the input bar)
 - <a id="hud-tab-list"></a>[HUD player list](history/hud-tab-list.md) · `8d70fcc7` (150 exact fixture frames across all four configurations, including 110 with the list visible and 65 with the list over chat)
 
 - <a id="hud-debug-overlay"></a>[F3 debug text](history/hud-debug-overlay.md) · `998f94c3` (252 exact fixture frames across all four configurations, including 190 with both columns visible and 61 with later HUD elements drawn over them)
