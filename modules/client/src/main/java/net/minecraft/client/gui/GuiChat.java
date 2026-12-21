@@ -7,6 +7,7 @@ import net.minecraft.util.chat.IChatComponent;
 import net.minecraft.util.input.MovingObjectPosition;
 import net.radiant.lwjgl.input.Keyboard;
 import net.radiant.lwjgl.input.Mouse;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -211,8 +212,7 @@ public class GuiChat extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawRect(2, this.height - 14, this.width - 2, this.height - 2, Integer.MIN_VALUE);
-        this.inputField.drawTextBox();
+        VulkanTerrainPreview.extractScreenContent(this::extractRenderState);
         IChatComponent ichatcomponent = this.mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(), Mouse.getY());
 
         if (ichatcomponent != null && ichatcomponent.getChatStyle().getChatHoverEvent() != null) {
@@ -220,6 +220,16 @@ public class GuiChat extends GuiScreen {
         }
 
         super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    private void extractRenderState() {
+        int top = this.height - 14;
+        int right = this.width - 2;
+        int bottom = this.height - 2;
+        Runnable background = () -> drawRect(2, top, right, bottom, Integer.MIN_VALUE);
+        VulkanTerrainPreview.submitHudFill(2, top, right, bottom, Integer.MIN_VALUE, background);
+        background.run();
+        this.inputField.drawTextBox();
     }
 
     public void onAutocompleteResponse(String[] p_146406_1_) {
