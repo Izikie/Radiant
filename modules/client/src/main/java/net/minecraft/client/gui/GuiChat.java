@@ -213,13 +213,12 @@ public class GuiChat extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         VulkanTerrainPreview.extractScreenContent(this::extractRenderState);
-        IChatComponent ichatcomponent = this.mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(), Mouse.getY());
-
-        if (ichatcomponent != null && ichatcomponent.getChatStyle().getChatHoverEvent() != null) {
-            this.handleComponentHover(ichatcomponent, mouseX, mouseY);
-        }
-
+        IChatComponent hoveredText = this.mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(), Mouse.getY());
         super.drawScreen(mouseX, mouseY, partialTicks);
+
+        if (hoveredText != null && hoveredText.getChatStyle().getChatHoverEvent() != null) {
+            VulkanTerrainPreview.extractTooltip(() -> this.handleComponentHover(hoveredText, mouseX, mouseY));
+        }
     }
 
     private void extractRenderState() {

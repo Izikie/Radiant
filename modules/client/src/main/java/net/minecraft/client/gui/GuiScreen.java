@@ -245,7 +245,9 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
                     IChatComponent ichatcomponent1 = new ChatComponentTranslation("stats.tooltip.type." + (stat.isAchievement() ? "achievement" : "statistic"));
                     ichatcomponent1.getChatStyle().setItalic(Boolean.TRUE);
                     String s1 = stat instanceof Achievement achievement ? achievement.getDescription() : null;
-                    List<String> list = List.of(ichatcomponent.getFormattedText(), ichatcomponent1.getFormattedText());
+                    List<String> list = new ArrayList<>();
+                    list.add(ichatcomponent.getFormattedText());
+                    list.add(ichatcomponent1.getFormattedText());
 
                     if (s1 != null) {
                         list.addAll(this.fontRendererObj.listFormattedStringToWidth(s1, 150));
