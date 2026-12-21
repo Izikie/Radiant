@@ -18,14 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the chat screen input bar through 26.3's `ChatScreen.extractRenderState` and the edit box
-  extraction it invokes. Verify the background, input text, caret and selection over the existing chat HUD in all
-  four configurations.
-- **Last verified renderer commit.** Production `check.py` at `e8a9f1c0` matched 95/95 populated frames
+- **Next step.** Port chat message hover tooltips through 26.3's hovered text and tooltip extraction. Verify their
+  composition over focused chat history and the input bar in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `f6f4f785` matched 107/107 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-j0icnhps`). The [player inventory effects fixture](renderer-port/docs/history/player-inventory-effects.md)
-  matched all 112 populated frames with visible effects, including 20 with an overlapping carried stack and 20 with
-  an overlapping slot tooltip.
+  errors (`run-80pn_oid`). The [chat screen input fixture](renderer-port/docs/history/chat-screen-input.md)
+  matched 274/274 populated frames, including all 146 with the input bar visible and all 60 with a selection.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -44,7 +42,8 @@ ordered section submissions, including translucent order.
   same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
   The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
   recur in the VBO rerun.
-  Other screen content and backgrounds, later overlays and the remaining frame composition need parity.
+  Chat message hover tooltips, other screen content and backgrounds, later overlays and the remaining frame
+  composition need parity.
 
 ## Where to look
 
