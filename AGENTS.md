@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port chat message hover tooltips through 26.3's hovered text and tooltip extraction. Verify their
-  composition over focused chat history and the input bar in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `f6f4f785` matched 107/107 populated frames
+- **Next step.** Port the in-game Options screen title through 26.3's screen widget extraction. Verify its
+  composition over the in-world screen background in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `8252d8ec` matched 106/106 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-80pn_oid`). The [chat screen input fixture](renderer-port/docs/history/chat-screen-input.md)
-  matched 274/274 populated frames, including all 146 with the input bar visible and all 60 with a selection.
+  errors (`run-y8kbu4yk`). The [chat hover fixture](renderer-port/docs/history/chat-message-hover-tooltips.md)
+  matched 255/255 populated frames, including 99 with a tooltip over chat history and 34 over the input bar.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -42,8 +42,7 @@ ordered section submissions, including translucent order.
   same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
   The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
   recur in the VBO rerun.
-  Chat message hover tooltips, other screen content and backgrounds, later overlays and the remaining frame
-  composition need parity.
+  Other screen content and backgrounds, later overlays and the remaining frame composition need parity.
 
 ## Where to look
 
