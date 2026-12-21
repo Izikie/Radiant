@@ -30,7 +30,7 @@ public abstract class InventoryEffectRenderer extends GuiContainer {
         super.drawScreen(mouseX, mouseY, partialTicks);
 
         if (this.hasActivePotionEffects()) {
-            this.drawActivePotionEffects();
+            VulkanTerrainPreview.extractEffectsInInventory(this::drawActivePotionEffects);
         }
     }
 
