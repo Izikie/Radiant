@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the player inventory carried item through 26.3's
-  `AbstractContainerScreen.extractCarriedItem`. Verify the rendered item and its decorations in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `2831946e` matched 107/107 populated frames
+- **Next step.** Port the player inventory slot item tooltips through 26.3's
+  `AbstractContainerScreen.extractTooltip`. Verify visible tooltips and suppression by a carried stack in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `34efd726` matched 112/112 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-ls1dj402`). The [player inventory hover fixture](renderer-port/docs/history/player-inventory-slot-hover.md)
-  matched all 324 populated frames, including 154 with visible highlights.
+  errors (`run-4ev46mi9`). The [player inventory carried item fixture](renderer-port/docs/history/player-inventory-carried-item.md)
+  matched all 299 populated frames, including 140 with a visible carried item and 112 with visible decorations.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
