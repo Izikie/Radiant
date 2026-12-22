@@ -60,8 +60,8 @@ public class GuiButton extends Gui {
             GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
             int halfWidth = this.width / 2;
             int textureY = 46 + i * 20;
-            this.drawSpriteHalf(this.xPosition, 0, textureY, halfWidth);
-            this.drawSpriteHalf(this.xPosition + halfWidth, 200 - halfWidth, textureY, halfWidth);
+            this.drawWidgetSprite(this.xPosition, 0, textureY, halfWidth);
+            this.drawWidgetSprite(this.xPosition + halfWidth, 200 - halfWidth, textureY, halfWidth);
             this.mouseDragged(mc, mouseX, mouseY);
             int j = 14737632;
 
@@ -75,7 +75,7 @@ public class GuiButton extends Gui {
         }
     }
 
-    private void drawSpriteHalf(int x, int textureX, int textureY, int width) {
+    protected final void drawWidgetSprite(int x, int textureX, int textureY, int width) {
         this.drawTexturedModalRect(x, this.yPosition, textureX, textureY, width, this.height);
         VulkanTerrainPreview.submitGuiTexture(x, this.yPosition, width, this.height,
                 textureX / 256.0F, textureY / 256.0F, (textureX + width) / 256.0F, (textureY + this.height) / 256.0F,

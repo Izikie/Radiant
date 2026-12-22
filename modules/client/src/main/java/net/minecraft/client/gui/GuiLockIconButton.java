@@ -42,7 +42,7 @@ public class GuiLockIconButton extends GuiButton {
                 guilockiconbutton$icon = Icon.UNLOCKED;
             }
 
-            this.drawTexturedModalRect(this.xPosition, this.yPosition, guilockiconbutton$icon.func_178910_a(), guilockiconbutton$icon.func_178912_b(), this.width, this.height);
+            this.drawWidgetSprite(this.xPosition, guilockiconbutton$icon.func_178910_a(), guilockiconbutton$icon.func_178912_b(), this.width);
         }
     }
 

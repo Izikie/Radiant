@@ -160,4 +160,9 @@ public class GuiOptions extends GuiScreen implements GuiYesNoCallback {
                 drawCenteredString(this.fontRendererObj, this.title, this.width / 2, 15, 16777215));
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
+
+    @Override
+    protected void drawButtons(int mouseX, int mouseY) {
+        VulkanTerrainPreview.extractScreenContent(() -> super.drawButtons(mouseX, mouseY));
+    }
 }

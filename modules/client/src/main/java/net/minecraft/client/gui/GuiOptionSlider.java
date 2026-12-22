@@ -45,8 +45,9 @@ public class GuiOptionSlider extends GuiButton {
 
             mc.getTextureManager().bindTexture(BUTTON_TEXTURES);
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-            this.drawTexturedModalRect(this.xPosition + (int) (this.sliderValue * (this.width - 8)), this.yPosition, 0, 66, 4, 20);
-            this.drawTexturedModalRect(this.xPosition + (int) (this.sliderValue * (this.width - 8)) + 4, this.yPosition, 196, 66, 4, 20);
+            int handleX = this.xPosition + (int) (this.sliderValue * (this.width - 8));
+            this.drawWidgetSprite(handleX, 0, 66, 4);
+            this.drawWidgetSprite(handleX + 4, 196, 66, 4);
         }
     }
 
