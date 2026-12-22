@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 
@@ -53,8 +54,10 @@ public class GuiScreenOptionsSounds extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRendererObj, this.field_146507_a, this.width / 2, 15, 16777215);
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.drawCenteredString(this.fontRendererObj, this.field_146507_a, this.width / 2, 15, 16777215);
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
     }
 
     protected String getSoundVolume(SoundCategory p_146504_1_) {
@@ -93,8 +96,9 @@ public class GuiScreenOptionsSounds extends GuiScreen {
                 }
 
                 GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-                this.drawTexturedModalRect(this.xPosition + (int) (this.field_146156_o * (this.width - 8)), this.yPosition, 0, 66, 4, 20);
-                this.drawTexturedModalRect(this.xPosition + (int) (this.field_146156_o * (this.width - 8)) + 4, this.yPosition, 196, 66, 4, 20);
+                int handleX = this.xPosition + (int) (this.field_146156_o * (this.width - 8));
+                this.drawWidgetSprite(handleX, 0, 66, 4);
+                this.drawWidgetSprite(handleX + 4, 196, 66, 4);
             }
         }
 
