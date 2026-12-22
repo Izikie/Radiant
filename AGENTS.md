@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the in-game Language screen through 26.3's `LanguageSelectScreen` extraction.
-  Verify the title, scrolling language list, selection and footer controls in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `609668b4` matched 108/108 populated frames
+- **Next step.** Port the in-game Statistics screen through 26.3's `StatsScreen` extraction.
+  Verify the title, category buttons, scrolling statistics and footer in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `cacc13eb` matched 106/106 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-2auk4gwf`). The [Resource Packs fixture](renderer-port/docs/history/resource-packs.md) matched
-  215/215 populated frames, including 123 with Resource Packs visible.
+  errors (`run-27g0y3np`). The [Language fixture](renderer-port/docs/history/language.md) matched
+  194/194 populated frames, including 92 with Language visible.
 - **Remaining gap.** Screen content, later overlays and frame composition still need parity. Known pixel differences are
   in
   [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a difference or updating it.
