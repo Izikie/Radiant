@@ -802,6 +802,27 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, render);
     }
 
+    public static void submitScreenListQuad(WorldRenderer mesh, int left, int top, int right, int bottom,
+                                            float minU, float minV, float maxU, float maxV,
+                                            int topColor, int bottomColor, boolean textured) {
+        var preview = active;
+        if (preview == null || preview.hudText == null) return;
+        var capture = preview.hudText;
+        if (capture.blits() != preview.terrain.gui.screenContent) return;
+
+        double width = capture.size().getScaledWidth_double();
+        double height = capture.size().getScaledHeight_double();
+        var image = textured ? preview.terrain.items.boundTexture() : VulkanGuiRenderer.WHITE;
+        var pipeline = textured ? preview.guiTexturePipeline(capture) : VulkanGuiRenderer.Pipeline.PRESERVE_ALPHA_FILL;
+        float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
+        capture.blits().add(VulkanGuiRenderer.Blit.tinted(pipeline, image,
+                (float) (left / width), (float) (top / height), (float) (right / width), (float) (bottom / height),
+                minU, minV, maxU, maxV, topColor, bottomColor, cutoff));
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_TEX_COLOR);
+        }
+    }
+
     public static void extractLabels(int left, int top, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
@@ -889,7 +910,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         // The legacy back highlight is transparent. Only the front contributes a GUI element.
         var capture = new HudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.slotHighlightFront,
                 new TextPose(left, top, 1));
-        submitGuiFill(capture, VulkanGuiRenderer.Pipeline.SLOT_HIGHLIGHT, x, y, x + 16, y + 16, color, -1);
+        submitGuiFill(capture, VulkanGuiRenderer.Pipeline.PRESERVE_ALPHA_FILL, x, y, x + 16, y + 16, color, -1);
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(reference);
         }

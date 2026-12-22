@@ -88,9 +88,15 @@ final class VulkanGuiRenderer implements AutoCloseable {
         }
 
         static Blit gradient(float left, float top, float right, float bottom, int topColor, int bottomColor) {
-            return new Blit(Pipeline.TRANSLUCENT_FILL, WHITE, left, top, right, bottom, 0, 0, 0, 0,
+            return tinted(Pipeline.TRANSLUCENT_FILL, WHITE, left, top, right, bottom, 0, 0, 0, 0,
+                    topColor, bottomColor, -1.0F);
+        }
+
+        static Blit tinted(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
+                           float minU, float minV, float maxU, float maxV, int topColor, int bottomColor, float cutoff) {
+            return new Blit(pipeline, image, left, top, right, bottom, minU, minV, maxU, maxV,
                     (topColor >>> 16 & 255) / 255.0F, (topColor >>> 8 & 255) / 255.0F, (topColor & 255) / 255.0F,
-                    (topColor >>> 24) / 255.0F, -1.0F, left, right, false,
+                    (topColor >>> 24) / 255.0F, cutoff, left, right, false,
                     (bottomColor >>> 16 & 255) / 255.0F, (bottomColor >>> 8 & 255) / 255.0F, (bottomColor & 255) / 255.0F,
                     (bottomColor >>> 24) / 255.0F);
         }
@@ -127,7 +133,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         FILL("GUI fill", null),
         TRANSLUCENT_FILL("GUI translucent fill",
                 new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
-        SLOT_HIGHLIGHT("GUI slot highlight",
+        PRESERVE_ALPHA_FILL("GUI fill preserving destination alpha",
                 new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE)),
         TEXTURED_OPAQUE("GUI textured without blending", null),
         INVENTORY_EFFECT("Inventory effect textured", TEXTURED.blend, new DepthStencilState(CompareOp.LESS_THAN, false)),

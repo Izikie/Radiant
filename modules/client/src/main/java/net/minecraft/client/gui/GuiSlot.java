@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.radiant.lwjgl.input.Mouse;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public abstract class GuiSlot {
@@ -153,14 +154,12 @@ public abstract class GuiSlot {
             this.bindAmountScrolled();
             GlStateManager.disableLighting();
             GlStateManager.disableFog();
-            Tessellator tessellator = Tessellator.get();
-            WorldRenderer renderer = tessellator.getWorldRenderer();
-            this.drawContainerBackground(tessellator, renderer);
+            this.drawContainerBackground();
             int k = this.left + this.width / 2 - this.getListWidth() / 2 + 2;
             int l = this.top + 4 - (int) this.amountScrolled;
 
             if (this.hasListHeader) {
-                this.drawListHeader(k, l, tessellator);
+                this.drawListHeader(k, l, Tessellator.get());
             }
 
             this.drawSelectionBox(k, l, mouseXIn, mouseYIn);
@@ -180,21 +179,8 @@ public abstract class GuiSlot {
             GlStateManager.disableTexture2D();
 
             if (!(mc.currentScreen instanceof GuiScreenResourcePacks)) {
-                // Top Gradient
-                renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-                renderer.pos(this.left, this.top + i1, 0.0D).tex(0.0D, 1.0D).color(0, 0, 0, 0).endVertex();
-                renderer.pos(this.right, this.top + i1, 0.0D).tex(1.0D, 1.0D).color(0, 0, 0, 0).endVertex();
-                renderer.pos(this.right, this.top, 0.0D).tex(1.0D, 0.0D).color(0, 0, 0, 255).endVertex();
-                renderer.pos(this.left, this.top, 0.0D).tex(0.0D, 0.0D).color(0, 0, 0, 255).endVertex();
-                tessellator.draw();
-
-                // Bottom Gradient
-                renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-                renderer.pos(this.left, this.bottom, 0.0D).tex(0.0D, 1.0D).color(0, 0, 0, 255).endVertex();
-                renderer.pos(this.right, this.bottom, 0.0D).tex(1.0D, 1.0D).color(0, 0, 0, 255).endVertex();
-                renderer.pos(this.right, this.bottom - i1, 0.0D).tex(1.0D, 0.0D).color(0, 0, 0, 0).endVertex();
-                renderer.pos(this.left, this.bottom - i1, 0.0D).tex(0.0D, 0.0D).color(0, 0, 0, 0).endVertex();
-                tessellator.draw();
+                this.drawListFill(this.left, this.top, this.right, this.top + i1, 0xFF000000, 0x00000000);
+                this.drawListFill(this.left, this.bottom - i1, this.right, this.bottom, 0x00000000, 0xFF000000);
             }
 
             int j1 = this.func_148135_f();
@@ -208,24 +194,9 @@ public abstract class GuiSlot {
                     l1 = this.top;
                 }
 
-                renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-                renderer.pos(i, this.bottom, 0.0D).tex(0.0D, 1.0D).color(0, 0, 0, 255).endVertex();
-                renderer.pos(j, this.bottom, 0.0D).tex(1.0D, 1.0D).color(0, 0, 0, 255).endVertex();
-                renderer.pos(j, this.top, 0.0D).tex(1.0D, 0.0D).color(0, 0, 0, 255).endVertex();
-                renderer.pos(i, this.top, 0.0D).tex(0.0D, 0.0D).color(0, 0, 0, 255).endVertex();
-                tessellator.draw();
-                renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-                renderer.pos(i, l1 + k1, 0.0D).tex(0.0D, 1.0D).color(128, 128, 128, 255).endVertex();
-                renderer.pos(j, l1 + k1, 0.0D).tex(1.0D, 1.0D).color(128, 128, 128, 255).endVertex();
-                renderer.pos(j, l1, 0.0D).tex(1.0D, 0.0D).color(128, 128, 128, 255).endVertex();
-                renderer.pos(i, l1, 0.0D).tex(0.0D, 0.0D).color(128, 128, 128, 255).endVertex();
-                tessellator.draw();
-                renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-                renderer.pos(i, l1 + k1 - 1, 0.0D).tex(0.0D, 1.0D).color(192, 192, 192, 255).endVertex();
-                renderer.pos(j - 1, l1 + k1 - 1, 0.0D).tex(1.0D, 1.0D).color(192, 192, 192, 255).endVertex();
-                renderer.pos(j - 1, l1, 0.0D).tex(1.0D, 0.0D).color(192, 192, 192, 255).endVertex();
-                renderer.pos(i, l1, 0.0D).tex(0.0D, 0.0D).color(192, 192, 192, 255).endVertex();
-                tessellator.draw();
+                this.drawListFill(i, this.top, j, this.bottom, 0xFF000000, 0xFF000000);
+                this.drawListFill(i, l1, j, l1 + k1, 0xFF808080, 0xFF808080);
+                this.drawListFill(i, l1, j - 1, l1 + k1 - 1, 0xFFC0C0C0, 0xFFC0C0C0);
             }
 
             this.func_148142_b(mouseXIn, mouseYIn);
@@ -376,16 +347,33 @@ public abstract class GuiSlot {
     }
 
     protected void overlayBackground(int startY, int endY, int startAlpha, int endAlpha) {
-        Tessellator tessellator = Tessellator.get();
-        WorldRenderer worldrenderer = tessellator.getWorldRenderer();
         this.mc.getTextureManager().bindTexture(Gui.OPTIONS_BACKGROUND);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        worldrenderer.pos(this.left, endY, 0.0D).tex(0.0D, endY / 32.0F).color(64, 64, 64, endAlpha).endVertex();
-        worldrenderer.pos(this.left + this.width, endY, 0.0D).tex(this.width / 32.0F, endY / 32.0F).color(64, 64, 64, endAlpha).endVertex();
-        worldrenderer.pos(this.left + this.width, startY, 0.0D).tex(this.width / 32.0F, startY / 32.0F).color(64, 64, 64, startAlpha).endVertex();
-        worldrenderer.pos(this.left, startY, 0.0D).tex(0.0D, startY / 32.0F).color(64, 64, 64, startAlpha).endVertex();
+        this.drawListQuad(this.left, startY, this.left + this.width, endY,
+                0, startY / 32.0F, this.width / 32.0F, endY / 32.0F,
+                (startAlpha << 24) | 0x404040, (endAlpha << 24) | 0x404040, true);
+    }
+
+    private void drawListFill(int left, int top, int right, int bottom, int topColor, int bottomColor) {
+        this.drawListQuad(left, top, right, bottom, 0, 0, 1, 1, topColor, bottomColor, false);
+    }
+
+    private void drawListQuad(int left, int top, int right, int bottom, float minU, float minV, float maxU, float maxV,
+                              int topColor, int bottomColor, boolean textured) {
+        Tessellator tessellator = Tessellator.get();
+        WorldRenderer renderer = tessellator.getWorldRenderer();
+        renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        listVertex(renderer, left, bottom, minU, maxV, bottomColor);
+        listVertex(renderer, right, bottom, maxU, maxV, bottomColor);
+        listVertex(renderer, right, top, maxU, minV, topColor);
+        listVertex(renderer, left, top, minU, minV, topColor);
+        VulkanTerrainPreview.submitScreenListQuad(renderer, left, top, right, bottom, minU, minV, maxU, maxV,
+                topColor, bottomColor, textured);
         tessellator.draw();
+    }
+
+    private static void listVertex(WorldRenderer renderer, int x, int y, float u, float v, int color) {
+        renderer.pos(x, y, 0.0D).tex(u, v).color(color >>> 16 & 255, color >>> 8 & 255, color & 255, color >>> 24).endVertex();
     }
 
     public void setSlotXBoundsFromLeft(int leftIn) {
@@ -397,19 +385,16 @@ public abstract class GuiSlot {
         return this.slotHeight;
     }
 
-    protected void drawContainerBackground(Tessellator tessellator, WorldRenderer renderer) {
+    protected void drawContainerBackground() {
         if (mc.world != null) {
             return;
         }
 
         this.mc.getTextureManager().bindTexture(Gui.OPTIONS_BACKGROUND);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        float f = 32.0F;
-        renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        renderer.pos(this.left, this.bottom, 0.0D).tex(this.left / f, (this.bottom + (int) this.amountScrolled) / f).color(32, 32, 32, 255).endVertex();
-        renderer.pos(this.right, this.bottom, 0.0D).tex(this.right / f, (this.bottom + (int) this.amountScrolled) / f).color(32, 32, 32, 255).endVertex();
-        renderer.pos(this.right, this.top, 0.0D).tex(this.right / f, (this.top + (int) this.amountScrolled) / f).color(32, 32, 32, 255).endVertex();
-        renderer.pos(this.left, this.top, 0.0D).tex(this.left / f, (this.top + (int) this.amountScrolled) / f).color(32, 32, 32, 255).endVertex();
-        tessellator.draw();
+        int scroll = (int) this.amountScrolled;
+        this.drawListQuad(this.left, this.top, this.right, this.bottom,
+                this.left / 32.0F, (this.top + scroll) / 32.0F, this.right / 32.0F, (this.bottom + scroll) / 32.0F,
+                0xFF202020, 0xFF202020, true);
     }
 }
