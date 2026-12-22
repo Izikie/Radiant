@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the in-game Skin Customization screen through 26.3's `SkinCustomizationScreen` extraction.
-  Verify its title and controls over the in-world background in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `725439c4` matched 117/117 populated frames
+- **Next step.** Port the in-game Music & Sounds screen through 26.3's `SoundOptionsScreen` extraction.
+  Verify its title, volume sliders and Done button over the in-world background in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `86dcafc3` matched 100/100 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-iugbd1lh`). The [difficulty-lock fixture](renderer-port/docs/history/difficulty-lock-confirmation.md)
-  matched 161/161 populated frames, including 39 with the title, question and controls over the in-world background.
+  errors (`run-mu5ez6au`). The [Skin Customization fixture](renderer-port/docs/history/skin-customization.md)
+  matched 164/164 populated frames, including 94 with the title and controls over the in-world background.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -42,7 +42,7 @@ ordered section submissions, including translucent order.
   same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
   The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
   recur in the VBO rerun.
-  Skin Customization, other screen content and backgrounds, later overlays and the remaining frame composition need parity.
+  Music & Sounds, other screen content and backgrounds, later overlays and the remaining frame composition need parity.
 
 ## Where to look
 
