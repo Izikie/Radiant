@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the in-game Resource Packs screen through 26.3's `PackSelectionScreen` extraction.
-  Verify its title, pack lists, icons and buttons over the in-world background in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `2f18c30e` matched 82/82 populated frames
+- **Next step.** Port the in-game Language screen through 26.3's `LanguageSelectScreen` extraction.
+  Verify the title, scrolling language list, selection and footer controls in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `609668b4` matched 108/108 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-r8x49ouo`). The [Chat Settings fixture](renderer-port/docs/history/chat-settings.md) matched 200/200
-  populated frames, including 114 with Chat Settings visible.
+  errors (`run-2auk4gwf`). The [Resource Packs fixture](renderer-port/docs/history/resource-packs.md) matched
+  215/215 populated frames, including 123 with Resource Packs visible.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
