@@ -245,8 +245,6 @@ public abstract class GuiContainer extends GuiScreen {
 
         if (!flag1) {
             if (flag) {
-                VulkanTerrainPreview.submitHudFill(i, j, i + 16, j + 16, -2130706433,
-                        () -> drawRect(i, j, i + 16, j + 16, -2130706433));
                 drawRect(i, j, i + 16, j + 16, -2130706433);
             }
 

@@ -903,9 +903,11 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    public static void submitTooltipFill(WorldRenderer mesh, int left, int top, int right, int bottom, int color) {
+    public static void submitGuiRect(WorldRenderer mesh, int left, int top, int right, int bottom, int color) {
         var preview = active;
-        if (preview == null || preview.hudText == null || preview.hudText.blits() != preview.terrain.gui.tooltip) return;
+        if (preview == null || preview.hudText == null) return;
+        var layer = preview.hudText.blits();
+        if (layer != preview.terrain.gui.tooltip && layer != preview.terrain.gui.screenContent) return;
 
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
         submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);

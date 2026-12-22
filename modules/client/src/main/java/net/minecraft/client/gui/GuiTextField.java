@@ -388,10 +388,7 @@ public class GuiTextField extends Gui {
         int bottom = textY + 1 + this.fontRendererInstance.FONT_HEIGHT;
         if (showCursor) {
             if (insert) {
-                int x = cursorX;
-                Runnable caret = () -> drawRect(x, top, x + 1, bottom, 0xFFD0D0D0);
-                VulkanTerrainPreview.submitHudFill(x, top, x + 1, bottom, 0xFFD0D0D0, caret);
-                caret.run();
+                drawRect(cursorX, top, cursorX + 1, bottom, 0xFFD0D0D0);
             } else {
                 this.fontRendererInstance.drawStringWithShadow("_", cursorX, textY, color);
             }

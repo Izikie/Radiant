@@ -5,11 +5,9 @@ import net.minecraft.client.gui.*;
 import net.minecraft.client.gui.resourcepack.api.GuiResourcePackAvailable;
 import net.minecraft.client.gui.resourcepack.api.GuiResourcePackSelected;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.*;
 import net.minecraft.util.Util;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -237,49 +235,34 @@ public class GuiScreenResourcePacks extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
 
-        this.availableResourcePacksList.drawScreen(mouseX, mouseY, partialTicks);
-        this.selectedResourcePacksList.drawScreen(mouseX, mouseY, partialTicks);
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.availableResourcePacksList.drawScreen(mouseX, mouseY, partialTicks);
+            this.selectedResourcePacksList.drawScreen(mouseX, mouseY, partialTicks);
+            this.drawListSeparators();
+            searchBox.drawTextBox();
+            Gui.drawCenteredString(this.fontRendererObj, I18n.format("resourcePack.title"), this.width / 2, 16, 16777215);
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
+    }
 
-        Tessellator tessellator = Tessellator.get();
-        WorldRenderer renderer = tessellator.getWorldRenderer();
-
+    private void drawListSeparators() {
+        int bottom = this.height - 50;
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE);
         GlStateManager.disableAlpha();
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         GlStateManager.disableTexture2D();
 
-        int i1 = 4; // Magic BS SweedNumber
-        int bottom = this.height - 50;
-
-        // Top Gradient
-        renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        renderer.pos(0, 32 + i1, 0.0D).tex(0.0D, 1.0D).color(0, 0, 0, 0).endVertex();
-        renderer.pos(this.width, 32 + i1, 0.0D).tex(1.0D, 1.0D).color(0, 0, 0, 0).endVertex();
-        renderer.pos(this.width, 32, 0.0D).tex(1.0D, 0.0D).color(0, 0, 0, 255).endVertex();
-        renderer.pos(0, 32, 0.0D).tex(0.0D, 0.0D).color(0, 0, 0, 255).endVertex();
-        tessellator.draw();
-
-        // Bottom Gradient
-        renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        renderer.pos(0, bottom, 0.0D).tex(0.0D, 1.0D).color(0, 0, 0, 255).endVertex();
-        renderer.pos(this.width, bottom, 0.0D).tex(1.0D, 1.0D).color(0, 0, 0, 255).endVertex();
-        renderer.pos(this.width, bottom - i1, 0.0D).tex(1.0D, 0.0D).color(0, 0, 0, 0).endVertex();
-        renderer.pos(0, bottom - i1, 0.0D).tex(0.0D, 0.0D).color(0, 0, 0, 0).endVertex();
-        tessellator.draw();
+        Gui.drawScreenListQuad(0, 32, this.width, 36, 0, 0, 1, 1, 0xFF000000, 0, false);
+        Gui.drawScreenListQuad(0, bottom - 4, this.width, bottom, 0, 0, 1, 1, 0, 0xFF000000, false);
 
         GlStateManager.enableTexture2D();
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.enableAlpha();
         GlStateManager.disableBlend();
 
-        this.overlayBackground(0, 0, this.width, 32, 255, 255);
-        this.overlayBackground(0, bottom, this.width, this.height, 255, 255);
-
-        searchBox.drawTextBox();
-
-        Gui.drawCenteredString(this.fontRendererObj, I18n.format("resourcePack.title"), this.width / 2, 16, 16777215);
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        this.overlayBackground(0, 32);
+        this.overlayBackground(bottom, this.height);
     }
 
     public boolean hasResourcePackEntry(ResourcePackListEntry entry) {
@@ -302,16 +285,10 @@ public class GuiScreenResourcePacks extends GuiScreen {
         this.changed = true;
     }
 
-    protected void overlayBackground(int startX, int startY, int endX, int endY, int startAlpha, int endAlpha) {
-        Tessellator tessellator = Tessellator.get();
-        WorldRenderer worldrenderer = tessellator.getWorldRenderer();
+    private void overlayBackground(int top, int bottom) {
         this.mc.getTextureManager().bindTexture(Gui.OPTIONS_BACKGROUND);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        worldrenderer.pos(startX, endY, 0.0D).tex(0.0D, endY / 32.0F).color(64, 64, 64, endAlpha).endVertex();
-        worldrenderer.pos(startX + this.width, endY, 0.0D).tex(this.width / 32.0F, endY / 32.0F).color(64, 64, 64, endAlpha).endVertex();
-        worldrenderer.pos(startX + this.width, startY, 0.0D).tex(this.width / 32.0F, startY / 32.0F).color(64, 64, 64, startAlpha).endVertex();
-        worldrenderer.pos(startX, startY, 0.0D).tex(0.0D, startY / 32.0F).color(64, 64, 64, startAlpha).endVertex();
-        tessellator.draw();
+        Gui.drawScreenListQuad(0, top, this.width, bottom, 0, top / 32.0F, this.width / 32.0F, bottom / 32.0F,
+                0xFF404040, 0xFF404040, true);
     }
 }

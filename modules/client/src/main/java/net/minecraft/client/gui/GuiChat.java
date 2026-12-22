@@ -225,9 +225,7 @@ public class GuiChat extends GuiScreen {
         int top = this.height - 14;
         int right = this.width - 2;
         int bottom = this.height - 2;
-        Runnable background = () -> drawRect(2, top, right, bottom, Integer.MIN_VALUE);
-        VulkanTerrainPreview.submitHudFill(2, top, right, bottom, Integer.MIN_VALUE, background);
-        background.run();
+        drawRect(2, top, right, bottom, Integer.MIN_VALUE);
         this.inputField.drawTextBox();
     }
 

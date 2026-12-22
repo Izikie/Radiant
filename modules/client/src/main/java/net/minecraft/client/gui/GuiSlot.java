@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.radiant.lwjgl.input.Mouse;
-import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public abstract class GuiSlot {
@@ -349,31 +348,13 @@ public abstract class GuiSlot {
     protected void overlayBackground(int startY, int endY, int startAlpha, int endAlpha) {
         this.mc.getTextureManager().bindTexture(Gui.OPTIONS_BACKGROUND);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        this.drawListQuad(this.left, startY, this.left + this.width, endY,
+        Gui.drawScreenListQuad(this.left, startY, this.left + this.width, endY,
                 0, startY / 32.0F, this.width / 32.0F, endY / 32.0F,
                 (startAlpha << 24) | 0x404040, (endAlpha << 24) | 0x404040, true);
     }
 
     private void drawListFill(int left, int top, int right, int bottom, int topColor, int bottomColor) {
-        this.drawListQuad(left, top, right, bottom, 0, 0, 1, 1, topColor, bottomColor, false);
-    }
-
-    private void drawListQuad(int left, int top, int right, int bottom, float minU, float minV, float maxU, float maxV,
-                              int topColor, int bottomColor, boolean textured) {
-        Tessellator tessellator = Tessellator.get();
-        WorldRenderer renderer = tessellator.getWorldRenderer();
-        renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        listVertex(renderer, left, bottom, minU, maxV, bottomColor);
-        listVertex(renderer, right, bottom, maxU, maxV, bottomColor);
-        listVertex(renderer, right, top, maxU, minV, topColor);
-        listVertex(renderer, left, top, minU, minV, topColor);
-        VulkanTerrainPreview.submitScreenListQuad(renderer, left, top, right, bottom, minU, minV, maxU, maxV,
-                topColor, bottomColor, textured);
-        tessellator.draw();
-    }
-
-    private static void listVertex(WorldRenderer renderer, int x, int y, float u, float v, int color) {
-        renderer.pos(x, y, 0.0D).tex(u, v).color(color >>> 16 & 255, color >>> 8 & 255, color & 255, color >>> 24).endVertex();
+        Gui.drawScreenListQuad(left, top, right, bottom, 0, 0, 1, 1, topColor, bottomColor, false);
     }
 
     public void setSlotXBoundsFromLeft(int leftIn) {
@@ -393,7 +374,7 @@ public abstract class GuiSlot {
         this.mc.getTextureManager().bindTexture(Gui.OPTIONS_BACKGROUND);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         int scroll = (int) this.amountScrolled;
-        this.drawListQuad(this.left, this.top, this.right, this.bottom,
+        Gui.drawScreenListQuad(this.left, this.top, this.right, this.bottom,
                 this.left / 32.0F, (this.top + scroll) / 32.0F, this.right / 32.0F, (this.bottom + scroll) / 32.0F,
                 0xFF202020, 0xFF202020, true);
     }

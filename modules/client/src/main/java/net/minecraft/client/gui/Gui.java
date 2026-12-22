@@ -63,7 +63,7 @@ public class Gui {
         worldrenderer.pos(right, bottom, 0.0D).endVertex();
         worldrenderer.pos(right, top, 0.0D).endVertex();
         worldrenderer.pos(left, top, 0.0D).endVertex();
-        VulkanTerrainPreview.submitTooltipFill(worldrenderer, left, top, right, bottom, color);
+        VulkanTerrainPreview.submitGuiRect(worldrenderer, left, top, right, bottom, color);
         tessellator.draw();
         GlStateManager.enableTexture2D();
         GlStateManager.disableBlend();
@@ -144,15 +144,23 @@ public class Gui {
     }
 
     public static void drawModalRectWithCustomSizedTexture(int x, int y, float u, float v, int width, int height, float textureWidth, float textureHeight) {
-        float f = 1.0F / textureWidth;
-        float f1 = 1.0F / textureHeight;
+        float minU = u * (1.0F / textureWidth);
+        float minV = v * (1.0F / textureHeight);
+        float maxU = (u + width) * (1.0F / textureWidth);
+        float maxV = (v + height) * (1.0F / textureHeight);
+        drawGuiTexture(x, y, width, height, minU, minV, maxU, maxV);
+        VulkanTerrainPreview.submitGuiTexture(x, y, width, height, minU, minV, maxU, maxV,
+                () -> drawGuiTexture(x, y, width, height, minU, minV, maxU, maxV));
+    }
+
+    private static void drawGuiTexture(int x, int y, int width, int height, float minU, float minV, float maxU, float maxV) {
         Tessellator tessellator = Tessellator.get();
         WorldRenderer worldrenderer = tessellator.getWorldRenderer();
         worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-        worldrenderer.pos(x, (y + height), 0.0D).tex((u * f), ((v + height) * f1)).endVertex();
-        worldrenderer.pos((x + width), (y + height), 0.0D).tex(((u + width) * f), ((v + height) * f1)).endVertex();
-        worldrenderer.pos((x + width), y, 0.0D).tex(((u + width) * f), (v * f1)).endVertex();
-        worldrenderer.pos(x, y, 0.0D).tex((u * f), (v * f1)).endVertex();
+        worldrenderer.pos(x, y + height, 0.0D).tex(minU, maxV).endVertex();
+        worldrenderer.pos(x + width, y + height, 0.0D).tex(maxU, maxV).endVertex();
+        worldrenderer.pos(x + width, y, 0.0D).tex(maxU, minV).endVertex();
+        worldrenderer.pos(x, y, 0.0D).tex(minU, minV).endVertex();
         tessellator.draw();
     }
 
@@ -167,5 +175,23 @@ public class Gui {
         worldrenderer.pos((x + width), y, 0.0D).tex(((u + uWidth) * f), (v * f1)).endVertex();
         worldrenderer.pos(x, y, 0.0D).tex((u * f), (v * f1)).endVertex();
         tessellator.draw();
+    }
+
+    public static void drawScreenListQuad(int left, int top, int right, int bottom, float minU, float minV, float maxU, float maxV,
+                                          int topColor, int bottomColor, boolean textured) {
+        Tessellator tessellator = Tessellator.get();
+        WorldRenderer renderer = tessellator.getWorldRenderer();
+        renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        listVertex(renderer, left, bottom, minU, maxV, bottomColor);
+        listVertex(renderer, right, bottom, maxU, maxV, bottomColor);
+        listVertex(renderer, right, top, maxU, minV, topColor);
+        listVertex(renderer, left, top, minU, minV, topColor);
+        VulkanTerrainPreview.submitScreenListQuad(renderer, left, top, right, bottom, minU, minV, maxU, maxV,
+                topColor, bottomColor, textured);
+        tessellator.draw();
+    }
+
+    private static void listVertex(WorldRenderer renderer, int x, int y, float u, float v, int color) {
+        renderer.pos(x, y, 0.0D).tex(u, v).color(color >>> 16 & 255, color >>> 8 & 255, color & 255, color >>> 24).endVertex();
     }
 }
