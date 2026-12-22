@@ -3,3 +3,8 @@
 *.lang
 *.ogg
 *.png
+build/
+out/
+run/
+renderer-port/docs/history/archive/
+modules/dev/src/main/resources/META-INF/native-image/reachability-metadata.json

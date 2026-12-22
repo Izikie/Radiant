@@ -1,0 +1,12 @@
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+model_verbosity = "low"
+tool_output_token_limit = 6000
+
+[mcp_servers.idea]
+url = "http://127.0.0.1:64342/stream"
+enabled_tools = ["search_symbol", "get_symbol_info", "rename_refactoring", "get_file_problems", "lint_files"]
+default_tools_approval_mode = "approve"
+
+[mcp_servers.idea.env_http_headers]
+IJ_MCP_LAUNCH_ORIGIN = "IJ_MCP_LAUNCH_ORIGIN"

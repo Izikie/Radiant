@@ -5,7 +5,7 @@ description: Run and diagnose same-frame Vulkan terrain comparisons against Radi
 
 # Compare terrain in Radiant
 
-Read the resume section of the repository's AGENTS.md for the current pass and gap. Run commands below from the repository root.
+Read the resume section of the repository's AGENTS.md for the current pass and gap. Known pixel differences are in `renderer-port/docs/open-gaps.md`. Run commands below from the repository root.
 
 ## Run the comparison
 

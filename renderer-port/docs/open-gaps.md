@@ -1,0 +1,21 @@
+# Open parity gaps
+
+With the line-rasterization extension disabled, a selection-outline warmup discrepancy
+and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
+The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
+intermittent world differences remain open and are listed in the [world sweep](history/world-rendering-sweep.md).
+The hotbar decoration fixture also had one VBO frame with one-level RGB differences above the hotbar.
+The initial selected item name production check had a single VBO render-regions frame with one-level
+green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.
+The short-window overlay message camera sweep had three one-pixel differences outside the message.
+The initial HUD title production check had one differing display-list world pixel while the title was inactive.
+The tab icon pass's hotbar regression had a display-list render-regions frame with one-level green
+differences on 717 first-person hand pixels.
+The slot fixture with a mouse-following preview had one display-list render-regions frame with two differing
+player preview pixels outside the slot content. The tab and destroy-slot tooltip fixture with a mouse-following
+preview had one display-list render-regions frame with a four-level green difference on one player preview pixel.
+The survival inventory background fixture had three single-pixel differences inside the player preview at the
+same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
+The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
+recur in the VBO rerun.
+Other screen content and backgrounds, later overlays and the remaining frame composition need parity.
