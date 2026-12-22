@@ -7,6 +7,7 @@ import net.minecraft.util.chat.ChatComponentText;
 import net.minecraft.util.chat.ChatComponentTranslation;
 import net.minecraft.util.chat.IChatComponent;
 import net.minecraft.world.Difficulty;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 
@@ -155,7 +156,8 @@ public class GuiOptions extends GuiScreen implements GuiYesNoCallback {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRendererObj, this.title, this.width / 2, 15, 16777215);
+        VulkanTerrainPreview.extractScreenContent(() ->
+                drawCenteredString(this.fontRendererObj, this.title, this.width / 2, 15, 16777215));
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 }
