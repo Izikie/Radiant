@@ -5,8 +5,6 @@ import net.minecraft.client.gui.resourcepack.GuiScreenResourcePacks;
 import net.minecraft.client.gui.resourcepack.api.GuiResourcePackList;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.radiant.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
@@ -306,8 +304,6 @@ public abstract class GuiSlot {
 
     protected void drawSelectionBox(int p_148120_1_, int p_148120_2_, int mouseXIn, int mouseYIn) {
         int i = this.getSize();
-        Tessellator tessellator = Tessellator.get();
-        WorldRenderer worldrenderer = tessellator.getWorldRenderer();
 
         for (int j = 0; j < i; ++j) {
             int k = p_148120_2_ + j * this.slotHeight + this.headerPadding;
@@ -318,20 +314,12 @@ public abstract class GuiSlot {
             }
 
             if (this.showSelectionBox && this.isSelected(j)) {
-                int i1 = this.left + (this.width / 2 - this.getListWidth() / 2);
-                int j1 = this.left + this.width / 2 + this.getListWidth() / 2;
+                int rowLeft = this.left + (this.width / 2 - this.getListWidth() / 2);
+                int rowRight = this.left + this.width / 2 + this.getListWidth() / 2;
                 GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
                 GlStateManager.disableTexture2D();
-                worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-                worldrenderer.pos(i1, k + l + 2, 0.0D).tex(0.0D, 1.0D).color(128, 128, 128, 255).endVertex();
-                worldrenderer.pos(j1, k + l + 2, 0.0D).tex(1.0D, 1.0D).color(128, 128, 128, 255).endVertex();
-                worldrenderer.pos(j1, k - 2, 0.0D).tex(1.0D, 0.0D).color(128, 128, 128, 255).endVertex();
-                worldrenderer.pos(i1, k - 2, 0.0D).tex(0.0D, 0.0D).color(128, 128, 128, 255).endVertex();
-                worldrenderer.pos(i1 + 1, k + l + 1, 0.0D).tex(0.0D, 1.0D).color(0, 0, 0, 255).endVertex();
-                worldrenderer.pos(j1 - 1, k + l + 1, 0.0D).tex(1.0D, 1.0D).color(0, 0, 0, 255).endVertex();
-                worldrenderer.pos(j1 - 1, k - 1, 0.0D).tex(1.0D, 0.0D).color(0, 0, 0, 255).endVertex();
-                worldrenderer.pos(i1 + 1, k - 1, 0.0D).tex(0.0D, 0.0D).color(0, 0, 0, 255).endVertex();
-                tessellator.draw();
+                this.drawListFill(rowLeft, k - 2, rowRight, k + l + 2, 0xFF808080, 0xFF808080);
+                this.drawListFill(rowLeft + 1, k - 1, rowRight - 1, k + l + 1, 0xFF000000, 0xFF000000);
                 GlStateManager.enableTexture2D();
             }
 

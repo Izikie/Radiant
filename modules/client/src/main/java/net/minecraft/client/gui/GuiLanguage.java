@@ -5,6 +5,7 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.Language;
 import net.minecraft.client.resources.LanguageManager;
 import net.minecraft.client.settings.GameSettings;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -70,13 +71,16 @@ public class GuiLanguage extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        this.list.drawScreen(mouseX, mouseY, partialTicks);
-        this.drawCenteredString(this.fontRendererObj, I18n.format("options.language"), this.width / 2, 16, 16777215);
-        this.drawCenteredString(this.fontRendererObj, "(" + I18n.format("options.languageWarning") + ")", this.width / 2, this.height - 56, 8421504);
+        this.drawDefaultBackground();
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.list.drawScreen(mouseX, mouseY, partialTicks);
+            this.drawCenteredString(this.fontRendererObj, I18n.format("options.language"), this.width / 2, 16, 16777215);
+            this.drawCenteredString(this.fontRendererObj, "(" + I18n.format("options.languageWarning") + ")", this.width / 2, this.height - 56, 8421504);
 
-        forceUnicodeFontBtn.enabled = !GuiLanguage.this.languageManager.isCurrentLocaleUnicode();
+            forceUnicodeFontBtn.enabled = !GuiLanguage.this.languageManager.isCurrentLocaleUnicode();
 
-        super.drawScreen(mouseX, mouseY, partialTicks);
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
     }
 
     class List extends GuiSlot {
@@ -122,7 +126,6 @@ public class GuiLanguage extends GuiScreen {
 
         @Override
         protected void drawBackground() {
-            GuiLanguage.this.drawDefaultBackground();
         }
 
         @Override

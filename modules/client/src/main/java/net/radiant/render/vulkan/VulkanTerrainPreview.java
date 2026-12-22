@@ -813,7 +813,12 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         double width = capture.size().getScaledWidth_double();
         double height = capture.size().getScaledHeight_double();
         var image = textured ? preview.terrain.items.boundTexture() : VulkanGuiRenderer.WHITE;
-        var pipeline = textured ? preview.guiTexturePipeline(capture) : VulkanGuiRenderer.Pipeline.PRESERVE_ALPHA_FILL;
+        var pipeline = VulkanGuiRenderer.Pipeline.FILL;
+        if (textured) {
+            pipeline = preview.guiTexturePipeline(capture);
+        } else if (glIsEnabled(GL_BLEND)) {
+            pipeline = VulkanGuiRenderer.Pipeline.PRESERVE_ALPHA_FILL;
+        }
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
         capture.blits().add(VulkanGuiRenderer.Blit.tinted(pipeline, image,
                 (float) (left / width), (float) (top / height), (float) (right / width), (float) (bottom / height),
