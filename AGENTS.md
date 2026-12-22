@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the in-game Controls screen through 26.3's `ControlsScreen` and `KeyBindsScreen` extraction.
-  Verify its title, controls list and Done button over the in-world background in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `63abab0e` matched 105/105 populated frames
+- **Next step.** Port the in-game Video Settings screen through 26.3's `VideoSettingsScreen` extraction.
+  Verify its title, settings controls and Done button over the in-world background in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `accdec3c` matched 88/88 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-4c8g9j8r`). The [Music & Sounds fixture](renderer-port/docs/history/music-and-sounds.md)
-  matched 199/199 populated frames, including 113 with the title, sliders and Done over the in-world background.
+  errors (`run-sqdjibmr`). The [Controls fixture](renderer-port/docs/history/controls.md) matched 226/226
+  populated frames, including 126 with the title, scrolling key bindings and Done visible.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -42,7 +42,7 @@ ordered section submissions, including translucent order.
   same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
   The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
   recur in the VBO rerun.
-  Controls, other screen content and backgrounds, later overlays and the remaining frame composition need parity.
+  Video Settings, other screen content and backgrounds, later overlays and the remaining frame composition need parity.
 
 ## Where to look
 
