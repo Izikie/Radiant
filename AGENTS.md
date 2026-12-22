@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the in-game Chat Settings screen through 26.3's `ChatOptionsScreen` extraction.
-  Verify its title, toggle buttons, sliders and Done button over the in-world background in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `b7d6968a` matched 103/103 populated frames
+- **Next step.** Port the in-game Resource Packs screen through 26.3's `PackSelectionScreen` extraction.
+  Verify its title, pack lists, icons and buttons over the in-world background in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `2f18c30e` matched 82/82 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-sh7xts79`). The [Video Settings fixture](renderer-port/docs/history/video-settings.md) matched 222/222
-  populated frames, including 122 with Video Settings visible and 90 with the Graphics tooltip.
+  errors (`run-r8x49ouo`). The [Chat Settings fixture](renderer-port/docs/history/chat-settings.md) matched 200/200
+  populated frames, including 114 with Chat Settings visible.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -42,7 +42,7 @@ ordered section submissions, including translucent order.
   same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
   The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
   recur in the VBO rerun.
-  Chat Settings, other screen content and backgrounds, later overlays and the remaining frame composition need parity.
+  Other screen content and backgrounds, later overlays and the remaining frame composition need parity.
 
 ## Where to look
 
