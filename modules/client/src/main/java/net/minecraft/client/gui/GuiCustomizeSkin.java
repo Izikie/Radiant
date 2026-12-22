@@ -4,6 +4,7 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.PlayerModelParts;
 import net.optifine.gui.GuiButtonOF;
 import net.optifine.gui.GuiScreenCapeOF;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 
@@ -55,8 +56,10 @@ public class GuiCustomizeSkin extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRendererObj, this.title, this.width / 2, 20, 16777215);
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.drawCenteredString(this.fontRendererObj, this.title, this.width / 2, 20, 16777215);
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
     }
 
     private String func_175358_a(PlayerModelParts playerModelParts) {
