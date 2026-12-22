@@ -63,6 +63,7 @@ public class Gui {
         worldrenderer.pos(right, bottom, 0.0D).endVertex();
         worldrenderer.pos(right, top, 0.0D).endVertex();
         worldrenderer.pos(left, top, 0.0D).endVertex();
+        VulkanTerrainPreview.submitTooltipFill(worldrenderer, left, top, right, bottom, color);
         tessellator.draw();
         GlStateManager.enableTexture2D();
         GlStateManager.disableBlend();

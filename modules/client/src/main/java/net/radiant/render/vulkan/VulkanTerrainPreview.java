@@ -903,6 +903,17 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
+    public static void submitTooltipFill(WorldRenderer mesh, int left, int top, int right, int bottom, int color) {
+        var preview = active;
+        if (preview == null || preview.hudText == null || preview.hudText.blits() != preview.terrain.gui.tooltip) return;
+
+        float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
+        submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);
+        if (preview.comparison != null && preview.comparison.active()) {
+            preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION);
+        }
+    }
+
     public static void extractSlotHighlightFront(int left, int top, int x, int y, int color, Runnable reference) {
         var preview = active;
         if (preview == null || !preview.frameStarted) return;

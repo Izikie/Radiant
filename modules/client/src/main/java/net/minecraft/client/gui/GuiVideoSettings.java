@@ -6,6 +6,7 @@ import net.optifine.Config;
 import net.optifine.Lang;
 import net.optifine.gui.*;
 import net.optifine.shaders.gui.GuiShaders;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 
@@ -148,14 +149,16 @@ public class GuiVideoSettings extends GuiScreenOF {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRendererObj, this.screenTitle, this.width / 2, 15, 16777215);
-        this.drawString(this.fontRendererObj, Config.VERSION, 2, this.height - 10, 8421504);
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.drawCenteredString(this.fontRendererObj, this.screenTitle, this.width / 2, 15, 16777215);
+            this.drawString(this.fontRendererObj, Config.VERSION, 2, this.height - 10, 8421504);
 
-        String s2 = "Minecraft 1.8.9";
-        int i = this.fontRendererObj.getStringWidth(s2);
-        this.drawString(this.fontRendererObj, s2, this.width - i - 2, this.height - 10, 8421504);
-        super.drawScreen(mouseX, mouseY, partialTicks);
-        this.tooltipManager.drawTooltips(mouseX, mouseY, this.buttonList);
+            String version = "Minecraft 1.8.9";
+            int versionWidth = this.fontRendererObj.getStringWidth(version);
+            this.drawString(this.fontRendererObj, version, this.width - versionWidth - 2, this.height - 10, 8421504);
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
+        VulkanTerrainPreview.extractTooltip(() -> this.tooltipManager.drawTooltips(mouseX, mouseY, this.buttonList));
     }
 
     public static int getButtonWidth(GuiButton p_getButtonWidth_0_) {
