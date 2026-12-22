@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the in-game Options screen controls through 26.3's screen widget extraction. Verify
-  the controls with the title and in-world background in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `abe5556c` matched 99/99 populated frames
+- **Next step.** Port the difficulty-lock confirmation dialog through 26.3's confirmation screen extraction.
+  Verify its text and controls over the in-world background in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `a5f25d98` matched 101/101 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-cig9rk3p`). The [Options title fixture](renderer-port/docs/history/options-screen-title.md)
-  matched 147/147 populated frames, including 41 with the title over the in-world background.
+  errors (`run-4ji6b9h3`). The [Options controls fixture](renderer-port/docs/history/options-screen-controls.md)
+  matched 155/155 populated frames, including 36 with the controls and title over the in-world background.
 - **Remaining gap.** With the line-rasterization extension disabled, a selection-outline warmup discrepancy
   and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
   The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
@@ -42,7 +42,7 @@ ordered section submissions, including translucent order.
   same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
   The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
   recur in the VBO rerun.
-  In-game Options controls and other screen content and backgrounds, later overlays and the remaining frame
+  The difficulty-lock confirmation dialog, other screen content and backgrounds, later overlays and the remaining frame
   composition need parity.
 
 ## Where to look
