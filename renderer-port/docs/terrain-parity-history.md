@@ -76,6 +76,7 @@
 - <a id="controls"></a>[In-game Controls](history/controls.md) · `accdec3c` (226 exact fixture frames across all four configurations, including 126 with the title, scrolling key bindings, and Done visible)
 - <a id="video-settings"></a>[In-game Video Settings](history/video-settings.md) · `b7d6968a` (222 exact fixture frames across all four configurations, including 122 with Video Settings visible and 90 with the Graphics tooltip)
 - <a id="chat-settings"></a>[In-game Chat Settings](history/chat-settings.md) · `2f18c30e` (200 exact fixture frames across all four configurations, including 114 with Chat Settings visible)
+- <a id="resource-packs"></a>[In-game Resource Packs](history/resource-packs.md) · `609668b4` (215 exact fixture frames across all four configurations, including 123 with Resource Packs visible)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)
