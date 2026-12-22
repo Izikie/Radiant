@@ -50,6 +50,10 @@ public class GuiYesNo extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
+        this.drawConfirmationContents(mouseX, mouseY, partialTicks);
+    }
+
+    protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
         this.drawCenteredString(this.fontRendererObj, this.messageLine1, this.width / 2, 70, 16777215);
         int i = 90;
 

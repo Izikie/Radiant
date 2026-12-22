@@ -96,8 +96,7 @@ public class GuiOptions extends GuiScreen implements GuiYesNoCallback {
                     this.button.displayString = this.getDifficultyString(this.mc.world.getDifficulty());
                 }
 
-                case 2 ->
-                        this.mc.displayGuiScreen(new GuiYesNo(this, (new ChatComponentTranslation("difficulty.lock.title")).getFormattedText(), (new ChatComponentTranslation("difficulty.lock.question", new ChatComponentTranslation(this.mc.world.getWorldInfo().getDifficulty().getDifficultyResourceKey()))).getFormattedText(), 109));
+                case 2 -> this.mc.displayGuiScreen(new DifficultyLockConfirmation(this, this.mc.world.getWorldInfo().getDifficulty()));
 
                 case 3 -> {
                     this.mc.gameSettings.saveOptions();
@@ -164,5 +163,18 @@ public class GuiOptions extends GuiScreen implements GuiYesNoCallback {
     @Override
     protected void drawButtons(int mouseX, int mouseY) {
         VulkanTerrainPreview.extractScreenContent(() -> super.drawButtons(mouseX, mouseY));
+    }
+
+    private static final class DifficultyLockConfirmation extends GuiYesNo {
+        private DifficultyLockConfirmation(GuiOptions parent, Difficulty difficulty) {
+            super(parent, new ChatComponentTranslation("difficulty.lock.title").getFormattedText(),
+                    new ChatComponentTranslation("difficulty.lock.question",
+                            new ChatComponentTranslation(difficulty.getDifficultyResourceKey())).getFormattedText(), 109);
+        }
+
+        @Override
+        protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
+            VulkanTerrainPreview.extractScreenContent(() -> super.drawConfirmationContents(mouseX, mouseY, partialTicks));
+        }
     }
 }
