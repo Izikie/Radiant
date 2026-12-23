@@ -34,7 +34,7 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
     private static final int COLUMNS = 3;
 
     private record Slot(VulkanGuiRenderer.Item item, RenderArea screen, RenderArea atlas,
-                        boolean straightAlpha, boolean glintOverBackground) {}
+                        boolean straightAlpha, boolean glint) {}
 
     private final VulkanDevice device;
     private final int colorFormat, depthFormat;
@@ -71,9 +71,8 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
             }
             var area = new RenderArea(x, y, bounds.width(), bounds.height());
             // Disjoint visible quads can defer their blend with the background until the atlas blit.
-            boolean glintOverBackground = item.layer() == state.clippedScreenContent && item.model().hasItemGlint();
-            slots.add(new Slot(item, bounds, area, item.model().hasDisjointGuiQuads(width, height, subpixelScale),
-                    glintOverBackground));
+            boolean glint = item.model().isItemGlint();
+            slots.add(new Slot(item, bounds, area, glint || item.model().hasDisjointGuiQuads(width, height, subpixelScale), glint));
             x += bounds.width();
             requiredWidth = Math.max(requiredWidth, x);
             rowHeight = Math.max(rowHeight, bounds.height());
@@ -89,7 +88,9 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
             RenderArea area = slot.atlas;
             var layer = slot.item.layer();
             var pipeline = slot.straightAlpha ? VulkanGuiRenderer.Pipeline.ITEM_ATLAS_STRAIGHT : VulkanGuiRenderer.Pipeline.ITEM_ATLAS;
-            if (!state.inventoryEffects.isEmpty()
+            if (slot.glint) {
+                pipeline = VulkanGuiRenderer.Pipeline.ITEM_ATLAS_GLINT;
+            } else if (!state.inventoryEffects.isEmpty()
                     && (layer == state.carriedItem || layer == state.screenContent || layer == state.screenBackground)) {
                 pipeline = slot.straightAlpha ? VulkanGuiRenderer.Pipeline.ITEM_ATLAS_STRAIGHT_DEPTH
                         : VulkanGuiRenderer.Pipeline.ITEM_ATLAS_DEPTH;
@@ -99,7 +100,7 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
                     (float) (screen.x() + screen.width()) / width, (float) (height - screen.y()) / height,
                     area.x() / atlasWidth, (area.y() + area.height()) / atlasHeight,
                     (area.x() + area.width()) / atlasWidth, area.y() / atlasHeight,
-                    1, 1, 1, 1, slot.glintOverBackground ? -1 : 0));
+                    1, 1, 1, 1, 0));
         }
     }
 
@@ -141,7 +142,7 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
                         VulkanGraphics.viewport(slotStack, pass.commandBuffer(), slot.atlas.x() - slot.screen.x(),
                                 slot.atlas.y() - slot.screen.y(), width, height, slot.atlas);
                         items.drawGuiItem(pass, terrain, indices, blockAtlas, whiteLightmap,
-                                slot.item.model(), slot.atlas, straightAlpha, slot.glintOverBackground);
+                                slot.item.model(), slot.atlas, straightAlpha, slot.glint);
                     }
                 }
             } finally {

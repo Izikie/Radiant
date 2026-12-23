@@ -698,7 +698,13 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             guiItem = previousGuiItem;
             itemBatch = previous;
         }
-        if (!batch.isEmpty()) terrain.gui.addItem(batch, layer);
+        if (layer == terrain.gui.clippedScreenContent) {
+            var glints = batch.detachItemGlints();
+            if (!batch.isEmpty()) terrain.gui.addItem(batch, layer);
+            for (var glint : glints) terrain.gui.addItem(glint, layer);
+        } else if (!batch.isEmpty()) {
+            terrain.gui.addItem(batch, layer);
+        }
     }
 
     public static void itemDecorations(ScaledResolution size, Runnable render) {

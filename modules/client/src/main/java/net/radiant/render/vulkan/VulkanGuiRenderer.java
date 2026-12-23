@@ -144,6 +144,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
                 new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         ITEM_ATLAS_STRAIGHT("GUI straight-alpha item atlas",
                 new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
+        ITEM_ATLAS_GLINT("GUI item glint",
+                new BlendFunction(BlendFactor.SRC_COLOR, BlendFactor.ONE, BlendFactor.SRC_ALPHA, BlendFactor.ONE)),
         ITEM_ATLAS_DEPTH("GUI premultiplied item atlas with depth", ITEM_ATLAS.blend,
                 new DepthStencilState(CompareOp.ALWAYS_PASS, true)),
         ITEM_ATLAS_STRAIGHT_DEPTH("GUI straight-alpha item atlas with depth", ITEM_ATLAS_STRAIGHT.blend,
@@ -353,7 +355,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             Blit blit = state.blits.get(index);
             TextureViewAndSampler texture = switch (blit.pipeline()) {
                 case ITEM_ATLAS, ITEM_ATLAS_DEPTH -> itemAtlas.binding(false);
-                case ITEM_ATLAS_STRAIGHT, ITEM_ATLAS_STRAIGHT_DEPTH -> itemAtlas.binding(true);
+                case ITEM_ATLAS_STRAIGHT, ITEM_ATLAS_STRAIGHT_DEPTH, ITEM_ATLAS_GLINT -> itemAtlas.binding(true);
                 case PICTURE_IN_PICTURE -> entityRenderer.binding();
                 default -> (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
             };

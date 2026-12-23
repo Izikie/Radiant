@@ -129,8 +129,24 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return models.isEmpty();
         }
 
-        boolean hasItemGlint() {
-            return models.stream().anyMatch(model -> model.material == Material.HELD_GLINT);
+        boolean isItemGlint() {
+            return models.size() == 1 && models.getFirst().material == Material.HELD_GLINT;
+        }
+
+        List<Batch> detachItemGlints() {
+            var glints = new ArrayList<Batch>(2);
+            var iterator = models.iterator();
+            while (iterator.hasNext()) {
+                var model = iterator.next();
+                if (model.material != Material.HELD_GLINT) continue;
+                var glint = new Batch();
+                glint.models.add(model);
+                glint.bytes = model.quads.length * Integer.BYTES;
+                glints.add(glint);
+                bytes -= glint.bytes;
+                iterator.remove();
+            }
+            return glints;
         }
 
         boolean hasDisjointGuiQuads(int width, int height, int subpixelScale) {
@@ -1031,11 +1047,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 unculledGlintPipeline = compileFeaturePipeline("Glint without culling", shaders, CompareOp.EQUAL, false, false,
                         glintColorTarget, colorFormat, depthFormat);
                 // The achievement tiles already wrote the flattened item's depth, even through its transparent texels.
-                // Preserve item coverage in alpha so the atlas blit adds those glint pixels to the GUI below it.
+                // The atlas supplies the source color for each glint draw on the GUI target.
                 flattenedGuiGlintPipeline = compileFeaturePipeline("Flattened GUI item glint", shaders,
-                        CompareOp.ALWAYS_PASS, false, true,
-                        new ColorTargetState(new BlendFunction(BlendFactor.SRC_COLOR, BlendFactor.ONE,
-                                BlendFactor.ZERO, BlendFactor.ONE)), colorFormat, depthFormat);
+                        CompareOp.ALWAYS_PASS, false, true, ColorTargetState.DEFAULT,
+                        VulkanGuiItemAtlas.STRAIGHT_COLOR_FORMAT, depthFormat);
                 shadowPipeline = compileFeaturePipeline("Entity shadow", shaders, CompareOp.LESS_THAN_OR_EQUAL, false, true,
                         new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA)),
                         colorFormat, depthFormat);
@@ -1600,12 +1615,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     void drawGuiItem(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
                      VulkanTexture atlas, VulkanTexture whiteLightmap, Batch batch, RenderArea area,
-                     boolean straightAlpha, boolean glintOverBackground) {
-        if (straightAlpha) {
+                     boolean straightAlpha, boolean glint) {
+        if (straightAlpha && !glint) {
             drawFeature(pass, terrain, indices, atlas, whiteLightmap, straightGuiItemPipeline, batch,
                     batch.models.getFirst(), batch.firstVertex, 0, area);
         } else {
-            draw(pass, terrain, indices, atlas, whiteLightmap, batch, batch.firstVertex, area, glintOverBackground);
+            draw(pass, terrain, indices, atlas, whiteLightmap, batch, batch.firstVertex, area, glint);
         }
     }
 
