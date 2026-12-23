@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the death screen's return-to-title confirmation through 26.3's
-  `DeathScreen.TitleConfirmScreen` extraction. Verify the background, prompt and action buttons in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `1f43b2c0` matched 106/106 populated frames
+- **Next step.** Port the pause menu's Open to LAN screen using 26.3's `WorldOptionsScreen` as the reference.
+  Verify its background, text and controls in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `f8911369` matched 103/103 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-k6zzly3w`). The [death screen fixture](renderer-port/docs/history/death-screen.md) matched
-  270/270 populated frames, including 168 with the death screen visible.
-- **Remaining gap.** The title-screen confirmation, other screen content, later overlays and frame composition still need parity.
+  errors (`run-pqjufp0r`). The [return-to-title fixture](renderer-port/docs/history/death-title-confirm.md) matched
+  464/464 populated frames, including 130 with the confirmation visible.
+- **Remaining gap.** Open to LAN, other screen content, later overlays and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
