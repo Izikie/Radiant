@@ -869,6 +869,15 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureItemDecorations(preview.hudText, decorations);
     }
 
+    public static void extractGuiItem(Runnable model) {
+        var preview = active;
+        if (preview == null || preview.hudText == null) {
+            model.run();
+            return;
+        }
+        preview.captureGuiItem(preview.hudText.blits(), model);
+    }
+
     public static void extractSlotTooltip(Runnable render) {
         extractScreenOverlay(gui -> gui.slotTooltip, render);
     }
@@ -896,7 +905,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         var preview = active;
         if (preview == null || preview.hudText == null) return;
         var layer = preview.hudText.blits();
-        if (layer != preview.terrain.gui.slotTooltip && layer != preview.terrain.gui.tooltip) return;
+        if (layer != preview.terrain.gui.slotTooltip && layer != preview.terrain.gui.tooltip
+                && layer != preview.terrain.gui.screenContent) return;
 
         var size = preview.hudText.size();
         double width = size.getScaledWidth_double();

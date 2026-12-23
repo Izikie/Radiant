@@ -9,8 +9,6 @@ import net.minecraft.client.gui.IProgressMeter;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.EntityList;
 import net.minecraft.item.Item;
@@ -22,7 +20,7 @@ import net.minecraft.stats.StatFileWriter;
 import net.minecraft.stats.StatList;
 import net.minecraft.util.ResourceLocation;
 import net.radiant.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -116,8 +114,12 @@ public class GuiStats extends GuiScreen implements IProgressMeter {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        this.drawDefaultBackground();
+        VulkanTerrainPreview.extractScreenContent(() -> this.extractStatistics(mouseX, mouseY, partialTicks));
+    }
+
+    private void extractStatistics(int mouseX, int mouseY, float partialTicks) {
         if (this.doesGuiPauseGame) {
-            this.drawDefaultBackground();
             this.drawCenteredString(this.fontRendererObj, I18n.format("multiplayer.downloadingStats"), this.width / 2, this.height / 2, 16777215);
             this.drawCenteredString(this.fontRendererObj, lanSearchStates[(int) (Minecraft.getSystemTime() / 150L % lanSearchStates.length)], this.width / 2, this.height / 2 + this.fontRendererObj.FONT_HEIGHT * 2, 16777215);
         } else {
@@ -142,34 +144,19 @@ public class GuiStats extends GuiScreen implements IProgressMeter {
         return !this.doesGuiPauseGame;
     }
 
-    private void drawStatsScreen(int p_146521_1_, int p_146521_2_, Item p_146521_3_) {
-        this.drawButtonBackground(p_146521_1_ + 1, p_146521_2_ + 1);
+    private void drawStatsScreen(int x, int y, Item item) {
+        this.drawSprite(x + 1, y + 1, 0, 0);
         GlStateManager.enableRescaleNormal();
         RenderHelper.enableGUIStandardItemLighting();
-        this.itemRender.renderItemIntoGUI(new ItemStack(p_146521_3_, 1, 0), p_146521_1_ + 2, p_146521_2_ + 2);
+        VulkanTerrainPreview.extractGuiItem(() -> this.itemRender.renderItemIntoGUI(new ItemStack(item), x + 2, y + 2));
         RenderHelper.disableStandardItemLighting();
         GlStateManager.disableRescaleNormal();
     }
 
-    private void drawButtonBackground(int p_146531_1_, int p_146531_2_) {
-        this.drawSprite(p_146531_1_, p_146531_2_, 0, 0);
-    }
-
-    private void drawSprite(int p_146527_1_, int p_146527_2_, int p_146527_3_, int p_146527_4_) {
+    private void drawSprite(int x, int y, int u, int v) {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         this.mc.getTextureManager().bindTexture(STAT_ICONS);
-        float f = 0.0078125F;
-        float f1 = 0.0078125F;
-        int i = 18;
-        int j = 18;
-        Tessellator tessellator = Tessellator.get();
-        WorldRenderer worldrenderer = tessellator.getWorldRenderer();
-        worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-        worldrenderer.pos((p_146527_1_), (p_146527_2_ + 18), this.zLevel).tex(((p_146527_3_) * 0.0078125F), ((p_146527_4_ + 18) * 0.0078125F)).endVertex();
-        worldrenderer.pos((p_146527_1_ + 18), (p_146527_2_ + 18), this.zLevel).tex(((p_146527_3_ + 18) * 0.0078125F), ((p_146527_4_ + 18) * 0.0078125F)).endVertex();
-        worldrenderer.pos((p_146527_1_ + 18), (p_146527_2_), this.zLevel).tex(((p_146527_3_ + 18) * 0.0078125F), ((p_146527_4_) * 0.0078125F)).endVertex();
-        worldrenderer.pos((p_146527_1_), (p_146527_2_), this.zLevel).tex(((p_146527_3_) * 0.0078125F), ((p_146527_4_) * 0.0078125F)).endVertex();
-        tessellator.draw();
+        drawModalRectWithCustomSizedTexture(x, y, u, v, 18, 18, 128, 128);
     }
 
     abstract class Stats extends GuiSlot {
@@ -196,7 +183,6 @@ public class GuiStats extends GuiScreen implements IProgressMeter {
 
         @Override
         protected void drawBackground() {
-            GuiStats.this.drawDefaultBackground();
         }
 
         @Override
@@ -480,7 +466,6 @@ public class GuiStats extends GuiScreen implements IProgressMeter {
 
         @Override
         protected void drawBackground() {
-            GuiStats.this.drawDefaultBackground();
         }
 
         @Override
@@ -627,7 +612,6 @@ public class GuiStats extends GuiScreen implements IProgressMeter {
 
         @Override
         protected void drawBackground() {
-            GuiStats.this.drawDefaultBackground();
         }
 
         @Override
