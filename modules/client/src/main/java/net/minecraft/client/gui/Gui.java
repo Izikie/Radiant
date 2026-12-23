@@ -148,6 +148,10 @@ public class Gui {
         float minV = v * (1.0F / textureHeight);
         float maxU = (u + width) * (1.0F / textureWidth);
         float maxV = (v + height) * (1.0F / textureHeight);
+        drawGuiBlit(x, y, width, height, minU, minV, maxU, maxV);
+    }
+
+    protected static void drawGuiBlit(int x, int y, int width, int height, float minU, float minV, float maxU, float maxV) {
         drawGuiTexture(x, y, width, height, minU, minV, maxU, maxV);
         VulkanTerrainPreview.submitGuiTexture(x, y, width, height, minU, minV, maxU, maxV,
                 () -> drawGuiTexture(x, y, width, height, minU, minV, maxU, maxV));

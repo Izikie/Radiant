@@ -794,12 +794,20 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void extractScreenContent(Runnable render) {
+        extractScreenContent(TextPose.IDENTITY, render);
+    }
+
+    public static void extractScreenContent(int x, int y, float scale, Runnable render) {
+        extractScreenContent(new TextPose(x, y, scale), render);
+    }
+
+    private static void extractScreenContent(TextPose pose, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
             return;
         }
-        preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, render);
+        preview.captureHudText(new HudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, pose), render);
     }
 
     public static void submitScreenListQuad(WorldRenderer mesh, int left, int top, int right, int bottom,
