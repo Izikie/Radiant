@@ -80,6 +80,7 @@
 - <a id="language"></a>[In-game Language](history/language.md) · `cacc13eb` (194 exact fixture frames across all four configurations, including 92 with Language visible)
 - <a id="statistics"></a>[In-game Statistics](history/statistics.md) · `300f450e` (127 exact fixture frames across all four configurations, including 61 with Statistics visible)
 - <a id="achievements"></a>[In-game Achievements](history/achievements.md) · `31c1ea4c` (182 exact fixture frames across all four configurations, including 128 with Achievements visible)
+- <a id="death-screen"></a>[In-game death screen](history/death-screen.md) · `1f43b2c0` (270 exact fixture frames across all four configurations, including 168 with the death screen visible)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)

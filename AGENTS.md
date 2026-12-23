@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the in-game death screen through 26.3's `DeathScreen` extraction.
-  Verify the background, title, score and action buttons in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `31c1ea4c` matched 98/98 populated frames
+- **Next step.** Port the death screen's return-to-title confirmation through 26.3's
+  `DeathScreen.TitleConfirmScreen` extraction. Verify the background, prompt and action buttons in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `1f43b2c0` matched 106/106 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-moax6fw1`). The [Achievements fixture](renderer-port/docs/history/achievements.md) matched
-  182/182 populated frames, including 128 with Achievements visible.
-- **Remaining gap.** The death screen and other screen content, later overlays and frame composition still need parity.
+  errors (`run-k6zzly3w`). The [death screen fixture](renderer-port/docs/history/death-screen.md) matched
+  270/270 populated frames, including 168 with the death screen visible.
+- **Remaining gap.** The title-screen confirmation, other screen content, later overlays and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
