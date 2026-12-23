@@ -129,6 +129,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return models.isEmpty();
         }
 
+        boolean hasItemGlint() {
+            return models.stream().anyMatch(model -> model.material == Material.HELD_GLINT);
+        }
+
         boolean hasDisjointGuiQuads(int width, int height, int subpixelScale) {
             if (models.size() != 1) return false;
             Submit model = models.getFirst();
@@ -843,6 +847,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final boolean nativeWideLines;
     private final BackendRenderPipeline solidItemPipeline, solidGlintPipeline, solidUnculledModelPipeline, shadowPipeline, firePipeline;
     private final BackendRenderPipeline straightGuiItemPipeline;
+    private final BackendRenderPipeline flattenedGuiGlintPipeline;
     private final BackendRenderPipeline entityOutlinePipeline, translucentEntityOutlinePipeline;
     private final BackendRenderPipeline opaqueLivingModelPipeline, opaqueUnculledLivingModelPipeline;
     private final BackendRenderPipeline opaqueFrontCulledLivingModelPipeline;
@@ -1025,6 +1030,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         glintColorTarget, colorFormat, depthFormat);
                 unculledGlintPipeline = compileFeaturePipeline("Glint without culling", shaders, CompareOp.EQUAL, false, false,
                         glintColorTarget, colorFormat, depthFormat);
+                // The achievement tiles already wrote the flattened item's depth, even through its transparent texels.
+                // Preserve item coverage in alpha so the atlas blit adds those glint pixels to the GUI below it.
+                flattenedGuiGlintPipeline = compileFeaturePipeline("Flattened GUI item glint", shaders,
+                        CompareOp.ALWAYS_PASS, false, true,
+                        new ColorTargetState(new BlendFunction(BlendFactor.SRC_COLOR, BlendFactor.ONE,
+                                BlendFactor.ZERO, BlendFactor.ONE)), colorFormat, depthFormat);
                 shadowPipeline = compileFeaturePipeline("Entity shadow", shaders, CompareOp.LESS_THAN_OR_EQUAL, false, true,
                         new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA)),
                         colorFormat, depthFormat);
@@ -1588,12 +1599,13 @@ final class ItemFeatureRenderer implements AutoCloseable {
     }
 
     void drawGuiItem(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
-                     VulkanTexture atlas, VulkanTexture whiteLightmap, Batch batch, RenderArea area, boolean straightAlpha) {
+                     VulkanTexture atlas, VulkanTexture whiteLightmap, Batch batch, RenderArea area,
+                     boolean straightAlpha, boolean glintOverBackground) {
         if (straightAlpha) {
             drawFeature(pass, terrain, indices, atlas, whiteLightmap, straightGuiItemPipeline, batch,
                     batch.models.getFirst(), batch.firstVertex, 0, area);
         } else {
-            draw(pass, terrain, indices, atlas, whiteLightmap, batch, batch.firstVertex, area);
+            draw(pass, terrain, indices, atlas, whiteLightmap, batch, batch.firstVertex, area, glintOverBackground);
         }
     }
 
@@ -1604,6 +1616,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
 
     void draw(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
               VulkanTexture atlas, VulkanTexture lightmap, Batch batch, int firstVertex, RenderArea view) {
+        draw(pass, terrain, indices, atlas, lightmap, batch, firstVertex, view, false);
+    }
+
+    private void draw(RenderPassBackend pass, VulkanTerrainPipeline terrain, GpuBuffer indices,
+                      VulkanTexture atlas, VulkanTexture lightmap, Batch batch, int firstVertex, RenderArea view,
+                      boolean glintOverBackground) {
         int instance = 0;
         for (Submit model : batch.models) {
             BackendRenderPipeline featurePipeline = switch (model.material) {
@@ -1612,7 +1630,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? solidUnculledModelPipeline : solidItemPipeline;
                 case HELD_ITEM_NO_DEPTH_WRITE -> model.cullMode == VK_CULL_MODE_NONE
                         ? heldItemNoDepthWriteUnculledPipeline : heldItemNoDepthWritePipeline;
-                case HELD_GLINT, THROWN_ITEM_GLINT -> model.cullMode == VK_CULL_MODE_NONE ? unculledGlintPipeline : solidGlintPipeline;
+                case HELD_GLINT, THROWN_ITEM_GLINT -> {
+                    if (glintOverBackground) yield flattenedGuiGlintPipeline;
+                    yield model.cullMode == VK_CULL_MODE_NONE ? unculledGlintPipeline : solidGlintPipeline;
+                }
                 case SHADOW -> shadowPipeline;
                 case FOOTPRINT -> footprintPipeline;
                 case MOB_APPEARANCE -> blendedUnculledModelPipeline;
@@ -1814,6 +1835,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
         solidItemPipeline.close();
         straightGuiItemPipeline.close();
+        flattenedGuiGlintPipeline.close();
         solidGlintPipeline.close();
         solidUnculledModelPipeline.close();
         shadowPipeline.close();

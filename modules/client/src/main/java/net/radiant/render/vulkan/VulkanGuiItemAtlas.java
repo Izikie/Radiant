@@ -33,7 +33,8 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
     private static final int MINIMUM_SIZE = 512;
     private static final int COLUMNS = 3;
 
-    private record Slot(VulkanGuiRenderer.Item item, RenderArea screen, RenderArea atlas, boolean straightAlpha) {}
+    private record Slot(VulkanGuiRenderer.Item item, RenderArea screen, RenderArea atlas,
+                        boolean straightAlpha, boolean glintOverBackground) {}
 
     private final VulkanDevice device;
     private final int colorFormat, depthFormat;
@@ -70,7 +71,9 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
             }
             var area = new RenderArea(x, y, bounds.width(), bounds.height());
             // Disjoint visible quads can defer their blend with the background until the atlas blit.
-            slots.add(new Slot(item, bounds, area, item.model().hasDisjointGuiQuads(width, height, subpixelScale)));
+            boolean glintOverBackground = item.layer() == state.clippedScreenContent && item.model().hasItemGlint();
+            slots.add(new Slot(item, bounds, area, item.model().hasDisjointGuiQuads(width, height, subpixelScale),
+                    glintOverBackground));
             x += bounds.width();
             requiredWidth = Math.max(requiredWidth, x);
             rowHeight = Math.max(rowHeight, bounds.height());
@@ -96,7 +99,7 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
                     (float) (screen.x() + screen.width()) / width, (float) (height - screen.y()) / height,
                     area.x() / atlasWidth, (area.y() + area.height()) / atlasHeight,
                     (area.x() + area.width()) / atlasWidth, area.y() / atlasHeight,
-                    1, 1, 1, 1, 0));
+                    1, 1, 1, 1, slot.glintOverBackground ? -1 : 0));
         }
     }
 
@@ -138,7 +141,7 @@ final class VulkanGuiItemAtlas implements AutoCloseable {
                         VulkanGraphics.viewport(slotStack, pass.commandBuffer(), slot.atlas.x() - slot.screen.x(),
                                 slot.atlas.y() - slot.screen.y(), width, height, slot.atlas);
                         items.drawGuiItem(pass, terrain, indices, blockAtlas, whiteLightmap,
-                                slot.item.model(), slot.atlas, straightAlpha);
+                                slot.item.model(), slot.atlas, straightAlpha, slot.glintOverBackground);
                     }
                 }
             } finally {
