@@ -52,9 +52,9 @@ public class GuiGameOver extends GuiScreen implements GuiYesNoCallback {
                 if (this.mc.world.getWorldInfo().isHardcoreModeEnabled()) {
                     this.mc.displayGuiScreen(new GuiMainMenu());
                 } else {
-                    GuiYesNo guiyesno = new GuiYesNo(this, I18n.format("deathScreen.quit.confirm"), "", I18n.format("deathScreen.titleScreen"), I18n.format("deathScreen.respawn"), 0);
-                    this.mc.displayGuiScreen(guiyesno);
-                    guiyesno.setButtonDelay(20);
+                    TitleConfirmScreen confirmation = new TitleConfirmScreen(this);
+                    this.mc.displayGuiScreen(confirmation);
+                    confirmation.setButtonDelay(20);
                 }
         }
     }
@@ -111,6 +111,18 @@ public class GuiGameOver extends GuiScreen implements GuiYesNoCallback {
             for (GuiButton guibutton : this.buttonList) {
                 guibutton.enabled = true;
             }
+        }
+    }
+
+    private static final class TitleConfirmScreen extends GuiYesNo {
+        private TitleConfirmScreen(GuiGameOver parent) {
+            super(parent, I18n.format("deathScreen.quit.confirm"), "",
+                    I18n.format("deathScreen.titleScreen"), I18n.format("deathScreen.respawn"), 0);
+        }
+
+        @Override
+        protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
+            VulkanTerrainPreview.extractScreenContent(() -> super.drawConfirmationContents(mouseX, mouseY, partialTicks));
         }
     }
 }
