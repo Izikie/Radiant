@@ -83,10 +83,10 @@ final class VulkanGuiRenderer implements AutoCloseable {
                     left, right, false, alpha);
         }
 
-        static Blit backgroundGradient(ScaledResolution size, int width, int height, int topColor, int bottomAlpha) {
+        static Blit backgroundGradient(ScaledResolution size, int width, int height, int topColor, int bottomColor) {
             float right = (float) (width / size.getScaledWidth_double());
             float bottom = (float) (height / size.getScaledHeight_double());
-            return gradient(0, 0, right, bottom, topColor, (topColor & 0xffffff) | (bottomAlpha << 24));
+            return gradient(0, 0, right, bottom, topColor, bottomColor);
         }
 
         static Blit gradient(float left, float top, float right, float bottom, int topColor, int bottomColor) {

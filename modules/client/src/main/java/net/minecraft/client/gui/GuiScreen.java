@@ -430,14 +430,15 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
 
     public void drawWorldBackground(int tint) {
         if (this.mc.world != null) {
-            int topColor = 0xC0101010;
-            int bottomAlpha = 0xD0;
-            int bottomColor = (topColor & 0xFFFFFF) | (bottomAlpha << 24);
-            VulkanTerrainPreview.extractWorldScreenBackground(this.width, this.height, topColor, bottomAlpha,
-                    () -> this.drawGradientRect(0, 0, this.width, this.height, topColor, bottomColor));
+            this.drawScreenGradient(0xC0101010, 0xD0101010);
         } else {
             this.drawBackground(tint);
         }
+    }
+
+    protected void drawScreenGradient(int topColor, int bottomColor) {
+        VulkanTerrainPreview.extractScreenBackgroundGradient(this.width, this.height, topColor, bottomColor,
+                () -> this.drawGradientRect(0, 0, this.width, this.height, topColor, bottomColor));
     }
 
     public void drawBackground(int tint) {

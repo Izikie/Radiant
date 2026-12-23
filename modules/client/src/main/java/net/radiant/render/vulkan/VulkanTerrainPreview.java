@@ -786,26 +786,31 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         preview.captureHudText(size, preview.terrain.gui.standaloneFps, render);
     }
 
-    public static void extractWorldScreenBackground(int width, int height, int topColor, int bottomAlpha, Runnable render) {
+    public static void extractScreenBackgroundGradient(int width, int height, int topColor, int bottomColor, Runnable render) {
         render.run();
         var preview = active;
         if (preview == null || !preview.frameStarted) return;
 
         var size = new ScaledResolution(Minecraft.get());
         preview.terrain.gui.screenBackground.add(VulkanGuiRenderer.Blit.backgroundGradient(size, width, height,
-                topColor, bottomAlpha));
+                topColor, bottomColor));
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(render);
         }
     }
 
     public static void extractScreenContent(Runnable render) {
+        extractScreenContent(1, render);
+    }
+
+    public static void extractScreenContent(float scale, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
             return;
         }
-        preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, render);
+        var pose = scale == 1 ? TextPose.IDENTITY : new TextPose(0, 0, scale);
+        preview.captureHudText(new HudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, pose), render);
     }
 
     public static void extractClippedScreenContent(int x, int y, float scale,

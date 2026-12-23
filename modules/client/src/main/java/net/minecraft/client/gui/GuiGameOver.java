@@ -3,10 +3,12 @@ package net.minecraft.client.gui;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.chat.Formatting;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 
 public class GuiGameOver extends GuiScreen implements GuiYesNoCallback {
+    private static final int TITLE_SCALE = 2;
     private int enableButtonsTimer;
     private final boolean field_146346_f = false;
 
@@ -71,20 +73,28 @@ public class GuiGameOver extends GuiScreen implements GuiYesNoCallback {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        this.drawGradientRect(0, 0, this.width, this.height, 1615855616, -1602211792);
+        this.drawScreenGradient(1615855616, -1602211792);
+        this.drawDeathText();
+        VulkanTerrainPreview.extractScreenContent(() -> super.drawScreen(mouseX, mouseY, partialTicks));
+    }
+
+    private void drawDeathText() {
+        boolean hardcore = this.mc.world.getWorldInfo().isHardcoreModeEnabled();
+        int center = this.width / 2;
+        String title = I18n.format(hardcore ? "deathScreen.title.hardcore" : "deathScreen.title");
         GlStateManager.pushMatrix();
-        GlStateManager.scale(2.0F, 2.0F, 2.0F);
-        boolean flag = this.mc.world.getWorldInfo().isHardcoreModeEnabled();
-        String s = flag ? I18n.format("deathScreen.title.hardcore") : I18n.format("deathScreen.title");
-        this.drawCenteredString(this.fontRendererObj, s, this.width / 2 / 2, 30, 16777215);
+        GlStateManager.scale(TITLE_SCALE, TITLE_SCALE, TITLE_SCALE);
+        VulkanTerrainPreview.extractScreenContent(TITLE_SCALE, () ->
+                drawCenteredString(this.fontRendererObj, title, center / TITLE_SCALE, 30, 16777215));
         GlStateManager.popMatrix();
 
-        if (flag) {
-            this.drawCenteredString(this.fontRendererObj, I18n.format("deathScreen.hardcoreInfo"), this.width / 2, 144, 16777215);
-        }
-
-        this.drawCenteredString(this.fontRendererObj, I18n.format("deathScreen.score") + ": " + Formatting.YELLOW + this.mc.player.getScore(), this.width / 2, 100, 16777215);
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            if (hardcore) {
+                drawCenteredString(this.fontRendererObj, I18n.format("deathScreen.hardcoreInfo"), center, 144, 16777215);
+            }
+            String score = I18n.format("deathScreen.score") + ": " + Formatting.YELLOW + this.mc.player.getScore();
+            drawCenteredString(this.fontRendererObj, score, center, 100, 16777215);
+        });
     }
 
     @Override
