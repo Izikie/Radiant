@@ -794,20 +794,28 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void extractScreenContent(Runnable render) {
-        extractScreenContent(TextPose.IDENTITY, render);
-    }
-
-    public static void extractScreenContent(int x, int y, float scale, Runnable render) {
-        extractScreenContent(new TextPose(x, y, scale), render);
-    }
-
-    private static void extractScreenContent(TextPose pose, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
             return;
         }
-        preview.captureHudText(new HudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, pose), render);
+        preview.captureHudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, render);
+    }
+
+    public static void extractClippedScreenContent(int x, int y, float scale,
+                                                    int left, int top, int right, int bottom, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        var gui = preview.terrain.gui;
+        var size = new ScaledResolution(Minecraft.get());
+        int pixels = size.getScaleFactor();
+        gui.screenContentClip = new VulkanGuiRenderer.Clip(
+                (x + left * scale) * pixels, (y + top * scale) * pixels,
+                (x + right * scale) * pixels, (y + bottom * scale) * pixels);
+        preview.captureHudText(new HudText(size, gui.clippedScreenContent, new TextPose(x, y, scale)), render);
     }
 
     public static void submitScreenListQuad(WorldRenderer mesh, int left, int top, int right, int bottom,
@@ -930,7 +938,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         var preview = active;
         if (preview == null || preview.hudText == null) return;
         var layer = preview.hudText.blits();
-        if (layer != preview.terrain.gui.tooltip && layer != preview.terrain.gui.screenContent) return;
+        if (layer != preview.terrain.gui.tooltip && layer != preview.terrain.gui.screenContent
+                && layer != preview.terrain.gui.clippedScreenContent) return;
 
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
         submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);

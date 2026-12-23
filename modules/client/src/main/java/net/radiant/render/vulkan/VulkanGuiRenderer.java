@@ -3,6 +3,7 @@ package net.radiant.render.vulkan;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline.CreateInfo;
@@ -11,6 +12,7 @@ import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import com.mojang.renderpearl.util.TextureViewAndSampler;
 import net.minecraft.client.gui.ScaledResolution;
+import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -168,6 +170,16 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
     record Item(ItemFeatureRenderer.Batch model, List<Blit> layer, int insertionIndex) {}
 
+    record Clip(float left, float top, float right, float bottom) {
+        RenderArea inViewport(RenderArea view) {
+            int x0 = Math.clamp((int) Math.ceil(left - 0.5F), 0, view.width());
+            int x1 = Math.clamp((int) Math.ceil(right - 0.5F), 0, view.width());
+            int y0 = Math.clamp((int) Math.ceil(top - 0.5F), 0, view.height());
+            int y1 = Math.clamp((int) Math.ceil(bottom - 0.5F), 0, view.height());
+            return new RenderArea(view.x() + x0, view.y() + view.height() - y1, x1 - x0, y1 - y0);
+        }
+    }
+
     static final class RenderState {
         final List<Blit> blits = new ArrayList<>(HUD_QUADS);
         // OpenGL extracts the hotbar before the crosshair. GuiRenderer consumes it in the next stratum.
@@ -189,6 +201,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> standaloneFps = new ArrayList<>();
         final List<Blit> screenBackground = new ArrayList<>();
         final List<Blit> screenLabels = new ArrayList<>();
+        final List<Blit> clippedScreenContent = new ArrayList<>();
         final List<Blit> screenContent = new ArrayList<>();
         final List<Blit> slotHighlightFront = new ArrayList<>();
         final List<Blit> slotTooltip = new ArrayList<>();
@@ -197,6 +210,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> tooltip = new ArrayList<>();
         ItemFeatureRenderer.Batch entity;
         Blit sleepOverlay;
+        Clip screenContentClip;
+        int clippedScreenStart;
 
         void addItem(ItemFeatureRenderer.Batch model, List<Blit> layer) {
             items.add(new Item(model, layer, layer.size()));
@@ -221,6 +236,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
             standaloneFps.clear();
             screenBackground.clear();
             screenLabels.clear();
+            clippedScreenContent.clear();
+            screenContentClip = null;
             screenContent.clear();
             slotHighlightFront.clear();
             slotTooltip.clear();
@@ -286,6 +303,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
         state.blits.addAll(state.standaloneFps);
         state.blits.addAll(state.screenBackground);
         state.blits.addAll(state.screenLabels);
+        state.clippedScreenStart = state.blits.size();
+        state.blits.addAll(state.clippedScreenContent);
         state.blits.addAll(state.screenContent);
         state.blits.addAll(state.slotHighlightFront);
         state.blits.addAll(state.carriedItem);
@@ -319,9 +338,18 @@ final class VulkanGuiRenderer implements AutoCloseable {
     }
 
     void draw(RenderState state, VulkanRenderPass pass, VulkanGpuBuffer quadIndices, VulkanTexture atlas,
-              VulkanGuiItemAtlas itemAtlas, VulkanGuiEntityRenderer entityRenderer) {
+              VulkanGuiItemAtlas itemAtlas, VulkanGuiEntityRenderer entityRenderer, MemoryStack stack, RenderArea view) {
         pass.setIndexBuffer(quadIndices, IndexType.INT);
+        int clippedEnd = state.clippedScreenStart + state.clippedScreenContent.size();
         for (int index = 0; index < state.blits.size(); index++) {
+            if (!state.clippedScreenContent.isEmpty()) {
+                if (index == state.clippedScreenStart) {
+                    VulkanGraphics.viewport(stack, pass.commandBuffer(), view.x(), view.y(), view.width(), view.height(),
+                            state.screenContentClip.inViewport(view));
+                } else if (index == clippedEnd) {
+                    VulkanGraphics.viewport(stack, pass.commandBuffer(), view.x(), view.y(), view.width(), view.height());
+                }
+            }
             Blit blit = state.blits.get(index);
             TextureViewAndSampler texture = switch (blit.pipeline()) {
                 case ITEM_ATLAS, ITEM_ATLAS_DEPTH -> itemAtlas.binding(false);

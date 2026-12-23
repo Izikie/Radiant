@@ -1488,6 +1488,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 inverse.transformDirection(normal).mul(rescale);
                 if (normalize) normal.normalize();
                 float diffuse = 0.4F + 0.6F * Math.max(0, normal.dot(light0)) + 0.6F * Math.max(0, normal.dot(light1));
+                // A collapsed model-view, as used by the achievement tree, contributes only ambient light.
+                if (Float.isNaN(diffuse)) diffuse = 0.4F;
                 vertices[i] = Float.floatToRawIntBits(diffuse);
             }
         }

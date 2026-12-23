@@ -317,7 +317,7 @@ final class VulkanTerrainScene implements VulkanScene {
                 var pass = (VulkanRenderPass) encoder.createRenderPass(descriptor);
                 try {
                     VulkanGraphics.viewport(stack, pass.commandBuffer(), view.x(), view.y(), view.width(), view.height());
-                    guiRenderer.draw(gui, pass, quadIndices, atlas, guiItemAtlas, guiEntityRenderer);
+                    guiRenderer.draw(gui, pass, quadIndices, atlas, guiItemAtlas, guiEntityRenderer, stack, view);
                 } finally {
                     encoder.submitRenderPass();
                 }

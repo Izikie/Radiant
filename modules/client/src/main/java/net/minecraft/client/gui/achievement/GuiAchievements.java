@@ -206,6 +206,11 @@ public class GuiAchievements extends GuiScreen implements IProgressMeter {
         int treeX = left + 16;
         int treeY = top + 17;
         float scale = 1.0F / this.field_146570_r;
+        int tileX = (scrollX + 288) % 16;
+        int tileY = (scrollY + 288) % 16;
+        float tileSize = 16.0F / this.field_146570_r;
+        int columns = (int) Math.ceil((224 + tileX) / tileSize);
+        int rows = (int) Math.ceil((155 + tileY) / tileSize);
 
         this.zLevel = 0.0F;
         GlStateManager.depthFunc(GL11.GL_GEQUAL);
@@ -216,11 +221,13 @@ public class GuiAchievements extends GuiScreen implements IProgressMeter {
         GlStateManager.disableLighting();
         GlStateManager.enableRescaleNormal();
         GlStateManager.enableColorMaterial();
-        VulkanTerrainPreview.extractScreenContent(treeX, treeY, scale, () -> {
-            this.extractTreeBackground(scrollX, scrollY);
-            this.extractConnections(scrollX, scrollY);
-            this.extractNodes(scrollX, scrollY);
-        });
+        // The legacy tiles write depth before the tree, limiting its draws to the tiled area.
+        VulkanTerrainPreview.extractClippedScreenContent(treeX, treeY, scale,
+                -tileX, -tileY, columns * 16 - tileX, rows * 16 - tileY, () -> {
+                    this.extractTreeBackground(scrollX, scrollY, tileX, tileY, columns, rows);
+                    this.extractConnections(scrollX, scrollY);
+                    this.extractNodes(scrollX, scrollY);
+                });
         GlStateManager.disableDepth();
         GlStateManager.enableBlend();
         GlStateManager.popMatrix();
@@ -245,20 +252,16 @@ public class GuiAchievements extends GuiScreen implements IProgressMeter {
         GlStateManager.enableDepth();
     }
 
-    private void extractTreeBackground(int i, int j) {
-        int k1 = i + 288 >> 4;
-        int l1 = j + 288 >> 4;
-        int i2 = (i + 288) % 16;
-        int j2 = (j + 288) % 16;
+    private void extractTreeBackground(int scrollX, int scrollY, int tileX, int tileY, int columns, int rows) {
+        int k1 = scrollX + 288 >> 4;
+        int l1 = scrollY + 288 >> 4;
         Random random = new Random();
-        float f = 16.0F / this.field_146570_r;
-        float f1 = 16.0F / this.field_146570_r;
 
-        for (int l3 = 0; l3 * f - j2 < 155.0F; ++l3) {
+        for (int l3 = 0; l3 < rows; ++l3) {
             float f2 = 0.6F - (l1 + l3) / 25.0F * 0.3F;
             GlStateManager.color(f2, f2, f2, 1.0F);
 
-            for (int i4 = 0; i4 * f1 - i2 < 224.0F; ++i4) {
+            for (int i4 = 0; i4 < columns; ++i4) {
                 random.setSeed((this.mc.getSession().playerID().hashCode() + k1 + i4 + (l1 + l3) * 16L));
                 int j4 = random.nextInt(1 + l1 + l3) + (l1 + l3) / 2;
                 TextureAtlasSprite textureatlassprite = this.func_175371_a(Blocks.SAND);
@@ -285,7 +288,7 @@ public class GuiAchievements extends GuiScreen implements IProgressMeter {
                 }
 
                 this.mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-                drawGuiBlit(i4 * 16 - i2, l3 * 16 - j2, 16, 16,
+                drawGuiBlit(i4 * 16 - tileX, l3 * 16 - tileY, 16, 16,
                         textureatlassprite.getMinU(), textureatlassprite.getMinV(),
                         textureatlassprite.getMaxU(), textureatlassprite.getMaxV());
             }
