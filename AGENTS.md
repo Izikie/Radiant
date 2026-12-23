@@ -18,15 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the in-game Statistics screen through 26.3's `StatsScreen` extraction.
-  Verify the title, category buttons, scrolling statistics and footer in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `cacc13eb` matched 106/106 populated frames
+- **Next step.** Port the in-game Achievements screen through 26.3's `AdvancementsScreen` extraction.
+  Verify the title, achievement tree, tooltips and footer in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `300f450e` matched 52/52 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-27g0y3np`). The [Language fixture](renderer-port/docs/history/language.md) matched
-  194/194 populated frames, including 92 with Language visible.
-- **Remaining gap.** Screen content, later overlays and frame composition still need parity. Known pixel differences are
-  in
-  [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a difference or updating it.
+  errors (`run-1tppfa6y`). The [Statistics fixture](renderer-port/docs/history/statistics.md) matched
+  127/127 populated frames, including 61 with Statistics visible.
+- **Remaining gap.** Achievements and other screen content, later overlays and frame composition still need parity.
+  Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
+  difference or updating it.
 
 ## Where to look
 
