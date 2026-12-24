@@ -9,6 +9,7 @@ import net.minecraft.client.network.LanServerDetector;
 import net.minecraft.client.network.OldServerPinger;
 import net.minecraft.client.resources.I18n;
 import net.radiant.lwjgl.input.Keyboard;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -270,12 +271,15 @@ public class GuiMultiplayer extends GuiScreen implements GuiYesNoCallback {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.hoveringText = null;
         this.drawDefaultBackground();
-        this.serverListSelector.drawScreen(mouseX, mouseY, partialTicks);
-        this.drawCenteredString(this.fontRendererObj, I18n.format("multiplayer.title"), this.width / 2, 20, 16777215);
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.serverListSelector.drawScreen(mouseX, mouseY, partialTicks);
+            this.drawCenteredString(this.fontRendererObj, I18n.format("multiplayer.title"), this.width / 2, 20, 16777215);
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
 
         if (this.hoveringText != null) {
-            this.drawHoveringText(Lists.newArrayList(Splitter.on("\n").split(this.hoveringText)), mouseX, mouseY);
+            VulkanTerrainPreview.extractTooltip(() ->
+                    this.drawHoveringText(Lists.newArrayList(Splitter.on("\n").split(this.hoveringText)), mouseX, mouseY));
         }
     }
 
