@@ -18,5 +18,5 @@ The survival inventory background fixture had three single-pixel differences ins
 same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
 The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
 recur in the VBO rerun.
-Other screen content and backgrounds, including the in-game Multiplayer screen, later overlays, and the remaining
-frame composition need parity.
+Other screen content and backgrounds, including the screens opened from in-game Multiplayer, later overlays, and
+the remaining frame composition need parity.

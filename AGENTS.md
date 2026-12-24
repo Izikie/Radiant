@@ -18,13 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the pause menu's Multiplayer screen using 26.3's `JoinMultiplayerScreen` as the reference.
-  Verify its in-world background, server list and controls in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `bb5f7c0d` matched 100/100 populated frames
+- **Next step.** Port Direct Connect from in-game Multiplayer using 26.3's `DirectJoinServerScreen` as the reference.
+  Verify its in-world background, address field and controls in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `b8719f95` matched 108/108 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-4k1ab6mu`). The [Open to LAN fixture](renderer-port/docs/history/open-to-lan.md) matched
-  477/477 populated frames, including 163 with Open to LAN visible.
-- **Remaining gap.** In-game Multiplayer, other screen content, later overlays and frame composition still need parity.
+  errors (`run-a_2i5qgq`). The [in-game Multiplayer fixture](renderer-port/docs/history/in-game-multiplayer.md)
+  matched 435/435 populated frames, including 147 with Multiplayer visible.
+- **Remaining gap.** Screens opened from in-game Multiplayer, other screen content, later overlays and frame composition
+  still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
