@@ -931,6 +931,11 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         extractScreenOverlay(gui -> gui.slotTooltip, render);
     }
 
+    public static void extractAnvilNameField(Runnable render) {
+        // Slot tooltips draw without depth writes. The name field remains behind floating items.
+        extractScreenOverlay(gui -> gui.slotTooltip.isEmpty() ? gui.screenContent : gui.tooltip, render);
+    }
+
     public static void extractTooltip(Runnable render) {
         extractScreenOverlay(gui -> gui.tooltip, render);
     }

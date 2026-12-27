@@ -129,7 +129,7 @@ public class GuiRepair extends GuiContainer implements ICrafting {
         super.drawScreen(mouseX, mouseY, partialTicks);
         GlStateManager.disableLighting();
         GlStateManager.disableBlend();
-        VulkanTerrainPreview.extractScreenContent(this.nameField::drawTextBox);
+        VulkanTerrainPreview.extractAnvilNameField(this.nameField::drawTextBox);
     }
 
     @Override
