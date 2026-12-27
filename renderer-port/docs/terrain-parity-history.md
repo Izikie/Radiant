@@ -84,6 +84,7 @@
 - <a id="death-title-confirm"></a>[Death screen return-to-title confirmation](history/death-title-confirm.md) · `f8911369` (464 exact fixture frames across all four configurations, including 130 with the confirmation visible)
 - <a id="open-to-lan"></a>[Open to LAN](history/open-to-lan.md) · `bb5f7c0d` (477 exact fixture frames across all four configurations, including 163 with Open to LAN visible)
 - <a id="in-game-multiplayer"></a>[In-game Multiplayer](history/in-game-multiplayer.md) · `b8719f95` (435 exact fixture frames across all four configurations, including 147 with Multiplayer visible)
+- <a id="direct-connect"></a>[In-game Direct Connect](history/direct-connect.md) · `5096f2c5` (491 exact fixture frames across all four configurations, including 167 with Direct Connect visible)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)
