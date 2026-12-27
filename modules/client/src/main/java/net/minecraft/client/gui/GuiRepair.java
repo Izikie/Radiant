@@ -13,6 +13,7 @@ import net.minecraft.network.packet.impl.play.client.C17PacketCustomPayload;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.radiant.lwjgl.input.Keyboard;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.util.List;
@@ -53,6 +54,10 @@ public class GuiRepair extends GuiContainer implements ICrafting {
 
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
+        VulkanTerrainPreview.extractLabels(this.guiLeft, this.guiTop, this::drawAnvilLabels);
+    }
+
+    private void drawAnvilLabels() {
         GlStateManager.disableLighting();
         GlStateManager.disableBlend();
         this.fontRendererObj.drawString(I18n.format("container.repair"), 60, 6, 4210752);
@@ -124,7 +129,24 @@ public class GuiRepair extends GuiContainer implements ICrafting {
         super.drawScreen(mouseX, mouseY, partialTicks);
         GlStateManager.disableLighting();
         GlStateManager.disableBlend();
-        this.nameField.drawTextBox();
+        VulkanTerrainPreview.extractScreenContent(this.nameField::drawTextBox);
+    }
+
+    @Override
+    protected boolean extractsContainerOverlays() {
+        return true;
+    }
+
+    @Override
+    protected void drawSlot(Slot slot) {
+        VulkanTerrainPreview.extractSlot(this.guiLeft, this.guiTop, () -> super.drawSlot(slot));
+    }
+
+    @Override
+    protected void drawSlotHighlight(int x, int y, int color) {
+        VulkanTerrainPreview.extractSlotHighlightFront(this.guiLeft, this.guiTop, x, y, color,
+                () -> super.drawSlotHighlight(x, y, color));
+        super.drawSlotHighlight(x, y, color);
     }
 
     @Override
@@ -133,12 +155,18 @@ public class GuiRepair extends GuiContainer implements ICrafting {
         this.mc.getTextureManager().bindTexture(ANVIL_RESOURCE);
         int i = (this.width - this.xSize) / 2;
         int j = (this.height - this.ySize) / 2;
-        this.drawTexturedModalRect(i, j, 0, 0, this.xSize, this.ySize);
-        this.drawTexturedModalRect(i + 59, j + 20, 0, this.ySize + (this.anvil.getSlot(0).getHasStack() ? 0 : 16), 110, 16);
+        this.drawAnvilSprite(i, j, 0, 0, this.xSize, this.ySize);
+        this.drawAnvilSprite(i + 59, j + 20, 0, this.ySize + (this.anvil.getSlot(0).getHasStack() ? 0 : 16), 110, 16);
 
         if ((this.anvil.getSlot(0).getHasStack() || this.anvil.getSlot(1).getHasStack()) && !this.anvil.getSlot(2).getHasStack()) {
-            this.drawTexturedModalRect(i + 99, j + 45, this.xSize, 0, 28, 21);
+            this.drawAnvilSprite(i + 99, j + 45, this.xSize, 0, 28, 21);
         }
+    }
+
+    private void drawAnvilSprite(int x, int y, int textureX, int textureY, int width, int height) {
+        this.drawTexturedModalRect(x, y, textureX, textureY, width, height);
+        VulkanTerrainPreview.submitScreenBackgroundSprite(x, y, textureX, textureY, width, height,
+                () -> this.drawTexturedModalRect(x, y, textureX, textureY, width, height));
     }
 
     @Override

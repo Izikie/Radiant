@@ -120,15 +120,7 @@ public abstract class GuiContainer extends GuiScreen {
                 }
             }
 
-            ItemStack stack = itemstack;
-            String count = s;
-            int x = mouseX - i - j2;
-            int y = mouseY - j - k2;
-            if (this instanceof GuiContainerCreative || this instanceof GuiInventory) {
-                VulkanTerrainPreview.extractCarriedItem(i, j, () -> this.drawItemStack(stack, x, y, count));
-            } else {
-                this.drawItemStack(stack, x, y, count);
-            }
+            this.drawFloatingItem(itemstack, mouseX - i - j2, mouseY - j - k2, s);
         }
 
         if (this.returningStack != null) {
@@ -143,14 +135,14 @@ public abstract class GuiContainer extends GuiScreen {
             int i3 = this.returningStackDestSlot.yDisplayPosition - this.touchUpY;
             int l1 = this.touchUpX + (int) (l2 * f);
             int i2 = this.touchUpY + (int) (i3 * f);
-            this.drawItemStack(this.returningStack, l1, i2, null);
+            this.drawFloatingItem(this.returningStack, l1, i2, null);
         }
 
         GlStateManager.popMatrix();
 
         if (inventoryplayer.getItemStack() == null && this.theSlot != null && this.theSlot.getHasStack()) {
             ItemStack itemstack1 = this.theSlot.getStack();
-            if (this instanceof GuiContainerCreative || this instanceof GuiInventory) {
+            if (this.extractsContainerOverlays()) {
                 VulkanTerrainPreview.extractSlotTooltip(() -> this.renderToolTip(itemstack1, mouseX, mouseY));
             } else {
                 this.renderToolTip(itemstack1, mouseX, mouseY);
@@ -170,6 +162,19 @@ public abstract class GuiContainer extends GuiScreen {
         GlStateManager.colorMask(true, true, true, true);
         GlStateManager.enableLighting();
         GlStateManager.enableDepth();
+    }
+
+    protected boolean extractsContainerOverlays() {
+        return this instanceof GuiContainerCreative || this instanceof GuiInventory;
+    }
+
+    private void drawFloatingItem(ItemStack stack, int x, int y, String altText) {
+        if (this.extractsContainerOverlays()) {
+            VulkanTerrainPreview.extractCarriedItem(this.guiLeft, this.guiTop,
+                    () -> this.drawItemStack(stack, x, y, altText));
+        } else {
+            this.drawItemStack(stack, x, y, altText);
+        }
     }
 
     private void drawItemStack(ItemStack stack, int x, int y, String altText) {

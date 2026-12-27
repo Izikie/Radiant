@@ -972,7 +972,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview == null || preview.hudText == null) return;
         var layer = preview.hudText.blits();
         if (layer != preview.terrain.gui.tooltip && layer != preview.terrain.gui.screenContent
-                && layer != preview.terrain.gui.clippedScreenContent) return;
+                && layer != preview.terrain.gui.clippedScreenContent && layer != preview.terrain.gui.screenLabels) return;
 
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
         submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);
