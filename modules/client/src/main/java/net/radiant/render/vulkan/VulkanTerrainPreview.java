@@ -660,6 +660,16 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void extractEntityInInventoryFollowsMouse(Runnable render) {
+        extractGuiEntity(gui -> gui.screenBackground, render);
+    }
+
+    public static void extractSignPreview(Runnable render) {
+        // The sign writes depth in front of the Done button if they overlap on a short window.
+        extractGuiEntity(gui -> gui.screenContent, render);
+    }
+
+    private static void extractGuiEntity(
+            Function<VulkanGuiRenderer.RenderState, List<VulkanGuiRenderer.Blit>> layer, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
@@ -673,7 +683,11 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         } finally {
             preview.itemBatch = previous;
         }
-        if (!model.isEmpty()) preview.terrain.gui.entity = model;
+        if (!model.isEmpty()) {
+            var gui = preview.terrain.gui;
+            gui.entity = model;
+            gui.entityLayer = layer.apply(gui);
+        }
     }
 
     public static void withHotbarItem(Runnable render) {

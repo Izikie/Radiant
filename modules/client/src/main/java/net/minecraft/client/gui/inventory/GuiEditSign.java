@@ -13,6 +13,7 @@ import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.chat.ChatAllowedCharacters;
 import net.minecraft.util.chat.ChatComponentText;
 import net.radiant.lwjgl.input.Keyboard;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 
@@ -91,7 +92,13 @@ public class GuiEditSign extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRendererObj, I18n.format("sign.edit"), this.width / 2, 40, 16777215);
+        VulkanTerrainPreview.extractScreenContent(() ->
+                drawCenteredString(this.fontRendererObj, I18n.format("sign.edit"), this.width / 2, 40, 16777215));
+        VulkanTerrainPreview.extractSignPreview(this::drawSign);
+        VulkanTerrainPreview.extractScreenContent(() -> super.drawScreen(mouseX, mouseY, partialTicks));
+    }
+
+    private void drawSign() {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.pushMatrix();
         GlStateManager.translate((this.width / 2), 0.0F, 50.0F);
@@ -130,6 +137,5 @@ public class GuiEditSign extends GuiScreen {
         TileEntityRendererDispatcher.INSTANCE.renderTileEntityAt(this.tileSign, -0.5D, -0.75D, -0.5D, 0.0F);
         this.tileSign.lineBeingEdited = -1;
         GlStateManager.popMatrix();
-        super.drawScreen(mouseX, mouseY, partialTicks);
     }
 }

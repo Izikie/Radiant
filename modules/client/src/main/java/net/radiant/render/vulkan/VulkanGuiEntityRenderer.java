@@ -48,7 +48,7 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
 
         float u = (float) screen.width() / color.view().getWidth(0);
         float v = (float) screen.height() / color.view().getHeight(0);
-        state.screenBackground.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.PICTURE_IN_PICTURE, null,
+        state.entityLayer.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.PICTURE_IN_PICTURE, null,
                 (float) screen.x() / width, (float) (height - screen.y() - screen.height()) / height,
                 (float) (screen.x() + screen.width()) / width, (float) (height - screen.y()) / height,
                 0, v, u, 0, 1, 1, 1, 1, 0));

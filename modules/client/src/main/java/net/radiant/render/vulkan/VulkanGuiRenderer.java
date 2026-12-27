@@ -211,6 +211,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> carriedItem = new ArrayList<>();
         final List<Blit> tooltip = new ArrayList<>();
         ItemFeatureRenderer.Batch entity;
+        List<Blit> entityLayer;
         Blit sleepOverlay;
         Clip screenContentClip;
         int clippedScreenStart;
@@ -247,6 +248,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             carriedItem.clear();
             tooltip.clear();
             entity = null;
+            entityLayer = null;
             sleepOverlay = null;
         }
     }
