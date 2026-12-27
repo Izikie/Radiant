@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the command block editor using 26.3's `AbstractCommandBlockEditScreen` and
-  `CommandBlockEditScreen`. Verify it in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `412baa6e` matched 99/99 populated frames
+- **Next step.** Port the anvil screen using 26.3's `AnvilScreen` and `ItemCombinerScreen`. Verify it in all
+  four configurations.
+- **Last verified renderer commit.** Production `check.py` at `104dd3a4` matched 101/101 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-ha9kcv72`). The [sign editor fixture](renderer-port/docs/history/sign-editor.md)
-  matched 209/209 populated frames, including 64 with the editor visible.
+  validation errors (`run-nq6ep4on`). The [command block editor fixture](renderer-port/docs/history/command-block-editor.md)
+  matched 248/248 populated frames, including 72 with the editor visible.
 - **Remaining gap.** Other screen content, later overlays and frame composition
   still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
