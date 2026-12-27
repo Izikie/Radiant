@@ -4,6 +4,7 @@ import com.google.common.base.Predicate;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.resources.I18n;
 import net.radiant.lwjgl.input.Keyboard;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.net.IDN;
@@ -109,11 +110,13 @@ public class GuiScreenAddServer extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRendererObj, I18n.format("addServer.title"), this.width / 2, 17, 16777215);
-        this.drawString(this.fontRendererObj, I18n.format("addServer.enterName"), this.width / 2 - 100, 53, 10526880);
-        this.drawString(this.fontRendererObj, I18n.format("addServer.enterIp"), this.width / 2 - 100, 94, 10526880);
-        this.serverNameField.drawTextBox();
-        this.serverIPField.drawTextBox();
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.drawCenteredString(this.fontRendererObj, I18n.format("addServer.title"), this.width / 2, 17, 16777215);
+            this.drawString(this.fontRendererObj, I18n.format("addServer.enterName"), this.width / 2 - 100, 53, 10526880);
+            this.drawString(this.fontRendererObj, I18n.format("addServer.enterIp"), this.width / 2 - 100, 94, 10526880);
+            this.serverNameField.drawTextBox();
+            this.serverIPField.drawTextBox();
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
     }
 }
