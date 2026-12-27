@@ -1,6 +1,7 @@
 package net.minecraft.client.gui;
 
 import net.minecraft.client.resources.I18n;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 
@@ -42,11 +43,19 @@ public class GuiConfirmOpenLink extends GuiYesNo {
     }
 
     @Override
-    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        super.drawScreen(mouseX, mouseY, partialTicks);
+    protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
+        if (this.mc.world != null) {
+            VulkanTerrainPreview.extractScreenContent(() -> this.drawLinkContents(mouseX, mouseY, partialTicks));
+        } else {
+            this.drawLinkContents(mouseX, mouseY, partialTicks);
+        }
+    }
+
+    private void drawLinkContents(int mouseX, int mouseY, float partialTicks) {
+        super.drawConfirmationContents(mouseX, mouseY, partialTicks);
 
         if (this.showSecurityWarning) {
-            this.drawCenteredString(this.fontRendererObj, this.openLinkWarning, this.width / 2, 110, 16764108);
+            drawCenteredString(this.fontRendererObj, this.openLinkWarning, this.width / 2, 110, 16764108);
         }
     }
 
