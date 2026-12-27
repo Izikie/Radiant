@@ -3,6 +3,7 @@ package net.minecraft.client.gui;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.network.packet.impl.play.client.C0BPacketEntityAction;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 
@@ -11,6 +12,11 @@ public class GuiSleepMP extends GuiChat {
     public void initGui() {
         super.initGui();
         this.buttonList.add(new GuiButton(1, this.width / 2 - 100, this.height - 40, I18n.format("multiplayer.stopSleeping")));
+    }
+
+    @Override
+    protected void drawButtons(int mouseX, int mouseY) {
+        VulkanTerrainPreview.extractScreenContent(() -> super.drawButtons(mouseX, mouseY));
     }
 
     @Override
