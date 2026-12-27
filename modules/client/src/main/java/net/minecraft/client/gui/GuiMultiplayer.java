@@ -122,8 +122,7 @@ public class GuiMultiplayer extends GuiScreen implements GuiYesNoCallback {
                     String s1 = "'" + s4 + "' " + I18n.format("selectServer.deleteWarning");
                     String s2 = I18n.format("selectServer.deleteButton");
                     String s3 = I18n.format("gui.cancel");
-                    GuiYesNo guiyesno = new GuiYesNo(this, s, s1, s2, s3, this.serverListSelector.func_148193_k());
-                    this.mc.displayGuiScreen(guiyesno);
+                    this.mc.displayGuiScreen(new DeleteServerConfirmation(this, s, s1, s2, s3, this.serverListSelector.func_148193_k()));
                 }
             } else if (button.id == 1) {
                 this.connectToSelected();
@@ -144,6 +143,17 @@ public class GuiMultiplayer extends GuiScreen implements GuiYesNoCallback {
             } else if (button.id == 8) {
                 this.refreshServerList();
             }
+        }
+    }
+
+    private static final class DeleteServerConfirmation extends GuiYesNo {
+        private DeleteServerConfirmation(GuiMultiplayer parent, String title, String warning, String delete, String cancel, int selectedIndex) {
+            super(parent, title, warning, delete, cancel, selectedIndex);
+        }
+
+        @Override
+        protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
+            VulkanTerrainPreview.extractScreenContent(() -> super.drawConfirmationContents(mouseX, mouseY, partialTicks));
         }
     }
 
