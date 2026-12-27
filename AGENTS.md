@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the Add Server and Edit Server form from in-game Multiplayer using 26.3's `ManageServerScreen`
-  as the reference. Verify both entry points and the form in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `5096f2c5` matched 87/87 populated frames
+- **Next step.** Port the Delete Server confirmation from in-game Multiplayer using 26.3's `ConfirmScreen`
+  as the reference. Verify the confirmation in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `97716a19` matched 61/61 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-7qz0k81z`). The [Direct Connect fixture](renderer-port/docs/history/direct-connect.md)
-  matched 491/491 populated frames, including 167 with Direct Connect visible.
-- **Remaining gap.** The Add Server and Edit Server form, the Delete Server confirmation, other screen content,
-  later overlays and frame composition still need parity.
+  errors (`run-z54xpb16`). The [Add Server and Edit Server fixture](renderer-port/docs/history/server-form.md)
+  matched 313/313 populated frames, including 48 with Add Server and 45 with Edit Server visible.
+- **Remaining gap.** The Delete Server confirmation, other screen content, later overlays and frame composition
+  still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
