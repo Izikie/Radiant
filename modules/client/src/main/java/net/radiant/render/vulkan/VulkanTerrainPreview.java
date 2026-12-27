@@ -47,6 +47,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     public enum ScreenEffect { BLOCK, WATER, FIRE }
     public static final boolean ENABLED = Boolean.getBoolean("radiant.vulkan.terrain");
     static final boolean COMPARE = Boolean.getBoolean("radiant.vulkan.compareTerrain");
+    private static final boolean HIDE_PREVIEW = Boolean.getBoolean("radiant.vulkan.hidePreview");
     private static final Logger LOGGER = LoggerFactory.getLogger(VulkanTerrainPreview.class);
     private static final RenderLayer[] LAYERS = RenderLayer.values();
     private static VulkanTerrainPreview active;
@@ -58,7 +59,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private final VulkanPresenter presenter;
     private final Map<RenderChunk, VulkanTerrainMeshes.Slice[]> sections = new IdentityHashMap<>();
     private boolean atlasDirty = true;
-    private boolean windowVisible;
+    private boolean terrainSubmissionEnabled;
     private int sourceWidth;
     private int sourceHeight;
     private Extraction frame;
@@ -128,9 +129,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 active.sourceHeight = mc.displayHeight;
                 glfwSetWindowSize(active.window, active.sourceWidth, active.sourceHeight);
             }
-            if (!active.windowVisible) {
-                glfwShowWindow(active.window);
-                active.windowVisible = true;
+            if (!active.terrainSubmissionEnabled) {
+                active.resumeTerrainSubmission();
             }
             return;
         }
@@ -150,8 +150,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         VulkanTerrainPreview preview = new VulkanTerrainPreview(window, mc.displayWidth, mc.displayHeight);
         try {
             preview.presenter.initialize(Boolean.parseBoolean(System.getProperty("radiant.vulkan.validation", "false")));
-            glfwShowWindow(window);
-            preview.windowVisible = true;
+            preview.resumeTerrainSubmission();
             active = preview;
         } catch (RuntimeException | Error e) {
             preview.close();
@@ -239,9 +238,18 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (active != null) {
             active.frameStarted = false;
             invalidateTerrain();
-            glfwHideWindow(active.window);
-            active.windowVisible = false;
+            if (!HIDE_PREVIEW) {
+                glfwHideWindow(active.window);
+            }
+            active.terrainSubmissionEnabled = false;
         }
+    }
+
+    private void resumeTerrainSubmission() {
+        if (!HIDE_PREVIEW) {
+            glfwShowWindow(window);
+        }
+        terrainSubmissionEnabled = true;
     }
 
     public static void beginWorld(Minecraft mc) {
@@ -1589,7 +1597,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     static void drawLayer(Minecraft mc, double x, double y, double z, RenderLayer layer, List<RenderChunk> sections,
                           TerrainDrawSubmitter reference) {
         VulkanTerrainPreview preview = active;
-        if (preview == null || !preview.windowVisible) return;
+        if (preview == null || !preview.terrainSubmissionEnabled) return;
         if (preview.frame == null) {
             preview.frame = preview.extract(mc, x, y, z);
         }

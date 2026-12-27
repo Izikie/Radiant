@@ -70,7 +70,7 @@ tasks.withType<JavaExec>().configureEach {
     mainClass.set("net.radiant.dev.start.LaunchWrapper")
 
     args("--accessToken", "0", "--userProperties", "{}")
-    for (option in listOf("terrain", "compareTerrain", "validation")) {
+    for (option in listOf("terrain", "compareTerrain", "validation", "hidePreview")) {
         providers.gradleProperty("radiant.vulkan.$option").orNull?.let {
             systemProperty("radiant.vulkan.$option", it)
         }
@@ -100,7 +100,8 @@ tasks.register<JavaExec>("RunClientBenchmark") {
         "benchmarkWarmup" to "warmup",
         "benchmarkSeconds" to "seconds",
         "benchmarkAutoStart" to "autoStart",
-        "benchmarkBackground" to "background"
+        "benchmarkBackground" to "background",
+        "benchmarkHideMainWindow" to "hideMainWindow"
     ).forEach { (property, option) ->
         providers.gradleProperty(property).orNull?.let {
             systemProperty("radiant.benchmark.$option", it)

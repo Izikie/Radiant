@@ -355,7 +355,9 @@ public class Display {
 //		Display.drawable = drawable;
 
         //glfwSwapInterval(0);
-        glfwShowWindow(Window.handle);
+        if (!ClientBenchmark.HIDE_MAIN_WINDOW) {
+            glfwShowWindow(Window.handle);
+        }
         displayFocused = glfwGetWindowAttrib(Window.handle, GLFW_FOCUSED) == GLFW_TRUE;
         Mouse.create();
         Keyboard.create();

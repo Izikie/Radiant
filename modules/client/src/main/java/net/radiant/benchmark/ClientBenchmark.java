@@ -29,6 +29,7 @@ public final class ClientBenchmark {
     public static final boolean ENABLED = Boolean.getBoolean("radiant.benchmark");
 
     public static final boolean BACKGROUND = ENABLED && Boolean.getBoolean("radiant.benchmark.background");
+    public static final boolean HIDE_MAIN_WINDOW = BACKGROUND && Boolean.getBoolean("radiant.benchmark.hideMainWindow");
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientBenchmark.class);
     private static final int MAX_FRAME_SAMPLES = 250_000;

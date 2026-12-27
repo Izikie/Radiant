@@ -96,8 +96,10 @@ def compare(directory, modes, *, no_validation=False, init_script=(), warmup=0, 
         command.extend([
             ":dev:RunClientBenchmark", f"-PbenchmarkGameDir={profile}",
             "-PbenchmarkAutoStart=true", "-PbenchmarkBackground=true",
+            "-PbenchmarkHideMainWindow=true",
             f"-PbenchmarkWarmup={warmup}", f"-PbenchmarkSeconds={seconds}",
             "-Pradiant.vulkan.terrain=true", "-Pradiant.vulkan.compareTerrain=true",
+            "-Pradiant.vulkan.hidePreview=true",
             f"-Pradiant.vulkan.validation={validation}",
         ])
         path = directory / f"{mode}.log"
