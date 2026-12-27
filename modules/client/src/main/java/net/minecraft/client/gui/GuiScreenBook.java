@@ -17,6 +17,7 @@ import net.minecraft.network.packet.impl.play.client.C17PacketCustomPayload;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.chat.*;
 import net.radiant.lwjgl.input.Keyboard;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -294,12 +295,20 @@ public class GuiScreenBook extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.getTextureManager().bindTexture(BOOK_GUI_TEXTURES);
-        int i = (this.width - this.bookImageWidth) / 2;
-        int j = 2;
-        this.drawTexturedModalRect(i, j, 0, 0, this.bookImageWidth, this.bookImageHeight);
+        int left = (this.width - this.bookImageWidth) / 2;
+        int top = 2;
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> {
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            this.mc.getTextureManager().bindTexture(BOOK_GUI_TEXTURES);
+            drawModalRectWithCustomSizedTexture(left, top, 0, 0, this.bookImageWidth, this.bookImageHeight, 256, 256);
+        });
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.drawPage(left, top, mouseX, mouseY);
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
+    }
 
+    private void drawPage(int left, int top, int mouseX, int mouseY) {
         if (this.bookGettingSigned) {
             String s = this.bookTitle;
 
@@ -313,14 +322,14 @@ public class GuiScreenBook extends GuiScreen {
 
             String s1 = I18n.format("book.editTitle");
             int k = this.fontRendererObj.getStringWidth(s1);
-            this.fontRendererObj.drawString(s1, i + 36 + (116 - k) / 2, j + 16 + 16, 0);
+            this.fontRendererObj.drawString(s1, left + 36 + (116 - k) / 2, top + 16 + 16, 0);
             int l = this.fontRendererObj.getStringWidth(s);
-            this.fontRendererObj.drawString(s, i + 36 + (116 - l) / 2, j + 48, 0);
+            this.fontRendererObj.drawString(s, left + 36 + (116 - l) / 2, top + 48, 0);
             String s2 = I18n.format("book.byAuthor", this.editingPlayer.getName());
             int i1 = this.fontRendererObj.getStringWidth(s2);
-            this.fontRendererObj.drawString(Formatting.DARK_GRAY + s2, i + 36 + (116 - i1) / 2, j + 48 + 10, 0);
+            this.fontRendererObj.drawString(Formatting.DARK_GRAY + s2, left + 36 + (116 - i1) / 2, top + 48 + 10, 0);
             String s3 = I18n.format("book.finalizeWarning");
-            this.fontRendererObj.drawSplitString(s3, i + 36, j + 80, 116, 0);
+            this.fontRendererObj.drawSplitString(s3, left + 36, top + 80, 116, 0);
         } else {
             String s4 = I18n.format("book.pageIndicator", this.currPage + 1, this.bookTotalPages);
             String s5 = "";
@@ -354,16 +363,16 @@ public class GuiScreenBook extends GuiScreen {
             }
 
             int j1 = this.fontRendererObj.getStringWidth(s4);
-            this.fontRendererObj.drawString(s4, i - j1 + this.bookImageWidth - 44, j + 16, 0);
+            this.fontRendererObj.drawString(s4, left - j1 + this.bookImageWidth - 44, top + 16, 0);
 
             if (this.field_175386_A == null) {
-                this.fontRendererObj.drawSplitString(s5, i + 36, j + 16 + 16, 116, 0);
+                this.fontRendererObj.drawSplitString(s5, left + 36, top + 16 + 16, 116, 0);
             } else {
                 int k1 = Math.min(128 / this.fontRendererObj.FONT_HEIGHT, this.field_175386_A.size());
 
                 for (int l1 = 0; l1 < k1; ++l1) {
                     IChatComponent ichatcomponent2 = this.field_175386_A.get(l1);
-                    this.fontRendererObj.drawString(ichatcomponent2.getUnformattedText(), i + 36, j + 16 + 16 + l1 * this.fontRendererObj.FONT_HEIGHT, 0);
+                    this.fontRendererObj.drawString(ichatcomponent2.getUnformattedText(), left + 36, top + 16 + 16 + l1 * this.fontRendererObj.FONT_HEIGHT, 0);
                 }
 
                 IChatComponent ichatcomponent1 = this.func_175385_b(mouseX, mouseY);
@@ -373,8 +382,6 @@ public class GuiScreenBook extends GuiScreen {
                 }
             }
         }
-
-        super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
     @Override
@@ -479,7 +486,7 @@ public class GuiScreenBook extends GuiScreen {
                     j += 13;
                 }
 
-                this.drawTexturedModalRect(this.xPosition, this.yPosition, i, j, 23, 13);
+                this.drawWidgetSprite(this.xPosition, i, j, this.width);
             }
         }
     }
