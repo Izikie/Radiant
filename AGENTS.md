@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the link confirmation from in-game chat using 26.3's `ConfirmLinkScreen`
-  as the reference. Verify the confirmation in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `6cca6cff` matched 109/109 populated frames
+- **Next step.** Port the sleeping chat screen's Leave Bed button using 26.3's `InBedChatScreen`
+  as the reference. Verify the screen in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `097aa182` matched 109/109 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-mudlomgs`). The [Delete Server fixture](renderer-port/docs/history/delete-server-confirmation.md)
-  matched 481/481 populated frames, including 48 with the confirmation visible.
-- **Remaining gap.** The chat link confirmation, other screen content, later overlays and frame composition
+  errors (`run-nowl47d7`). The [chat link fixture](renderer-port/docs/history/chat-link-confirmation.md)
+  matched 387/387 populated frames, including 96 with the confirmation visible.
+- **Remaining gap.** The sleeping chat screen, other screen content, later overlays and frame composition
   still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
