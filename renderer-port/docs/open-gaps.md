@@ -11,6 +11,8 @@ The short-window overlay message camera sweep had three one-pixel differences ou
 The initial HUD title production check had one differing display-list world pixel while the title was inactive.
 The tab icon pass's hotbar regression had a display-list render-regions frame with one-level green
 differences on 717 first-person hand pixels.
+The first production check with both windows hidden (`run-l50ufewf`) had one VBO frame with one-level
+red differences on 156 pixels in the lower right. The four-mode rerun matched 107/107 frames (`run-6_u0kulg`).
 The slot fixture with a mouse-following preview had one display-list render-regions frame with two differing
 player preview pixels outside the slot content. The tab and destroy-slot tooltip fixture with a mouse-following
 preview had one display-list render-regions frame with a four-level green difference on one player preview pixel.
