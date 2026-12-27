@@ -18,13 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the sleeping chat screen's Leave Bed button using 26.3's `InBedChatScreen`
-  as the reference. Verify the screen in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `097aa182` matched 109/109 populated frames
-  after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-nowl47d7`). The [chat link fixture](renderer-port/docs/history/chat-link-confirmation.md)
-  matched 387/387 populated frames, including 96 with the confirmation visible.
-- **Remaining gap.** The sleeping chat screen, other screen content, later overlays and frame composition
+- **Next step.** Port the book screen using 26.3's `BookViewScreen` and `BookEditScreen`. Verify it in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `14285fc0` matched 106/106 populated frames
+  across all four configurations with zero differing RGB pixels and zero Vulkan validation errors (`run-cev9vu33`).
+  The [sleeping chat fixture](renderer-port/docs/history/sleeping-chat.md) matched 198/198 populated frames,
+  including 20 with Leave Bed visible.
+- **Remaining gap.** Other screen content, later overlays and frame composition
   still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
