@@ -86,7 +86,9 @@ def compare(directory, modes, *, no_validation=False, init_script=(), warmup=0, 
         profile.mkdir()
         vbo = "true" if mode.startswith("vbo") else "false"
         regions = "true" if mode.endswith("-regions") else "false"
-        (profile / "options.txt").write_text(f"useVbo:{vbo}\nfboEnable:true\n", encoding="ascii")
+        (profile / "options.txt").write_text(
+            f"useVbo:{vbo}\nfboEnable:true\nsoundCategory_master:0.0\n", encoding="ascii"
+        )
         (profile / "optionsof.txt").write_text(f"ofRenderRegions:{regions}\n", encoding="ascii")
         command = list(GRADLE)
         for script in init_script:
