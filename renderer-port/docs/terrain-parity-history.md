@@ -90,6 +90,7 @@
 - <a id="chat-link-confirmation"></a>[In-game chat link confirmation](history/chat-link-confirmation.md) · `097aa182` (387 exact fixture frames across all four configurations, including 96 with the confirmation visible)
 - <a id="sleeping-chat"></a>[Sleeping chat Leave Bed button](history/sleeping-chat.md) · `14285fc0` (198 exact fixture frames across all four configurations, including 20 with Leave Bed visible)
 - <a id="book-screen"></a>[In-game book screen](history/book-screen.md) · `8d782271` (162 exact fixture frames across all four configurations, including 80 with the book visible)
+- <a id="sign-editor"></a>[In-game sign editor](history/sign-editor.md) · `412baa6e` (209 exact fixture frames across all four configurations, including 64 with the editor visible)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)
