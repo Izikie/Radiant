@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the anvil screen using 26.3's `AnvilScreen` and `ItemCombinerScreen`. Verify it in all
-  four configurations.
-- **Last verified renderer commit.** Production `check.py` at `104dd3a4` matched 101/101 populated frames
+- **Next step.** Port the crafting table screen using 26.3's `CraftingScreen` and the shared container
+  extraction. Verify it in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `97cd1130` matched 96/96 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-nq6ep4on`). The [command block editor fixture](renderer-port/docs/history/command-block-editor.md)
-  matched 248/248 populated frames, including 72 with the editor visible.
+  validation errors (`run-9i1d3zc8`). The [anvil fixture](renderer-port/docs/history/anvil-screen.md)
+  matched 137/137 populated frames, including 56 with the anvil visible.
 - **Remaining gap.** Other screen content, later overlays and frame composition
   still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
