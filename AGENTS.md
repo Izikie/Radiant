@@ -18,14 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the crafting table screen using 26.3's `CraftingScreen` and the shared container
-  extraction. Verify it in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `97cd1130` matched 96/96 populated frames
+- **Next step.** Port the single and double chest screen using 26.3's `ContainerScreen` and the shared
+  container extraction. Verify it in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `ba95264d` matched 105/105 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-9i1d3zc8`). The [anvil fixture](renderer-port/docs/history/anvil-screen.md)
-  matched 137/137 populated frames, including 56 with the anvil visible.
-- **Remaining gap.** Other screen content, later overlays and frame composition
-  still need parity.
+  validation errors (`run-l5sosygm`). The [crafting table fixture](renderer-port/docs/history/crafting-table-screen.md)
+  matched 137/137 populated frames, including 40 with the table visible.
+- **Remaining gap.** Chest and other screen content, later overlays and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
