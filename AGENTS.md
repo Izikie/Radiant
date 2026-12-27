@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the Delete Server confirmation from in-game Multiplayer using 26.3's `ConfirmScreen`
+- **Next step.** Port the link confirmation from in-game chat using 26.3's `ConfirmLinkScreen`
   as the reference. Verify the confirmation in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `97716a19` matched 61/61 populated frames
+- **Last verified renderer commit.** Production `check.py` at `6cca6cff` matched 109/109 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan validation
-  errors (`run-z54xpb16`). The [Add Server and Edit Server fixture](renderer-port/docs/history/server-form.md)
-  matched 313/313 populated frames, including 48 with Add Server and 45 with Edit Server visible.
-- **Remaining gap.** The Delete Server confirmation, other screen content, later overlays and frame composition
+  errors (`run-mudlomgs`). The [Delete Server fixture](renderer-port/docs/history/delete-server-confirmation.md)
+  matched 481/481 populated frames, including 48 with the confirmation visible.
+- **Remaining gap.** The chat link confirmation, other screen content, later overlays and frame composition
   still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
