@@ -6,6 +6,7 @@ import net.minecraft.command.server.CommandBlockLogic;
 import net.minecraft.network.packet.api.PacketBuffer;
 import net.minecraft.network.packet.impl.play.client.C17PacketCustomPayload;
 import net.radiant.lwjgl.input.Keyboard;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -106,6 +107,13 @@ public class GuiCommandBlock extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.extractRenderState();
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
+    }
+
+    private void extractRenderState() {
         this.drawCenteredString(this.fontRendererObj, I18n.format("advMode.setCommand"), this.width / 2, 20, 16777215);
         this.drawString(this.fontRendererObj, I18n.format("advMode.command"), this.width / 2 - 150, 37, 10526880);
         this.commandTextField.drawTextBox();
@@ -122,8 +130,6 @@ public class GuiCommandBlock extends GuiScreen {
             this.drawString(this.fontRendererObj, I18n.format("advMode.previousOutput"), this.width / 2 - 150, i, 10526880);
             this.previousOutputTextField.drawTextBox();
         }
-
-        super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
     private void func_175388_a() {
