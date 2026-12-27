@@ -18,11 +18,11 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the book screen using 26.3's `BookViewScreen` and `BookEditScreen`. Verify it in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `14285fc0` matched 106/106 populated frames
-  across all four configurations with zero differing RGB pixels and zero Vulkan validation errors (`run-cev9vu33`).
-  The [sleeping chat fixture](renderer-port/docs/history/sleeping-chat.md) matched 198/198 populated frames,
-  including 20 with Leave Bed visible.
+- **Next step.** Port the sign editor using 26.3's `AbstractSignEditScreen` and `SignEditScreen`. Verify it in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `8d782271` matched 107/107 populated frames
+  across all four configurations with zero differing RGB pixels and zero Vulkan validation errors (`run-tvf2bi3e`).
+  The [book fixture](renderer-port/docs/history/book-screen.md) matched 162/162 populated frames,
+  including 80 with the book visible.
 - **Remaining gap.** Other screen content, later overlays and frame composition
   still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
