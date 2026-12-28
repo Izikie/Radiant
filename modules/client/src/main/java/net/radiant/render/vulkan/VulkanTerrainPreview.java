@@ -1,5 +1,6 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
@@ -660,16 +661,21 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void extractEntityInInventoryFollowsMouse(Runnable render) {
-        extractGuiEntity(gui -> gui.screenBackground, render);
+        extractGuiEntity(gui -> gui.screenBackground, null, render);
     }
 
     public static void extractSignPreview(Runnable render) {
         // The sign writes depth in front of the Done button if they overlap on a short window.
-        extractGuiEntity(gui -> gui.screenContent, render);
+        extractGuiEntity(gui -> gui.screenContent, null, render);
+    }
+
+    public static void extractEnchantmentBook(int x, int y, int width, int height, Runnable render) {
+        extractGuiEntity(gui -> gui.screenBackground, new RenderArea(x, y, width, height),
+                () -> withLivingModelLayer(render));
     }
 
     private static void extractGuiEntity(
-            Function<VulkanGuiRenderer.RenderState, List<VulkanGuiRenderer.Blit>> layer, Runnable render) {
+            Function<VulkanGuiRenderer.RenderState, List<VulkanGuiRenderer.Blit>> layer, RenderArea viewport, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
@@ -687,6 +693,9 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             var gui = preview.terrain.gui;
             gui.entity = model;
             gui.entityLayer = layer.apply(gui);
+            gui.entityViewport = viewport;
+            // The book is composed between the panel and the offer rows.
+            gui.entityBlitIndex = viewport == null ? -1 : gui.entityLayer.size();
         }
     }
 

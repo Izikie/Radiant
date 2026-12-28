@@ -26,7 +26,7 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
     private GpuSampler sampler;
     private ItemFeatureRenderer.Batch model;
     private RenderArea bounds;
-    private int screenWidth, screenHeight;
+    private RenderArea viewport;
 
     VulkanGuiEntityRenderer(VulkanDevice device, int colorFormat, int depthFormat) {
         this.device = device;
@@ -39,16 +39,16 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
         bounds = null;
         if (model == null) return;
         // The legacy preview can extend past its backdrop, including held items and armor.
-        var screen = model.screenBounds(width, height);
+        viewport = state.entityViewport == null ? new RenderArea(0, 0, width, height) : state.entityViewport;
+        var screen = model.screenBounds(viewport, width, height);
         if (screen.width() == 0 || screen.height() == 0) return;
         bounds = screen;
-        screenWidth = width;
-        screenHeight = height;
         ensureTargets(screen.width(), screen.height());
 
         float u = (float) screen.width() / color.view().getWidth(0);
         float v = (float) screen.height() / color.view().getHeight(0);
-        state.entityLayer.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.PICTURE_IN_PICTURE, null,
+        int index = state.entityBlitIndex < 0 ? state.entityLayer.size() : state.entityBlitIndex;
+        state.entityLayer.add(index, new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.PICTURE_IN_PICTURE, null,
                 (float) screen.x() / width, (float) (height - screen.y() - screen.height()) / height,
                 (float) (screen.x() + screen.width()) / width, (float) (height - screen.y()) / height,
                 0, v, u, 0, 1, 1, 1, 1, 0));
@@ -75,7 +75,8 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
             var pass = (VulkanRenderPass) encoder.createRenderPass(output.get());
             try {
                 var area = new RenderArea(0, 0, bounds.width(), bounds.height());
-                VulkanGraphics.viewport(stack, pass.commandBuffer(), -bounds.x(), -bounds.y(), screenWidth, screenHeight, area);
+                VulkanGraphics.viewport(stack, pass.commandBuffer(), viewport.x() - bounds.x(), viewport.y() - bounds.y(),
+                        viewport.width(), viewport.height(), area);
                 items.drawGuiEntity(pass, terrain, indices, atlas, lightmap, model, area);
             } finally {
                 encoder.submitRenderPass();

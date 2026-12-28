@@ -179,14 +179,18 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
 
         RenderArea screenBounds(int width, int height) {
+            return screenBounds(new RenderArea(0, 0, width, height), width, height);
+        }
+
+        RenderArea screenBounds(RenderArea viewport, int width, int height) {
             float minX = width, minY = height, maxX = 0, maxY = 0;
             var position = new Vector4f();
             for (Submit model : models) {
                 for (int i = 0; i < model.quads.length; i += WORDS_PER_VERTEX) {
                     model.pose.project(position.set(Float.intBitsToFloat(model.quads[i]),
                             Float.intBitsToFloat(model.quads[i + 1]), Float.intBitsToFloat(model.quads[i + 2]), 1));
-                    float x = (position.x / position.w * 0.5F + 0.5F) * width;
-                    float y = (position.y / position.w * 0.5F + 0.5F) * height;
+                    float x = viewport.x() + (position.x / position.w * 0.5F + 0.5F) * viewport.width();
+                    float y = viewport.y() + (position.y / position.w * 0.5F + 0.5F) * viewport.height();
                     minX = Math.min(minX, x);
                     minY = Math.min(minY, y);
                     maxX = Math.max(maxX, x);

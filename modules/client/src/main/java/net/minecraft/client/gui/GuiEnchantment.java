@@ -9,12 +9,14 @@ import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentNameParts;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.ContainerEnchantment;
+import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.chat.Formatting;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.IWorldNameable;
 import net.minecraft.world.World;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.joml.Matrix4f;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -50,9 +52,28 @@ public class GuiEnchantment extends GuiContainer {
     }
 
     @Override
+    protected boolean extractsContainerOverlays() {
+        return true;
+    }
+
+    @Override
+    protected void drawSlot(Slot slot) {
+        VulkanTerrainPreview.extractSlot(this.guiLeft, this.guiTop, () -> super.drawSlot(slot));
+    }
+
+    @Override
+    protected void drawSlotHighlight(int x, int y, int color) {
+        VulkanTerrainPreview.extractSlotHighlightFront(this.guiLeft, this.guiTop, x, y, color,
+                () -> super.drawSlotHighlight(x, y, color));
+        super.drawSlotHighlight(x, y, color);
+    }
+
+    @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        this.fontRendererObj.drawString(this.nameable.displayName().getUnformattedText(), 12, 5, 4210752);
-        this.fontRendererObj.drawString(this.playerInventory.displayName().getUnformattedText(), 8, this.ySize - 96 + 2, 4210752);
+        VulkanTerrainPreview.extractLabels(this.guiLeft, this.guiTop, () -> {
+            this.fontRendererObj.drawString(this.nameable.displayName().getUnformattedText(), 12, 5, 4210752);
+            this.fontRendererObj.drawString(this.playerInventory.displayName().getUnformattedText(), 8, this.ySize - 96 + 2, 4210752);
+        });
     }
 
     @Override
@@ -79,17 +100,27 @@ public class GuiEnchantment extends GuiContainer {
 
     @Override
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.getTextureManager().bindTexture(ENCHANTMENT_TABLE_GUI_TEXTURE);
-        int i = (this.width - this.xSize) / 2;
-        int j = (this.height - this.ySize) / 2;
-        this.drawTexturedModalRect(i, j, 0, 0, this.xSize, this.ySize);
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> {
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            this.mc.getTextureManager().bindTexture(ENCHANTMENT_TABLE_GUI_TEXTURE);
+            drawModalRectWithCustomSizedTexture(this.guiLeft, this.guiTop, 0, 0, this.xSize, this.ySize, 256, 256);
+        });
+
+        ScaledResolution size = new ScaledResolution(this.mc);
+        int scale = size.getScaleFactor();
+        int viewportX = (size.getScaledWidth() - 320) / 2 * scale;
+        int viewportY = (size.getScaledHeight() - 240) / 2 * scale;
+        VulkanTerrainPreview.extractEnchantmentBook(viewportX, viewportY, 320 * scale, 240 * scale,
+                () -> this.drawBook(partialTicks, viewportX, viewportY, scale));
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> this.drawOffers(mouseX, mouseY));
+    }
+
+    private void drawBook(float partialTicks, int viewportX, int viewportY, int scale) {
         GlStateManager.pushMatrix();
         GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.pushMatrix();
         GlStateManager.loadIdentity();
-        ScaledResolution scaledresolution = new ScaledResolution(this.mc);
-        GlStateManager.viewport((scaledresolution.getScaledWidth() - 320) / 2 * scaledresolution.getScaleFactor(), (scaledresolution.getScaledHeight() - 240) / 2 * scaledresolution.getScaleFactor(), 320 * scaledresolution.getScaleFactor(), 240 * scaledresolution.getScaleFactor());
+        GlStateManager.viewport(viewportX, viewportY, 320 * scale, 240 * scale);
         GlStateManager.translate(-0.34F, 0.23F, 0.0F);
 
         Matrix4f projectionMatrix = new Matrix4f().perspective(
@@ -149,50 +180,37 @@ public class GuiEnchantment extends GuiContainer {
         GlStateManager.popMatrix();
         RenderHelper.disableStandardItemLighting();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    private void drawOffers(int mouseX, int mouseY) {
         EnchantmentNameParts.get().reseedRandomGenerator(this.container.xpSeed);
-        int k = this.container.getLapisAmount();
-
-        for (int l = 0; l < 3; ++l) {
-            int i1 = i + 60;
-            int j1 = i1 + 20;
-            int k1 = 86;
-            String s = EnchantmentNameParts.get().generateNewRandomName();
-            this.zLevel = 0.0F;
+        int lapis = this.container.getLapisAmount();
+        int left = this.guiLeft + 60;
+        for (int offer = 0; offer < 3; offer++) {
+            int top = this.guiTop + 14 + 19 * offer;
+            // The legacy name generator advances for every row, including empty ones.
+            String name = EnchantmentNameParts.get().generateNewRandomName();
+            int cost = this.container.enchantLevels[offer];
             this.mc.getTextureManager().bindTexture(ENCHANTMENT_TABLE_GUI_TEXTURE);
-            int l1 = this.container.enchantLevels[l];
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-
-            if (l1 == 0) {
-                this.drawTexturedModalRect(i1, j + 14 + 19 * l, 0, 185, 108, 19);
-            } else {
-                String s1 = "" + l1;
-                FontRenderer fontrenderer = this.mc.standardGalacticFontRenderer;
-                int i2 = 6839882;
-
-                if ((k < l + 1 || this.mc.player.experienceLevel < l1) && !this.mc.player.capabilities.isCreativeMode) {
-                    this.drawTexturedModalRect(i1, j + 14 + 19 * l, 0, 185, 108, 19);
-                    this.drawTexturedModalRect(i1 + 1, j + 15 + 19 * l, 16 * l, 239, 16, 16);
-                    fontrenderer.drawSplitString(s, j1, j + 16 + 19 * l, k1, (i2 & 16711422) >> 1);
-                    i2 = 4226832;
-                } else {
-                    int j2 = mouseX - (i + 60);
-                    int k2 = mouseY - (j + 14 + 19 * l);
-
-                    if (j2 >= 0 && k2 >= 0 && j2 < 108 && k2 < 19) {
-                        this.drawTexturedModalRect(i1, j + 14 + 19 * l, 0, 204, 108, 19);
-                        i2 = 16777088;
-                    } else {
-                        this.drawTexturedModalRect(i1, j + 14 + 19 * l, 0, 166, 108, 19);
-                    }
-
-                    this.drawTexturedModalRect(i1 + 1, j + 15 + 19 * l, 16 * l, 223, 16, 16);
-                    fontrenderer.drawSplitString(s, j1, j + 16 + 19 * l, k1, i2);
-                    i2 = 8453920;
-                }
-
-                fontrenderer = this.mc.fontRendererObj;
-                fontrenderer.drawStringWithShadow(s1, (j1 + 86 - fontrenderer.getStringWidth(s1)), (j + 16 + 19 * l + 7), i2);
+            if (cost == 0) {
+                drawModalRectWithCustomSizedTexture(left, top, 0, 185, 108, 19, 256, 256);
+                continue;
             }
+
+            boolean available = this.mc.player.capabilities.isCreativeMode
+                    || (lapis >= offer + 1 && this.mc.player.experienceLevel >= cost);
+            boolean hovered = mouseX >= left && mouseX < left + 108 && mouseY >= top && mouseY < top + 19;
+            int rowV = available ? (hovered ? 204 : 166) : 185;
+            int iconV = available ? 223 : 239;
+            drawModalRectWithCustomSizedTexture(left, top, 0, rowV, 108, 19, 256, 256);
+            drawModalRectWithCustomSizedTexture(left + 1, top + 1, 16 * offer, iconV, 16, 16, 256, 256);
+
+            int nameColor = available ? (hovered ? 0xFFFF80 : 0x685E4A) : (0x685E4A & 0xFEFEFE) >> 1;
+            this.mc.standardGalacticFontRenderer.drawSplitString(name, left + 20, top + 2, 86, nameColor);
+            String costText = Integer.toString(cost);
+            int costX = left + 106 - this.fontRendererObj.getStringWidth(costText);
+            this.fontRendererObj.drawStringWithShadow(costText, costX, top + 9, available ? 0x80FF20 : 0x407F10);
         }
     }
 
@@ -247,7 +265,7 @@ public class GuiEnchantment extends GuiContainer {
                     }
                 }
 
-                this.drawHoveringText(list, mouseX, mouseY);
+                VulkanTerrainPreview.extractTooltip(() -> this.drawHoveringText(list, mouseX, mouseY));
                 break;
             }
         }
