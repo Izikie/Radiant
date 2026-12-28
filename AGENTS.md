@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the single and double chest screen using 26.3's `ContainerScreen` and the shared
+- **Next step.** Port the hopper screen using 26.3's `HopperScreen` and the shared
   container extraction. Verify it in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `ba95264d` matched 105/105 populated frames
+- **Last verified renderer commit.** Production `check.py` at `89489a3f` matched 103/103 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-l5sosygm`). The [crafting table fixture](renderer-port/docs/history/crafting-table-screen.md)
-  matched 137/137 populated frames, including 40 with the table visible.
-- **Remaining gap.** Chest and other screen content, later overlays and frame composition still need parity.
+  validation errors (`run-199ig6yl`). The [chest fixture](renderer-port/docs/history/chest-screen.md)
+  matched 137/137 populated frames, including 32 single-chest and 32 double-chest frames.
+- **Remaining gap.** Hopper and other screen content, later overlays and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
