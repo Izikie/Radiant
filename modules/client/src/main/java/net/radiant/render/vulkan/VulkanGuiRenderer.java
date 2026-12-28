@@ -143,6 +143,8 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
     enum Pipeline {
         VIGNETTE("Vignette", new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_COLOR, BlendFactor.ONE, BlendFactor.ZERO)),
+        CREDITS_VIGNETTE("Credits vignette",
+                new BlendFunction(BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_COLOR, BlendFactor.ZERO, BlendFactor.ONE_MINUS_SRC_ALPHA)),
         TEXTURED("GUI textured", new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         FILL("GUI fill", null),
         TRANSLUCENT_FILL("GUI translucent fill",

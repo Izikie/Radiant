@@ -835,12 +835,16 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void extractScreenContent(float scale, Runnable render) {
+        extractScreenContent(0, scale, render);
+    }
+
+    public static void extractScreenContent(float y, float scale, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
             return;
         }
-        var pose = scale == 1 ? TextPose.IDENTITY : new TextPose(0, 0, scale);
+        var pose = y == 0 && scale == 1 ? TextPose.IDENTITY : new TextPose(0, y, scale);
         preview.captureHudText(new HudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, pose), render);
     }
 
@@ -868,8 +872,6 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         var capture = preview.hudText;
         if (capture.blits() != preview.terrain.gui.screenContent) return;
 
-        double width = capture.size().getScaledWidth_double();
-        double height = capture.size().getScaledHeight_double();
         var image = textured ? preview.terrain.items.boundTexture() : VulkanGuiRenderer.WHITE;
         var pipeline = VulkanGuiRenderer.Pipeline.FILL;
         if (textured) {
@@ -877,12 +879,39 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         } else if (glIsEnabled(GL_BLEND)) {
             pipeline = VulkanGuiRenderer.Pipeline.PRESERVE_ALPHA_FILL;
         }
+        preview.submitScreenQuad(capture.size(), capture.blits(), pipeline, image, mesh, left, top, right, bottom,
+                minU, minV, maxU, maxV, topColor, bottomColor);
+    }
+
+    public static void submitCreditsBackground(WorldRenderer mesh, int width, int height,
+                                               float maxU, float topV, float bottomV, int color) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        preview.submitScreenQuad(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenBackground, preview.guiTexturePipeline(null),
+                preview.terrain.items.boundTexture(), mesh, 0, 0, width, height, 0, topV, maxU, bottomV, color, color);
+    }
+
+    public static void submitCreditsVignette(WorldRenderer mesh, int width, int height) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        preview.submitScreenQuad(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenContent, VulkanGuiRenderer.Pipeline.CREDITS_VIGNETTE,
+                preview.terrain.items.boundTexture(), mesh, 0, 0, width, height, 0, 0, 1, 1, -1, -1);
+    }
+
+    private void submitScreenQuad(ScaledResolution size, List<VulkanGuiRenderer.Blit> layer, VulkanGuiRenderer.Pipeline pipeline,
+                                  VulkanTextureBindings.Image image, WorldRenderer mesh,
+                                  int left, int top, int right, int bottom,
+                                  float minU, float minV, float maxU, float maxV, int topColor, int bottomColor) {
+        double width = size.getScaledWidth_double();
+        double height = size.getScaledHeight_double();
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
-        capture.blits().add(VulkanGuiRenderer.Blit.tinted(pipeline, image,
+        layer.add(VulkanGuiRenderer.Blit.tinted(pipeline, image,
                 (float) (left / width), (float) (top / height), (float) (right / width), (float) (bottom / height),
                 minU, minV, maxU, maxV, topColor, bottomColor, cutoff));
-        if (preview.comparison != null && preview.comparison.active()) {
-            preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_TEX_COLOR);
+        if (comparison != null && comparison.active()) {
+            comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_TEX_COLOR);
         }
     }
 
