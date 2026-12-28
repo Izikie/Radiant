@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the horse inventory screen using 26.3's `HorseInventoryScreen` and shared container
-  and entity preview extraction. Verify it in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `e0614be2` matched 107/107 populated frames
+- **Next step.** Port the End credits screen using 26.3's `WinScreen` extraction for the background, logo, and
+  scrolling text. Verify it in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `8f49023e` matched 99/99 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-viruz60y`). The [enchanting screen fixture](renderer-port/docs/history/enchantment-screen.md)
-  matched 182/182 populated frames and all 80 frames with the enchanting screen visible.
-- **Remaining gap.** The horse inventory screen, other unported screen content, later overlays and frame composition
+  validation errors (`run-s9b9809j`). The [horse inventory fixture](renderer-port/docs/history/horse-inventory-screen.md)
+  matched 173/173 populated frames and all 56 frames with the horse inventory visible.
+- **Remaining gap.** The End credits screen, other unported screen content, later overlays and frame composition
   still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
