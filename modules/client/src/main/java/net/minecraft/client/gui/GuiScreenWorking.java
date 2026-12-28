@@ -39,6 +39,10 @@ public class GuiScreenWorking extends GuiScreen implements IProgressUpdate {
         this.doneWorking = true;
     }
 
+    public boolean isDoneWorking() {
+        return this.doneWorking;
+    }
+
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         if (this.doneWorking) {

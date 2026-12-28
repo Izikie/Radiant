@@ -3,6 +3,7 @@ package net.radiant.render.vulkan;
 import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiDisconnected;
+import net.minecraft.client.gui.GuiScreenWorking;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -274,7 +275,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void beginWorldlessScreen(Minecraft mc) {
-        if (!(mc.currentScreen instanceof GuiDisconnected)) {
+        boolean working = mc.currentScreen instanceof GuiScreenWorking progress && !progress.isDoneWorking();
+        if (!(mc.currentScreen instanceof GuiDisconnected) && !working) {
             if (active != null) active.suspendPreview();
             return;
         }
