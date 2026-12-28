@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port `GuiDisconnected` using 26.3's `DisconnectedScreen` extraction as the reference.
-  Extend the same-frame comparison to its worldless frame and verify it in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `66ca9e26` matched 106/106 populated frames
+- **Next step.** Extend `GuiScreenWorking` parity to its worldless frame using 26.3's `ProgressScreen`
+  extraction. Verify the default dirt and custom loading backgrounds in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `10b4ea8f` matched 107/107 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-a1h1d6es`). The [resource-pack progress fixture](renderer-port/docs/history/resource-pack-progress-screen.md)
-  matched 158/158 populated frames, including all 36 progress-screen frames and all four close frames.
-- **Remaining gap.** Worldless screens, other unported screen content, later overlays and frame
+  validation errors (`run-yerliwoj`). The [disconnect fixture](renderer-port/docs/history/disconnect-screen.md)
+  matched 156/156 populated frames, including all 48 disconnect frames before joining a world and after unloading it.
+- **Remaining gap.** Other worldless screens, unported screen content, later overlays and frame
   composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.

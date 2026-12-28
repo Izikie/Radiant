@@ -106,6 +106,7 @@
 - <a id="end-credits-screen"></a>[End credits screen](history/end-credits-screen.md) · `7d09555d` (187 exact populated fixture frames, including 64 End credits frames across all four configurations)
 - <a id="terrain-download-screen"></a>[Terrain download screen](history/terrain-download-screen.md) · `f18bf452` (163 exact populated fixture frames, including 48 terrain download frames across all four configurations)
 - <a id="resource-pack-progress-screen"></a>[In-world resource-pack progress screen](history/resource-pack-progress-screen.md) · `66ca9e26` (158 exact fixture frames, including 36 progress frames and four close frames)
+- <a id="disconnect-screen"></a>[Disconnect screen](history/disconnect-screen.md) · `10b4ea8f` (48 exact disconnect frames across all four configurations)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)
