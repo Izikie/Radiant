@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless `GuiConnecting` frame using 26.3's `ConnectScreen` extraction.
-  Verify connecting and authorizing status text and the Cancel button in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `66983d1f` matched 113/113 populated frames
+- **Next step.** Port the worldless Delete Server confirmation using 26.3's `ConfirmScreen` extraction
+  and the existing in-world `GuiYesNo` content extraction. Verify both buttons in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `a294dfde` matched 103/103 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-8psc1k8i`).
-  The [worldless progress fixture](renderer-port/docs/history/worldless-progress-screen.md) matched 113/113
-  populated frames, including all 48 progress frames with default and custom backgrounds (`run-u5dflmxd`).
+  validation errors (`run-ma2kmen7`).
+  The [worldless connecting fixture](renderer-port/docs/history/connecting-screen.md) matched 96/96
+  populated frames, including all 32 connecting-screen frames, and verified eight Cancel actions (`run-irppoz9i`).
 - **Remaining gap.** Other worldless screens, unported screen content, later overlays and frame
   composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
