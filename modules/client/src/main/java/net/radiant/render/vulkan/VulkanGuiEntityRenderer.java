@@ -55,11 +55,11 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
         float bottom = (float) (height - screen.y()) / height;
         int index = state.entityBlitIndex < 0 ? state.entityLayer.size() : state.entityBlitIndex;
         state.entityLayer.add(index, new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.PICTURE_IN_PICTURE, null,
-                left, top, right, bottom, 0, book ? 0 : v, u, book ? v : 0, 1, 1, 1, 1, 0));
+                left, top, right, bottom, 0, v, u, 0, 1, 1, 1, 1, 0));
         if (book) {
             // The legacy title tests at GUI depth against the perspective book.
             state.screenLabels.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.PICTURE_IN_PICTURE_FOREGROUND,
-                    null, left, top, right, bottom, 0, 0, u, v, 1, 1, 1, 1, 0));
+                    null, left, top, right, bottom, 0, v, u, 0, 1, 1, 1, 1, 0));
         }
     }
 
@@ -80,7 +80,8 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
                                                  VulkanGpuBuffer indices, VulkanTexture atlas, VulkanTexture lightmap) {
         var target = RenderPassDescriptor.builder(() -> "GUI entity picture in picture")
                 .withColorAttachment(color.view(), Optional.of(new Vector4f(0)))
-                .withDepthAttachment(depth.view(), OptionalDouble.of(1)).build();
+                // The enchanting panel occupies the GUI plane before the book is drawn.
+                .withDepthAttachment(depth.view(), OptionalDouble.of(book ? 0.5 : 1)).build();
         var framePass = graph.addPass("GUI entity picture in picture");
         var output = framePass.readsAndWrites(graph.importExternal("GUI entity picture in picture", target));
         framePass.executes(() -> {
@@ -88,10 +89,8 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
             var pass = (VulkanRenderPass) encoder.createRenderPass(output.get());
             try {
                 var area = new RenderArea(0, 0, bounds.width(), bounds.height());
-                int viewportY = viewport.y() - bounds.y();
                 VulkanGraphics.viewport(stack, pass.commandBuffer(), viewport.x() - bounds.x(),
-                        book ? bounds.height() - viewportY : viewportY,
-                        viewport.width(), book ? -viewport.height() : viewport.height(), area);
+                        viewport.y() - bounds.y(), viewport.width(), viewport.height(), area);
                 items.drawGuiEntity(pass, terrain, indices, atlas, lightmap, model, area);
             } finally {
                 encoder.submitRenderPass();

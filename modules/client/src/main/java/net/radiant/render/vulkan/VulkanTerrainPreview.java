@@ -682,7 +682,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             return;
         }
         var previous = preview.itemBatch;
-        var model = new ItemFeatureRenderer.Batch(true, viewport != null);
+        var model = new ItemFeatureRenderer.Batch(true);
         preview.itemBatch = model;
         try {
             render.run();
