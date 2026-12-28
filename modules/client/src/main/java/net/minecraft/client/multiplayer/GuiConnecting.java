@@ -12,6 +12,7 @@ import net.minecraft.network.packet.impl.handshake.client.C00Handshake;
 import net.minecraft.network.packet.impl.login.client.C00PacketLoginStart;
 import net.minecraft.util.chat.ChatComponentText;
 import net.minecraft.util.chat.ChatComponentTranslation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -122,14 +123,13 @@ public class GuiConnecting extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        this.drawDefaultBackground();
+        VulkanTerrainPreview.extractScreenBackgroundWidget(this::drawDefaultBackground);
+        VulkanTerrainPreview.extractScreenContent(() -> this.extractContent(mouseX, mouseY, partialTicks));
+    }
 
-        if (this.networkManager == null) {
-            this.drawCenteredString(this.fontRendererObj, I18n.format("connect.connecting"), this.width / 2, this.height / 2 - 50, 16777215);
-        } else {
-            this.drawCenteredString(this.fontRendererObj, I18n.format("connect.authorizing"), this.width / 2, this.height / 2 - 50, 16777215);
-        }
-
+    private void extractContent(int mouseX, int mouseY, float partialTicks) {
+        String status = I18n.format(this.networkManager == null ? "connect.connecting" : "connect.authorizing");
+        this.drawCenteredString(this.fontRendererObj, status, this.width / 2, this.height / 2 - 50, 0xFFFFFF);
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 }

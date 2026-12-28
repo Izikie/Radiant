@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiDisconnected;
 import net.minecraft.client.gui.GuiScreenWorking;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderGlobal;
@@ -276,7 +277,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     public static void beginWorldlessScreen(Minecraft mc) {
         boolean working = mc.currentScreen instanceof GuiScreenWorking progress && !progress.isDoneWorking();
-        if (!(mc.currentScreen instanceof GuiDisconnected) && !working) {
+        if (!(mc.currentScreen instanceof GuiDisconnected) && !(mc.currentScreen instanceof GuiConnecting) && !working) {
             if (active != null) active.suspendPreview();
             return;
         }
