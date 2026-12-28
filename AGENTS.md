@@ -18,13 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the villager trading screen using 26.3's `MerchantScreen` and shared container
-  extraction. Verify it in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `2eb83b77` matched 111/111 populated frames
+- **Next step.** Port the enchanting screen using 26.3's `EnchantmentScreen` and shared container extraction.
+  Verify it in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `01776abe` matched 82/82 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-w7aopxo5`). The [beacon fixture](renderer-port/docs/history/beacon-screen.md) matched 125/125
-  populated frames and all 48 frames with the beacon screen visible.
-- **Remaining gap.** Other screen content, later overlays and frame composition still need parity.
+  validation errors (`run-xh7r2zhp`). The [villager trading fixture](renderer-port/docs/history/merchant-screen.md)
+  matched 183/183 populated frames and all 88 frames with the trading screen visible.
+- **Remaining gap.** The enchanting screen, other unported screen content, later overlays and frame composition
+  still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
