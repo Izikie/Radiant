@@ -20,6 +20,6 @@ The survival inventory background fixture had three single-pixel differences ins
 same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
 The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
 recur in the VBO rerun.
-The worldless comparison covers `GuiDisconnected`. Other worldless screens still need same-frame coverage,
-including the worldless `GuiScreenWorking` backgrounds. Unported screen content and backgrounds, later
-overlays, and the remaining frame composition still need parity.
+The worldless comparison covers `GuiDisconnected` and `GuiScreenWorking` with default and custom backgrounds.
+Other worldless screens, unported screen content and backgrounds, later overlays, and the remaining frame
+composition still need parity.
