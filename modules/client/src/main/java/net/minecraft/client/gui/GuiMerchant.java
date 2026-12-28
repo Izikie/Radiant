@@ -157,7 +157,7 @@ public class GuiMerchant extends GuiContainer {
             GlStateManager.enableColorMaterial();
             GlStateManager.enableLighting();
             this.itemRender.zLevel = 100.0F;
-            VulkanTerrainPreview.extractScreenContent(() -> {
+            VulkanTerrainPreview.extractContentAfterSlotTooltip(() -> {
                 this.drawOfferItem(recipe.getItemToBuy(), 36);
                 if (recipe.hasSecondItemToBuy()) {
                     this.drawOfferItem(recipe.getSecondItemToBuy(), 62);
