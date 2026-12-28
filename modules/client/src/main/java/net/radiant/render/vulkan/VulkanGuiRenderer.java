@@ -64,6 +64,18 @@ final class VulkanGuiRenderer implements AutoCloseable {
                 if (color.a <= cutoff) discard;
             }
             """;
+    private static final String FOREGROUND_FRAGMENT = """
+            #version 450
+            layout(set=0, binding=0) uniform sampler2D Sampler0;
+            layout(set=0, binding=1) uniform sampler2D ModelDepth;
+            layout(location=0) in vec2 texCoord;
+            layout(location=0) out vec4 color;
+
+            void main() {
+                if (textureLod(ModelDepth, texCoord, 0.0).r >= 0.5) discard;
+                color = textureLod(Sampler0, texCoord, 0.0);
+            }
+            """;
 
     // A blit with no standalone image samples the animated block atlas.
     record Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
@@ -151,6 +163,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         ITEM_ATLAS_STRAIGHT_DEPTH("GUI straight-alpha item atlas with depth", ITEM_ATLAS_STRAIGHT.blend,
                 new DepthStencilState(CompareOp.ALWAYS_PASS, true)),
         PICTURE_IN_PICTURE("GUI premultiplied picture in picture", BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA),
+        PICTURE_IN_PICTURE_FOREGROUND("GUI picture in picture foreground", PICTURE_IN_PICTURE.blend),
         INVERT("GUI invert", BlendFunction.INVERT),
         TEXT_HIGHLIGHT("GUI text highlight", BlendFunction.ADDITIVE);
 
@@ -266,16 +279,21 @@ final class VulkanGuiRenderer implements AutoCloseable {
     VulkanGuiRenderer(VulkanDevice device, int colorFormat, int depthFormat) {
         this.device = device;
         try (var vertex = VulkanGraphics.spirvModule(VERTEX, ShaderType.VERTEX, shaderc_glsl_vertex_shader, "gui_blit.vert");
-             var fragment = VulkanGraphics.spirvModule(FRAGMENT, ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "gui_blit.frag")) {
+             var fragment = VulkanGraphics.spirvModule(FRAGMENT, ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "gui_blit.frag");
+             var foreground = VulkanGraphics.spirvModule(FOREGROUND_FRAGMENT, ShaderType.FRAGMENT,
+                     shaderc_glsl_fragment_shader, "gui_pip_foreground.frag")) {
             for (Pipeline type : Pipeline.values()) {
+                boolean testsModelDepth = type == Pipeline.PICTURE_IN_PICTURE_FOREGROUND;
+                var sampler = new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER);
                 var pipeline = new CreateInfo(type.label, List.of(new CreateInfo.Shader("GUI blit", "main", vertex),
-                        new CreateInfo.Shader("GUI blit", "main", fragment)),
+                        new CreateInfo.Shader("GUI blit", "main", testsModelDepth ? foreground : fragment)),
                         List.of(new CreateInfo.VertexBuffer(0, STRIDE, 0)),
                         List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RG32_FLOAT),
                                 new CreateInfo.AttribBinding(0, 1, 2 * Float.BYTES, GpuFormat.RG32_FLOAT),
                                 new CreateInfo.AttribBinding(0, 2, 4 * Float.BYTES, GpuFormat.RGBA32_FLOAT),
                                 new CreateInfo.AttribBinding(0, 3, 8 * Float.BYTES, GpuFormat.R32_FLOAT)),
-                        List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)),
+                        testsModelDepth ? List.of(sampler,
+                                new BindGroupLayout.UniformDescription("ModelDepth", UniformType.COMBINED_IMAGE_SAMPLER)) : List.of(sampler),
                         0, type.depth, PolygonMode.FILL, false,
                         List.of(type.blend == null ? ColorTargetState.DEFAULT : new ColorTargetState(type.blend)),
                         PrimitiveTopology.TRIANGLES);
@@ -362,11 +380,14 @@ final class VulkanGuiRenderer implements AutoCloseable {
             TextureViewAndSampler texture = switch (blit.pipeline()) {
                 case ITEM_ATLAS, ITEM_ATLAS_DEPTH -> itemAtlas.binding(false);
                 case ITEM_ATLAS_STRAIGHT, ITEM_ATLAS_STRAIGHT_DEPTH, ITEM_ATLAS_GLINT -> itemAtlas.binding(true);
-                case PICTURE_IN_PICTURE -> entityRenderer.binding();
+                case PICTURE_IN_PICTURE, PICTURE_IN_PICTURE_FOREGROUND -> entityRenderer.binding();
                 default -> (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
             };
             pass.setPipeline(pipelines.get(blit.pipeline()));
             pass.setUniform(0, texture);
+            if (blit.pipeline() == Pipeline.PICTURE_IN_PICTURE_FOREGROUND) {
+                pass.setUniform(1, entityRenderer.depthBinding());
+            }
             pass.setVertexBuffer(0, vertices.slice(index * QUAD_BYTES, QUAD_BYTES));
             pass.drawIndexed(6, 1, 0, 0, 0);
         }

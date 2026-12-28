@@ -109,6 +109,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     static final class Batch {
         private final List<Submit> models = new ArrayList<>();
         private final boolean captureLightmapState;
+        private final boolean invertedViewport;
         private int bytes;
         private int colorOffset;
         private int firstVertex;
@@ -118,7 +119,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
 
         Batch(boolean captureLightmapState) {
+            this(captureLightmapState, false);
+        }
+
+        Batch(boolean captureLightmapState, boolean invertedViewport) {
             this.captureLightmapState = captureLightmapState;
+            this.invertedViewport = invertedViewport;
         }
 
         int vertexCount() {
@@ -841,6 +847,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     || material == Material.FRAMED_COMPASS
                     || material == Material.MAP_OPAQUE || material == Material.MAP_PIXELS)) {
                 cullMode = currentCullMode();
+                if (batch.invertedViewport && cullMode != VK_CULL_MODE_NONE) {
+                    cullMode = cullMode == VK_CULL_MODE_FRONT_BIT ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_FRONT_BIT;
+                }
             }
             boolean lightmapped = !batch.captureLightmapState || lightmapEnabled();
             batch.models.add(new Submit(pose, blockLight, skyLight, quads, material, texture, mipmapped, lightmapped, tint, overlay, cullMode));

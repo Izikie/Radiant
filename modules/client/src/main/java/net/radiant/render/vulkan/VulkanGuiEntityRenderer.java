@@ -27,6 +27,7 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
     private ItemFeatureRenderer.Batch model;
     private RenderArea bounds;
     private RenderArea viewport;
+    private boolean book;
 
     VulkanGuiEntityRenderer(VulkanDevice device, int colorFormat, int depthFormat) {
         this.device = device;
@@ -39,7 +40,8 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
         bounds = null;
         if (model == null) return;
         // The legacy preview can extend past its backdrop, including held items and armor.
-        viewport = state.entityViewport == null ? new RenderArea(0, 0, width, height) : state.entityViewport;
+        book = state.entityViewport != null;
+        viewport = book ? state.entityViewport : new RenderArea(0, 0, width, height);
         var screen = model.screenBounds(viewport, width, height);
         if (screen.width() == 0 || screen.height() == 0) return;
         bounds = screen;
@@ -47,11 +49,18 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
 
         float u = (float) screen.width() / color.view().getWidth(0);
         float v = (float) screen.height() / color.view().getHeight(0);
+        float left = (float) screen.x() / width;
+        float top = (float) (height - screen.y() - screen.height()) / height;
+        float right = (float) (screen.x() + screen.width()) / width;
+        float bottom = (float) (height - screen.y()) / height;
         int index = state.entityBlitIndex < 0 ? state.entityLayer.size() : state.entityBlitIndex;
         state.entityLayer.add(index, new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.PICTURE_IN_PICTURE, null,
-                (float) screen.x() / width, (float) (height - screen.y() - screen.height()) / height,
-                (float) (screen.x() + screen.width()) / width, (float) (height - screen.y()) / height,
-                0, v, u, 0, 1, 1, 1, 1, 0));
+                left, top, right, bottom, 0, book ? 0 : v, u, book ? v : 0, 1, 1, 1, 1, 0));
+        if (book) {
+            // The legacy title tests at GUI depth against the perspective book.
+            state.screenLabels.add(new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.PICTURE_IN_PICTURE_FOREGROUND,
+                    null, left, top, right, bottom, 0, 0, u, v, 1, 1, 1, 1, 0));
+        }
     }
 
     boolean isEmpty() {
@@ -60,6 +69,10 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
 
     TextureViewAndSampler binding() {
         return new TextureViewAndSampler(color.view(), sampler);
+    }
+
+    TextureViewAndSampler depthBinding() {
+        return new TextureViewAndSampler(depth.view(), sampler);
     }
 
     ResourceHandle<RenderPassDescriptor> addPass(FrameGraphBuilder graph, MemoryStack stack,
@@ -75,8 +88,10 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
             var pass = (VulkanRenderPass) encoder.createRenderPass(output.get());
             try {
                 var area = new RenderArea(0, 0, bounds.width(), bounds.height());
-                VulkanGraphics.viewport(stack, pass.commandBuffer(), viewport.x() - bounds.x(), viewport.y() - bounds.y(),
-                        viewport.width(), viewport.height(), area);
+                int viewportY = viewport.y() - bounds.y();
+                VulkanGraphics.viewport(stack, pass.commandBuffer(), viewport.x() - bounds.x(),
+                        book ? bounds.height() - viewportY : viewportY,
+                        viewport.width(), book ? -viewport.height() : viewport.height(), area);
                 items.drawGuiEntity(pass, terrain, indices, atlas, lightmap, model, area);
             } finally {
                 encoder.submitRenderPass();
@@ -102,7 +117,7 @@ final class VulkanGuiEntityRenderer implements AutoCloseable {
         color = RenderPearlPlatform.createTarget(device, "GUI entity color", colorFormat, colorFormat, GpuFormat.RGBA8_UNORM,
                 width, height, GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING);
         depth = RenderPearlPlatform.createTarget(device, "GUI entity depth", depthFormat, depthFormat, GpuFormat.D32_FLOAT,
-                width, height, GpuTexture.USAGE_RENDER_ATTACHMENT);
+                width, height, GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING);
     }
 
     @Override
