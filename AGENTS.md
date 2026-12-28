@@ -18,14 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the terrain download screen using 26.3's `LevelLoadingScreen` extraction as the reference
-  for the background and status text. Verify it in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `7d09555d` matched 112/112 populated frames
+- **Next step.** Port the in-world resource-pack progress screen in `GuiScreenWorking` using 26.3's
+  `ProgressScreen` extraction as the reference. Verify it in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `f18bf452` matched 100/100 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-x2aqmxa2`). The [End credits fixture](renderer-port/docs/history/end-credits-screen.md)
-  matched 187/187 populated frames, including all 64 frames with the End credits visible.
-- **Remaining gap.** The terrain download screen, other unported screen content, later overlays and frame composition
-  still need parity.
+  validation errors (`run-30n6kudd`). The [terrain download fixture](renderer-port/docs/history/terrain-download-screen.md)
+  matched 163/163 populated frames, including all 48 frames with the terrain download screen visible.
+- **Remaining gap.** Unported screen content, later overlays and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
