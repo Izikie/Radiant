@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the enchanting screen using 26.3's `EnchantmentScreen` and shared container extraction.
-  Verify it in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `01776abe` matched 82/82 populated frames
+- **Next step.** Port the horse inventory screen using 26.3's `HorseInventoryScreen` and shared container
+  and entity preview extraction. Verify it in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `e0614be2` matched 107/107 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-xh7r2zhp`). The [villager trading fixture](renderer-port/docs/history/merchant-screen.md)
-  matched 183/183 populated frames and all 88 frames with the trading screen visible.
-- **Remaining gap.** The enchanting screen, other unported screen content, later overlays and frame composition
+  validation errors (`run-viruz60y`). The [enchanting screen fixture](renderer-port/docs/history/enchantment-screen.md)
+  matched 182/182 populated frames and all 80 frames with the enchanting screen visible.
+- **Remaining gap.** The horse inventory screen, other unported screen content, later overlays and frame composition
   still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
