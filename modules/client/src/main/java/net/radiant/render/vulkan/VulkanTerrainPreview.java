@@ -908,13 +908,16 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void extractGuiItem(Runnable model, Runnable decorations) {
+        extractGuiItem(model);
+        extractGuiItemDecorations(decorations);
+    }
+
+    public static void extractGuiItemDecorations(Runnable decorations) {
         var preview = active;
         if (preview == null || preview.hudText == null) {
-            model.run();
             decorations.run();
             return;
         }
-        preview.captureGuiItem(preview.hudText.blits(), model);
         preview.captureItemDecorations(preview.hudText, decorations);
     }
 

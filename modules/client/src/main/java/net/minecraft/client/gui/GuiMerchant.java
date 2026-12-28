@@ -179,8 +179,10 @@ public class GuiMerchant extends GuiContainer {
     private void drawOfferItem(ItemStack stack, int relativeX) {
         int x = this.guiLeft + relativeX;
         int y = this.guiTop + 24;
-        VulkanTerrainPreview.extractGuiItem(() -> this.itemRender.renderItemAndEffectIntoGUI(stack, x, y),
-                () -> this.itemRender.renderItemOverlays(this.fontRendererObj, stack, x, y));
+        VulkanTerrainPreview.extractGuiItem(() -> this.itemRender.renderItemAndEffectIntoGUI(stack, x, y));
+        // The legacy offer model depth-tests against the carried item. Its decorations draw over it.
+        VulkanTerrainPreview.extractTooltip(() -> VulkanTerrainPreview.extractGuiItemDecorations(
+                () -> this.itemRender.renderItemOverlays(this.fontRendererObj, stack, x, y)));
     }
 
     private void drawOfferTooltip(MerchantRecipe recipe, int mouseX, int mouseY) {
