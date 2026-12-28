@@ -9,6 +9,7 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.IMerchant;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.ContainerMerchant;
+import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.api.PacketBuffer;
 import net.minecraft.network.packet.impl.play.client.C17PacketCustomPayload;
@@ -17,6 +18,7 @@ import net.minecraft.util.chat.IChatComponent;
 import net.minecraft.world.World;
 import net.minecraft.world.village.MerchantRecipe;
 import net.minecraft.world.village.MerchantRecipeList;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,10 +51,34 @@ public class GuiMerchant extends GuiContainer {
     }
 
     @Override
+    protected void drawButtons(int mouseX, int mouseY) {
+        VulkanTerrainPreview.extractScreenContent(() -> super.drawButtons(mouseX, mouseY));
+    }
+
+    @Override
+    protected boolean extractsContainerOverlays() {
+        return true;
+    }
+
+    @Override
+    protected void drawSlot(Slot slot) {
+        VulkanTerrainPreview.extractSlot(this.guiLeft, this.guiTop, () -> super.drawSlot(slot));
+    }
+
+    @Override
+    protected void drawSlotHighlight(int x, int y, int color) {
+        VulkanTerrainPreview.extractSlotHighlightFront(this.guiLeft, this.guiTop, x, y, color,
+                () -> super.drawSlotHighlight(x, y, color));
+        super.drawSlotHighlight(x, y, color);
+    }
+
+    @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        String s = this.chatComponent.getUnformattedText();
-        this.fontRendererObj.drawString(s, this.xSize / 2 - this.fontRendererObj.getStringWidth(s) / 2, 6, 4210752);
-        this.fontRendererObj.drawString(I18n.format("container.inventory"), 8, this.ySize - 96 + 2, 4210752);
+        VulkanTerrainPreview.extractLabels(this.guiLeft, this.guiTop, () -> {
+            String title = this.chatComponent.getUnformattedText();
+            this.fontRendererObj.drawString(title, this.xSize / 2 - this.fontRendererObj.getStringWidth(title) / 2, 6, 4210752);
+            this.fontRendererObj.drawString(I18n.format("container.inventory"), 8, this.ySize - 96 + 2, 4210752);
+        });
     }
 
     @Override
@@ -99,45 +125,31 @@ public class GuiMerchant extends GuiContainer {
 
     @Override
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.getTextureManager().bindTexture(MERCHANT_GUI_TEXTURE);
-        int i = (this.width - this.xSize) / 2;
-        int j = (this.height - this.ySize) / 2;
-        this.drawTexturedModalRect(i, j, 0, 0, this.xSize, this.ySize);
-        MerchantRecipeList merchantrecipelist = this.merchant.getRecipes(this.mc.player);
-
-        if (merchantrecipelist != null && !merchantrecipelist.isEmpty()) {
-            int k = this.selectedMerchantRecipe;
-
-            if (k < 0 || k >= merchantrecipelist.size()) {
-                return;
-            }
-
-            MerchantRecipe merchantrecipe = merchantrecipelist.get(k);
-
-            if (merchantrecipe.isRecipeDisabled()) {
-                this.mc.getTextureManager().bindTexture(MERCHANT_GUI_TEXTURE);
-                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> {
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            this.mc.getTextureManager().bindTexture(MERCHANT_GUI_TEXTURE);
+            drawModalRectWithCustomSizedTexture(this.guiLeft, this.guiTop, 0, 0, this.xSize, this.ySize, 256, 256);
+            MerchantRecipe recipe = this.getSelectedRecipe();
+            if (recipe != null && recipe.isRecipeDisabled()) {
                 GlStateManager.disableLighting();
-                this.drawTexturedModalRect(this.guiLeft + 83, this.guiTop + 21, 212, 0, 28, 21);
-                this.drawTexturedModalRect(this.guiLeft + 83, this.guiTop + 51, 212, 0, 28, 21);
+                drawModalRectWithCustomSizedTexture(this.guiLeft + 83, this.guiTop + 21, 212, 0, 28, 21, 256, 256);
+                drawModalRectWithCustomSizedTexture(this.guiLeft + 83, this.guiTop + 51, 212, 0, 28, 21, 256, 256);
             }
-        }
+        });
+    }
+
+    private MerchantRecipe getSelectedRecipe() {
+        MerchantRecipeList recipes = this.merchant.getRecipes(this.mc.player);
+        int index = this.selectedMerchantRecipe;
+        return recipes != null && index >= 0 && index < recipes.size() ? recipes.get(index) : null;
     }
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         super.drawScreen(mouseX, mouseY, partialTicks);
-        MerchantRecipeList merchantrecipelist = this.merchant.getRecipes(this.mc.player);
+        MerchantRecipe recipe = this.getSelectedRecipe();
 
-        if (merchantrecipelist != null && !merchantrecipelist.isEmpty()) {
-            int i = (this.width - this.xSize) / 2;
-            int j = (this.height - this.ySize) / 2;
-            int k = this.selectedMerchantRecipe;
-            MerchantRecipe merchantrecipe = merchantrecipelist.get(k);
-            ItemStack itemstack = merchantrecipe.getItemToBuy();
-            ItemStack itemstack1 = merchantrecipe.getSecondItemToBuy();
-            ItemStack itemstack2 = merchantrecipe.getItemToSell();
+        if (recipe != null) {
             GlStateManager.pushMatrix();
             RenderHelper.enableGUIStandardItemLighting();
             GlStateManager.disableLighting();
@@ -145,33 +157,43 @@ public class GuiMerchant extends GuiContainer {
             GlStateManager.enableColorMaterial();
             GlStateManager.enableLighting();
             this.itemRender.zLevel = 100.0F;
-            this.itemRender.renderItemAndEffectIntoGUI(itemstack, i + 36, j + 24);
-            this.itemRender.renderItemOverlays(this.fontRendererObj, itemstack, i + 36, j + 24);
-
-            if (itemstack1 != null) {
-                this.itemRender.renderItemAndEffectIntoGUI(itemstack1, i + 62, j + 24);
-                this.itemRender.renderItemOverlays(this.fontRendererObj, itemstack1, i + 62, j + 24);
-            }
-
-            this.itemRender.renderItemAndEffectIntoGUI(itemstack2, i + 120, j + 24);
-            this.itemRender.renderItemOverlays(this.fontRendererObj, itemstack2, i + 120, j + 24);
+            VulkanTerrainPreview.extractScreenContent(() -> {
+                this.drawOfferItem(recipe.getItemToBuy(), 36);
+                if (recipe.hasSecondItemToBuy()) {
+                    this.drawOfferItem(recipe.getSecondItemToBuy(), 62);
+                }
+                this.drawOfferItem(recipe.getItemToSell(), 120);
+            });
             this.itemRender.zLevel = 0.0F;
             GlStateManager.disableLighting();
 
-            if (this.isPointInRegion(36, 24, 16, 16, mouseX, mouseY) && itemstack != null) {
-                this.renderToolTip(itemstack, mouseX, mouseY);
-            } else if (itemstack1 != null && this.isPointInRegion(62, 24, 16, 16, mouseX, mouseY) && itemstack1 != null) {
-                this.renderToolTip(itemstack1, mouseX, mouseY);
-            } else if (itemstack2 != null && this.isPointInRegion(120, 24, 16, 16, mouseX, mouseY) && itemstack2 != null) {
-                this.renderToolTip(itemstack2, mouseX, mouseY);
-            } else if (merchantrecipe.isRecipeDisabled() && (this.isPointInRegion(83, 21, 28, 21, mouseX, mouseY) || this.isPointInRegion(83, 51, 28, 21, mouseX, mouseY))) {
-                this.drawCreativeTabHoveringText(I18n.format("merchant.deprecated"), mouseX, mouseY);
-            }
+            VulkanTerrainPreview.extractTooltip(() -> this.drawOfferTooltip(recipe, mouseX, mouseY));
 
             GlStateManager.popMatrix();
             GlStateManager.enableLighting();
             GlStateManager.enableDepth();
             RenderHelper.enableStandardItemLighting();
+        }
+    }
+
+    private void drawOfferItem(ItemStack stack, int relativeX) {
+        int x = this.guiLeft + relativeX;
+        int y = this.guiTop + 24;
+        VulkanTerrainPreview.extractGuiItem(() -> this.itemRender.renderItemAndEffectIntoGUI(stack, x, y),
+                () -> this.itemRender.renderItemOverlays(this.fontRendererObj, stack, x, y));
+    }
+
+    private void drawOfferTooltip(MerchantRecipe recipe, int mouseX, int mouseY) {
+        if (this.isPointInRegion(36, 24, 16, 16, mouseX, mouseY) && recipe.getItemToBuy() != null) {
+            this.renderToolTip(recipe.getItemToBuy(), mouseX, mouseY);
+        } else if (recipe.hasSecondItemToBuy() && this.isPointInRegion(62, 24, 16, 16, mouseX, mouseY)) {
+            this.renderToolTip(recipe.getSecondItemToBuy(), mouseX, mouseY);
+        } else if (recipe.getItemToSell() != null && this.isPointInRegion(120, 24, 16, 16, mouseX, mouseY)) {
+            this.renderToolTip(recipe.getItemToSell(), mouseX, mouseY);
+        } else if (recipe.isRecipeDisabled()
+                && (this.isPointInRegion(83, 21, 28, 21, mouseX, mouseY)
+                || this.isPointInRegion(83, 51, 28, 21, mouseX, mouseY))) {
+            this.drawCreativeTabHoveringText(I18n.format("merchant.deprecated"), mouseX, mouseY);
         }
     }
 
@@ -206,7 +228,7 @@ public class GuiMerchant extends GuiContainer {
                     i += this.height;
                 }
 
-                this.drawTexturedModalRect(this.xPosition, this.yPosition, j, i, this.width, this.height);
+                drawModalRectWithCustomSizedTexture(this.xPosition, this.yPosition, j, i, this.width, this.height, 256, 256);
             }
         }
     }
