@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 import java.util.Properties;
@@ -131,6 +132,8 @@ public class CustomLoadingScreen {
         worldrenderer.pos(width, height, 0.0D).tex(d3 + d1, d4 + d2).color(255, 255, 255, 255).endVertex();
         worldrenderer.pos(width, 0.0D, 0.0D).tex(d3 + d1, d4).color(255, 255, 255, 255).endVertex();
         worldrenderer.pos(0.0D, 0.0D, 0.0D).tex(d3, d4).color(255, 255, 255, 255).endVertex();
+        VulkanTerrainPreview.submitScreenBackgroundQuad(worldrenderer, width, height,
+                (float) d3, (float) d4, (float) (d3 + d1), (float) (d4 + d2), 0xFFFFFFFF);
         tessellator.draw();
     }
 }

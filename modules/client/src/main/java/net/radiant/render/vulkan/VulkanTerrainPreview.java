@@ -883,13 +883,15 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 minU, minV, maxU, maxV, topColor, bottomColor);
     }
 
-    public static void submitCreditsBackground(WorldRenderer mesh, int width, int height,
-                                               float maxU, float topV, float bottomV, int color) {
+    public static void submitScreenBackgroundQuad(WorldRenderer mesh, int width, int height,
+                                                  float minU, float topV, float maxU, float bottomV, int color) {
         var preview = active;
-        if (preview == null || !preview.frameStarted) return;
+        if (preview == null || preview.hudText == null) return;
+        var capture = preview.hudText;
+        if (capture.blits() != preview.terrain.gui.screenBackground) return;
 
-        preview.submitScreenQuad(new ScaledResolution(Minecraft.get()), preview.terrain.gui.screenBackground, preview.guiTexturePipeline(null),
-                preview.terrain.items.boundTexture(), mesh, 0, 0, width, height, 0, topV, maxU, bottomV, color, color);
+        preview.submitScreenQuad(capture.size(), capture.blits(), preview.guiTexturePipeline(capture),
+                preview.terrain.items.boundTexture(), mesh, 0, 0, width, height, minU, topV, maxU, bottomV, color, color);
     }
 
     public static void submitCreditsVignette(WorldRenderer mesh, int width, int height) {

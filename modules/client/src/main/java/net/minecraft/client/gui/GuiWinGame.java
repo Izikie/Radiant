@@ -119,7 +119,7 @@ public class GuiWinGame extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         float time = this.field_146581_h + partialTicks;
         float scroll = time * this.field_146578_s;
-        this.extractBackground(time, scroll);
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> this.extractBackground(time, scroll));
 
         int left = this.width / 2 - TEXT_WIDTH / 2;
         int logoY = this.height + 50;
@@ -152,7 +152,7 @@ public class GuiWinGame extends GuiScreen {
         mesh.pos(this.width, this.height, this.zLevel).tex(maxU, bottomV).color(shade, shade, shade, 255).endVertex();
         mesh.pos(this.width, 0, this.zLevel).tex(maxU, topV).color(shade, shade, shade, 255).endVertex();
         mesh.pos(0, 0, this.zLevel).tex(0, topV).color(shade, shade, shade, 255).endVertex();
-        VulkanTerrainPreview.submitCreditsBackground(mesh, this.width, this.height, maxU, topV, bottomV,
+        VulkanTerrainPreview.submitScreenBackgroundQuad(mesh, this.width, this.height, 0, topV, maxU, bottomV,
                 0xFF000000 | shade << 16 | shade << 8 | shade);
         tessellator.draw();
     }

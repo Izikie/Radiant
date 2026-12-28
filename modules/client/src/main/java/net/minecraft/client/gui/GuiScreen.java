@@ -448,11 +448,15 @@ public abstract class GuiScreen extends Gui implements GuiYesNoCallback {
         WorldRenderer renderer = tessellator.getWorldRenderer();
         this.mc.getTextureManager().bindTexture(OPTIONS_BACKGROUND);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        float maxU = this.width / 32.0F;
+        float bottomV = this.height / 32.0F + tint;
         renderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        renderer.pos(0.0D, this.height, 0.0D).tex(0.0D, this.height / 32.0F + tint).color(64, 64, 64, 255).endVertex();
-        renderer.pos(this.width, this.height, 0.0D).tex(this.width / 32.0F, this.height / 32.0F + tint).color(64, 64, 64, 255).endVertex();
-        renderer.pos(this.width, 0.0D, 0.0D).tex(this.width / 32.0F, tint).color(64, 64, 64, 255).endVertex();
+        renderer.pos(0.0D, this.height, 0.0D).tex(0.0D, bottomV).color(64, 64, 64, 255).endVertex();
+        renderer.pos(this.width, this.height, 0.0D).tex(maxU, bottomV).color(64, 64, 64, 255).endVertex();
+        renderer.pos(this.width, 0.0D, 0.0D).tex(maxU, tint).color(64, 64, 64, 255).endVertex();
         renderer.pos(0.0D, 0.0D, 0.0D).tex(0.0D, tint).color(64, 64, 64, 255).endVertex();
+        VulkanTerrainPreview.submitScreenBackgroundQuad(renderer, this.width, this.height,
+                0, tint, maxU, bottomV, 0xFF404040);
         tessellator.draw();
     }
 
