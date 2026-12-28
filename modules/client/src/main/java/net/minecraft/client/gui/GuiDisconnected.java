@@ -2,6 +2,7 @@ package net.minecraft.client.gui;
 
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.chat.IChatComponent;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.util.List;
@@ -40,7 +41,11 @@ public class GuiDisconnected extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        this.drawDefaultBackground();
+        VulkanTerrainPreview.extractScreenBackgroundWidget(this::drawDefaultBackground);
+        VulkanTerrainPreview.extractScreenContent(() -> this.extractContent(mouseX, mouseY, partialTicks));
+    }
+
+    private void extractContent(int mouseX, int mouseY, float partialTicks) {
         this.drawCenteredString(this.fontRendererObj, this.reason, this.width / 2, this.height / 2 - this.field_175353_i / 2 - this.fontRendererObj.FONT_HEIGHT * 2, 11184810);
         int i = this.height / 2 - this.field_175353_i / 2;
 

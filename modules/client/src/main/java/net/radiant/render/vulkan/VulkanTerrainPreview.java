@@ -2,6 +2,7 @@ package net.radiant.render.vulkan;
 
 import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiDisconnected;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -60,7 +61,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private final VulkanPresenter presenter;
     private final Map<RenderChunk, VulkanTerrainMeshes.Slice[]> sections = new IdentityHashMap<>();
     private boolean atlasDirty = true;
-    private boolean terrainSubmissionEnabled;
+    private boolean windowActive;
     private int sourceWidth;
     private int sourceHeight;
     private Extraction frame;
@@ -101,6 +102,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private ItemFeatureRenderer.Batch nameTags;
     private float clearRed, clearGreen, clearBlue;
     private TerrainComparison comparison;
+    private int screenFramebuffer = -1;
     private long frames;
     private long drawCalls;
 
@@ -130,8 +132,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 active.sourceHeight = mc.displayHeight;
                 glfwSetWindowSize(active.window, active.sourceWidth, active.sourceHeight);
             }
-            if (!active.terrainSubmissionEnabled) {
-                active.resumeTerrainSubmission();
+            if (!active.windowActive) {
+                active.resumePreview();
             }
             return;
         }
@@ -151,7 +153,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         VulkanTerrainPreview preview = new VulkanTerrainPreview(window, mc.displayWidth, mc.displayHeight);
         try {
             preview.presenter.initialize(Boolean.parseBoolean(System.getProperty("radiant.vulkan.validation", "false")));
-            preview.resumeTerrainSubmission();
+            preview.resumePreview();
             active = preview;
         } catch (RuntimeException | Error e) {
             preview.close();
@@ -237,54 +239,80 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
     public static void leaveWorld() {
         if (active != null) {
-            active.frameStarted = false;
             invalidateTerrain();
-            if (!HIDE_PREVIEW) {
-                glfwHideWindow(active.window);
-            }
-            active.terrainSubmissionEnabled = false;
+            active.suspendPreview();
         }
     }
 
-    private void resumeTerrainSubmission() {
+    private void suspendPreview() {
+        frameStarted = false;
+        if (windowActive && !HIDE_PREVIEW) {
+            glfwHideWindow(window);
+        }
+        windowActive = false;
+    }
+
+    private void resumePreview() {
         if (!HIDE_PREVIEW) {
             glfwShowWindow(window);
         }
-        terrainSubmissionEnabled = true;
+        windowActive = true;
     }
 
     public static void beginWorld(Minecraft mc) {
         openIfNeeded(mc);
         VulkanTerrainPreview preview = active;
         if (preview != null) {
-            preview.clearRed = mc.entityRenderer.fogColorRed;
-            preview.clearGreen = mc.entityRenderer.fogColorGreen;
-            preview.clearBlue = mc.entityRenderer.fogColorBlue;
-            preview.terrain.upperSky = null;
-            preview.terrain.lowerSky = null;
-            preview.terrain.twilight = null;
-            preview.terrain.stars = null;
-            preview.terrain.clouds.visible = false;
-            preview.terrain.outline.bounds = null;
-            preview.terrain.damage.vertices = null;
-            preview.terrain.particles.clear();
-            preview.terrain.items.clear();
-            preview.terrain.gui.clear();
-            preview.terrain.weather.clear();
-            preview.terrain.border.vertices = null;
-            preview.terrain.sun.visible = false;
-            preview.terrain.moon.visible = false;
-            preview.terrain.sourceWidth = preview.sourceWidth;
-            preview.terrain.sourceHeight = preview.sourceHeight;
-            preview.frameStarted = true;
-            preview.frame = null;
-            if (preview.comparison != null) preview.comparison.end();
+            preview.beginFrame(mc.entityRenderer.fogColorRed, mc.entityRenderer.fogColorGreen,
+                    mc.entityRenderer.fogColorBlue);
             if (COMPARE && preview.frames % 47 == 0 && OpenGlHelper.isFramebufferEnabled()) {
                 if (preview.comparison == null) preview.comparison = new TerrainComparison();
                 preview.comparison.begin(preview.sourceWidth, preview.sourceHeight);
                 preview.comparison.copyBackground();
             }
         }
+    }
+
+    public static void beginWorldlessScreen(Minecraft mc) {
+        if (!(mc.currentScreen instanceof GuiDisconnected)) {
+            if (active != null) active.suspendPreview();
+            return;
+        }
+        openIfNeeded(mc);
+        VulkanTerrainPreview preview = active;
+        if (preview != null) {
+            preview.beginFrame(0, 0, 0);
+            if (COMPARE && preview.frames % 47 == 0 && OpenGlHelper.isFramebufferEnabled()) {
+                if (preview.comparison == null) preview.comparison = new TerrainComparison();
+                preview.screenFramebuffer = mc.getFramebuffer().framebufferObject;
+            }
+        }
+    }
+
+    private void beginFrame(float red, float green, float blue) {
+        clearRed = red;
+        clearGreen = green;
+        clearBlue = blue;
+        terrain.upperSky = null;
+        terrain.lowerSky = null;
+        terrain.twilight = null;
+        terrain.stars = null;
+        terrain.clouds.visible = false;
+        terrain.outline.bounds = null;
+        terrain.damage.vertices = null;
+        terrain.particles.clear();
+        terrain.items.clear();
+        terrain.gui.clear();
+        terrain.weather.clear();
+        terrain.border.vertices = null;
+        terrain.sun.visible = false;
+        terrain.moon.visible = false;
+        terrain.sourceWidth = sourceWidth;
+        terrain.sourceHeight = sourceHeight;
+        frameStarted = true;
+        frame = null;
+        screenFramebuffer = -1;
+        if (comparison != null) comparison.end();
     }
 
     public static void skyPlane(boolean upper, int radius, Runnable drawReference) {
@@ -1674,7 +1702,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     static void drawLayer(Minecraft mc, double x, double y, double z, RenderLayer layer, List<RenderChunk> sections,
                           TerrainDrawSubmitter reference) {
         VulkanTerrainPreview preview = active;
-        if (preview == null || !preview.terrainSubmissionEnabled) return;
+        if (preview == null || !preview.windowActive) return;
         if (preview.frame == null) {
             preview.frame = preview.extract(mc, x, y, z);
         }
@@ -1760,12 +1788,16 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
         if (!preview.frameStarted) return;
         preview.frameStarted = false;
-        // A world frame with no submitted sections still replaces the previous terrain image.
         VulkanTerrainScene.Frame frame = preview.frame == null ? null : preview.frame.finish();
         preview.frame = null;
         var compare = preview.comparison;
         var capture = compare != null && compare.active()
                 ? new VulkanPresenter.FrameCapture(preview.sourceWidth, preview.sourceHeight, compare::compare) : null;
+        int screenFramebuffer = preview.screenFramebuffer;
+        if (screenFramebuffer > 0) {
+            capture = new VulkanPresenter.FrameCapture(preview.sourceWidth, preview.sourceHeight,
+                    image -> compare.compareScreen(image, screenFramebuffer));
+        }
         int[] itemLightmap = frame == null && !preview.terrain.items.isEmpty()
                 ? Minecraft.get().entityRenderer.copyTerrainLightmap() : null;
         preview.terrain.setFrame(frame, itemLightmap);

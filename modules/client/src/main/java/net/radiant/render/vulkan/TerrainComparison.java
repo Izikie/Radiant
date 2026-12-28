@@ -22,7 +22,7 @@ import static org.lwjgl.opengl.GL15.glBindBuffer;
 import static org.lwjgl.opengl.GL21.GL_PIXEL_PACK_BUFFER;
 import static org.lwjgl.opengl.GL30.*;
 
-/** Replays the ported passes into an OpenGL reference target in world draw order. */
+/** Compares ported passes against an OpenGL frame. */
 final class TerrainComparison implements AutoCloseable {
     private static final Logger LOGGER = LoggerFactory.getLogger(TerrainComparison.class);
     private final int framebuffer = glGenFramebuffers();
@@ -143,9 +143,13 @@ final class TerrainComparison implements AutoCloseable {
     }
 
     private int[] readColors() {
+        return readColors(framebuffer, width, height);
+    }
+
+    private int[] readColors(int source, int width, int height) {
         int[] pixels = new int[Math.multiplyExact(width, height)];
         int previous = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, source);
         glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
         try {
             glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
@@ -163,7 +167,16 @@ final class TerrainComparison implements AutoCloseable {
     }
 
     void compare(NativeImage vk) {
-        int[] pixels = readColors();
+        compare(vk, readColors(), false);
+    }
+
+    void compareScreen(NativeImage vk, int source) {
+        compare(vk, readColors(source, vk.getWidth(), vk.getHeight()), true);
+    }
+
+    private void compare(NativeImage vk, int[] pixels, boolean worldless) {
+        int width = vk.getWidth();
+        int height = vk.getHeight();
         int[] terrainPixels = beforeLateClouds == null ? pixels : beforeLateClouds;
         int[] opaquePixels = beforeOverlays == null ? terrainPixels : beforeOverlays;
         int mismatches = 0, maximum = 0, visible = 0;
@@ -175,8 +188,11 @@ final class TerrainComparison implements AutoCloseable {
                 int expected = pixels[index];
                 int actual = vk.getPixel(x, y);
                 gl.setPixel(x, y, expected | 0xff000000);
-                if ((background != null && ((opaquePixels[index] ^ background[index]) & 0xffffff) != 0)
-                        || (afterOverlays != null && ((terrainPixels[index] ^ afterOverlays[index]) & 0xffffff) != 0)) visible++;
+                if (worldless ? (expected & 0xffffff) != 0
+                        : (background != null && ((opaquePixels[index] ^ background[index]) & 0xffffff) != 0)
+                        || (afterOverlays != null && ((terrainPixels[index] ^ afterOverlays[index]) & 0xffffff) != 0)) {
+                    visible++;
+                }
                 if (((expected ^ actual) & 0xffffff) == 0) continue;
                 mismatches++;
                 for (int shift = 0; shift <= 16; shift += 8) {

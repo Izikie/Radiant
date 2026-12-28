@@ -1039,6 +1039,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
                 GlStateManager.matrixMode(GL11.GL_MODELVIEW);
                 GlStateManager.loadIdentity();
                 this.setupOverlayRendering();
+                if (VulkanTerrainPreview.ENABLED) VulkanTerrainPreview.beginWorldlessScreen(this.mc);
                 this.renderEndNanoTime = System.nanoTime();
                 TileEntityRendererDispatcher.INSTANCE.renderEngine = this.mc.getTextureManager();
                 TileEntityRendererDispatcher.INSTANCE.fontRenderer = this.mc.fontRendererObj;
