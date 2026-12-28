@@ -96,6 +96,7 @@
 - <a id="crafting-table-screen"></a>[In-game crafting table screen](history/crafting-table-screen.md) · `ba95264d` (137 exact fixture frames across all four configurations, including 40 with the table visible)
 - <a id="chest-screen"></a>[In-game chest screen](history/chest-screen.md) · `89489a3f` (137 exact fixture frames across all four configurations, including 64 with a chest screen visible)
 - <a id="hopper-screen"></a>[In-game hopper screen](history/hopper-screen.md) · `11907e30` (117 exact fixture frames across all four configurations, including 32 with the hopper visible)
+- <a id="dispenser-screen"></a>[In-game dispenser and dropper screens](history/dispenser-screen.md) · `2c246a16` (142 exact populated fixture frames and 64 exact screen frames across all four configurations)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)

@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the dispenser and dropper screen using 26.3's `DispenserScreen` and the shared
-  container extraction. Verify it in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `11907e30` matched 102/102 populated frames
+- **Next step.** Port the furnace screen using 26.3's `FurnaceScreen` and its shared furnace and container
+  extraction. Verify it in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `2c246a16` matched 107/107 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-3646kgor`). The [hopper fixture](renderer-port/docs/history/hopper-screen.md) matched 117/117
-  populated frames, including 32 with the hopper visible.
-- **Remaining gap.** Dispenser, dropper and other screen content, later overlays and frame composition still need parity.
+  validation errors (`run-uh92gx31`). The [dispenser and dropper fixture](renderer-port/docs/history/dispenser-screen.md)
+  matched 142/142 populated frames and all 64 frames with either screen visible.
+- **Remaining gap.** Furnace and other screen content, later overlays and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
