@@ -928,7 +928,17 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void extractSlotTooltip(Runnable render) {
-        extractScreenOverlay(gui -> gui.slotTooltip, render);
+        extractSlotTooltip(0, 0, render);
+    }
+
+    public static void extractSlotTooltip(int left, int top, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        preview.captureHudText(new HudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.slotTooltip,
+                new TextPose(left, top, 1)), render);
     }
 
     public static void extractAnvilNameField(Runnable render) {
@@ -963,10 +973,11 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && layer != preview.terrain.gui.screenContent) return;
 
         var size = preview.hudText.size();
+        var pose = preview.hudText.pose();
         double width = size.getScaledWidth_double();
         double height = size.getScaledHeight_double();
-        layer.add(VulkanGuiRenderer.Blit.gradient((float) (left / width), (float) (top / height),
-                (float) (right / width), (float) (bottom / height), topColor, bottomColor));
+        layer.add(VulkanGuiRenderer.Blit.gradient(pose.screenX(left, width), pose.screenY(top, height),
+                pose.screenX(right, width), pose.screenY(bottom, height), topColor, bottomColor));
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION_COLOR);
         }

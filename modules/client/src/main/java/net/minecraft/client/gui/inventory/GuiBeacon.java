@@ -10,12 +10,15 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.ContainerBeacon;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.Slot;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.packet.api.PacketBuffer;
 import net.minecraft.network.packet.impl.play.client.C17PacketCustomPayload;
 import net.minecraft.potion.Potion;
 import net.minecraft.tileentity.TileEntityBeacon;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -135,14 +138,39 @@ public class GuiBeacon extends GuiContainer {
     }
 
     @Override
+    protected void drawButtons(int mouseX, int mouseY) {
+        VulkanTerrainPreview.extractScreenContent(() -> super.drawButtons(mouseX, mouseY));
+    }
+
+    @Override
+    protected boolean extractsContainerOverlays() {
+        return true;
+    }
+
+    @Override
+    protected void drawSlot(Slot slot) {
+        VulkanTerrainPreview.extractSlot(this.guiLeft, this.guiTop, () -> super.drawSlot(slot));
+    }
+
+    @Override
+    protected void drawSlotHighlight(int x, int y, int color) {
+        VulkanTerrainPreview.extractSlotHighlightFront(this.guiLeft, this.guiTop, x, y, color,
+                () -> super.drawSlotHighlight(x, y, color));
+        super.drawSlotHighlight(x, y, color);
+    }
+
+    @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         RenderHelper.disableStandardItemLighting();
-        this.drawCenteredString(this.fontRendererObj, I18n.format("tile.beacon.primary"), 62, 10, 14737632);
-        this.drawCenteredString(this.fontRendererObj, I18n.format("tile.beacon.secondary"), 169, 10, 14737632);
+        VulkanTerrainPreview.extractLabels(this.guiLeft, this.guiTop, () -> {
+            this.drawCenteredString(this.fontRendererObj, I18n.format("tile.beacon.primary"), 62, 10, 14737632);
+            this.drawCenteredString(this.fontRendererObj, I18n.format("tile.beacon.secondary"), 169, 10, 14737632);
+        });
 
         for (GuiButton guibutton : this.buttonList) {
             if (guibutton.isMouseOver()) {
-                guibutton.drawButtonForegroundLayer(mouseX - this.guiLeft, mouseY - this.guiTop);
+                VulkanTerrainPreview.extractSlotTooltip(this.guiLeft, this.guiTop,
+                        () -> guibutton.drawButtonForegroundLayer(mouseX - this.guiLeft, mouseY - this.guiTop));
                 break;
             }
         }
@@ -154,15 +182,19 @@ public class GuiBeacon extends GuiContainer {
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         this.mc.getTextureManager().bindTexture(BEACON_GUI_TEXTURES);
-        int i = (this.width - this.xSize) / 2;
-        int j = (this.height - this.ySize) / 2;
-        this.drawTexturedModalRect(i, j, 0, 0, this.xSize, this.ySize);
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() ->
+                drawModalRectWithCustomSizedTexture(this.guiLeft, this.guiTop, 0, 0, this.xSize, this.ySize, 256, 256));
         this.itemRender.zLevel = 100.0F;
-        this.itemRender.renderItemAndEffectIntoGUI(new ItemStack(Items.EMERALD), i + 42, j + 109);
-        this.itemRender.renderItemAndEffectIntoGUI(new ItemStack(Items.DIAMOND), i + 42 + 22, j + 109);
-        this.itemRender.renderItemAndEffectIntoGUI(new ItemStack(Items.GOLD_INGOT), i + 42 + 44, j + 109);
-        this.itemRender.renderItemAndEffectIntoGUI(new ItemStack(Items.IRON_INGOT), i + 42 + 66, j + 109);
+        this.drawPaymentExample(Items.EMERALD, 42);
+        this.drawPaymentExample(Items.DIAMOND, 64);
+        this.drawPaymentExample(Items.GOLD_INGOT, 86);
+        this.drawPaymentExample(Items.IRON_INGOT, 108);
         this.itemRender.zLevel = 0.0F;
+    }
+
+    private void drawPaymentExample(Item item, int x) {
+        VulkanTerrainPreview.withScreenBackgroundItem(() ->
+                this.itemRender.renderItemAndEffectIntoGUI(new ItemStack(item), this.guiLeft + x, this.guiTop + 109));
     }
 
     public IInventory getTileBeacon() {
@@ -199,13 +231,14 @@ public class GuiBeacon extends GuiContainer {
                     j += this.width * 3;
                 }
 
-                this.drawTexturedModalRect(this.xPosition, this.yPosition, j, i, this.width, this.height);
+                drawModalRectWithCustomSizedTexture(this.xPosition, this.yPosition, j, i, this.width, this.height, 256, 256);
 
                 if (!GuiBeacon.BEACON_GUI_TEXTURES.equals(this.field_146145_o)) {
                     mc.getTextureManager().bindTexture(this.field_146145_o);
                 }
 
-                this.drawTexturedModalRect(this.xPosition + 2, this.yPosition + 2, this.field_146144_p, this.field_146143_q, 18, 18);
+                drawModalRectWithCustomSizedTexture(this.xPosition + 2, this.yPosition + 2,
+                        this.field_146144_p, this.field_146143_q, 18, 18, 256, 256);
             }
         }
 
