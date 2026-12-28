@@ -98,6 +98,7 @@
 - <a id="hopper-screen"></a>[In-game hopper screen](history/hopper-screen.md) · `11907e30` (117 exact fixture frames across all four configurations, including 32 with the hopper visible)
 - <a id="dispenser-screen"></a>[In-game dispenser and dropper screens](history/dispenser-screen.md) · `2c246a16` (142 exact populated fixture frames and 64 exact screen frames across all four configurations)
 - <a id="furnace-screen"></a>[In-game furnace screen](history/furnace-screen.md) · `6c6c0bf1` (122 exact populated fixture frames and 40 exact furnace frames across all four configurations)
+- <a id="brewing-stand-screen"></a>[In-game brewing stand screen](history/brewing-stand-screen.md) · `fd4bf458` (128 exact populated fixture frames and 40 exact brewing stand frames across all four configurations)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)

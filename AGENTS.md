@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the brewing stand screen using 26.3's `BrewingStandScreen` and shared container
+- **Next step.** Port the beacon screen using 26.3's `BeaconScreen` and shared container
   extraction. Verify it in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `6c6c0bf1` matched 107/107 populated frames
+- **Last verified renderer commit.** Production `check.py` at `fd4bf458` matched 104/104 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-icpvp46e`). The [furnace fixture](renderer-port/docs/history/furnace-screen.md) matched
-  122/122 populated frames, including all 40 frames with the furnace visible.
-- **Remaining gap.** Brewing stand and other screen content, later overlays and frame composition still need parity.
+  validation errors (`run-ax58l1aa`). The [brewing stand fixture](renderer-port/docs/history/brewing-stand-screen.md)
+  matched 128/128 populated frames and all 40 frames with the brewing stand visible.
+- **Remaining gap.** Beacon and other screen content, later overlays and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
