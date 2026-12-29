@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiDisconnected;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiMultiplayer;
+import net.minecraft.client.gui.GuiSelectWorld;
 import net.minecraft.client.gui.GuiMultiplayer.DeleteServerConfirmation;
 import net.minecraft.client.gui.GuiScreenAddServer;
 import net.minecraft.client.gui.GuiScreenServerList;
@@ -295,6 +296,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && !(mc.currentScreen instanceof GuiScreenServerList)
                 && !(mc.currentScreen instanceof GuiScreenAddServer)
                 && !(mc.currentScreen instanceof GuiMultiplayer)
+                && !(mc.currentScreen instanceof GuiSelectWorld)
                 && !(mc.currentScreen instanceof GuiMainMenu)
                 && !working) {
             if (active != null) active.suspendPreview();
