@@ -146,7 +146,7 @@ public class GuiMultiplayer extends GuiScreen implements GuiYesNoCallback {
         }
     }
 
-    private static final class DeleteServerConfirmation extends GuiYesNo {
+    public static final class DeleteServerConfirmation extends GuiYesNo {
         private DeleteServerConfirmation(GuiMultiplayer parent, String title, String warning, String delete, String cancel, int selectedIndex) {
             super(parent, title, warning, delete, cancel, selectedIndex);
         }
