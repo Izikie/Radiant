@@ -56,7 +56,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
             new BindGroupLayout.UniformDescription("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER),
             new BindGroupLayout.UniformDescription("ItemDraw", UniformType.UNIFORM_BUFFER));
 
-    private enum Material { HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SHADOW, FIRE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
+    private enum Material { HELD_ITEM, HELD_ITEM_NO_DEPTH_WRITE, GUI_ITEM_NO_DEPTH_TEST, HELD_GLINT, MAP_OPAQUE, MAP_PIXELS, SHADOW, FIRE, FOOTPRINT, MODEL_BLEND, OPAQUE_MODEL, LIVING_TRANSLUCENT, LIVING_ADDITIVE, LIVING_ADDITIVE_NO_DEPTH_WRITE, ARMOR_GLINT, LIVING_ADDITIVE_EQUAL, LIVING_OPAQUE_EQUAL, LIVING_COLOR_EQUAL, DRAGON_RAYS, DRAGON_BEAM, BLOCK_ENTITY_CRUMBLING, SIGN_GLYPH, SIGN_DECORATION, BEACON_CORE, BEACON_GLOW, MOVING_BLOCK, END_PORTAL_BASE, END_PORTAL_ADDITIVE, BLOCK_MODEL, BLOCK_MODEL_FLASH,
         BLOCK_SCREEN_EFFECT, WATER_SCREEN_EFFECT, FIRE_SCREEN_EFFECT, MOVING_BLOCK_OPAQUE, BLOCK_MODEL_FLASH_OFFSET, FISHING_LINE, WIDE_FISHING_LINE, LIGHTNING, FRAMED_COMPASS, BUILT_IN_MODEL, OPAQUE_LIVING_MODEL, OPAQUE_LIVING_MODEL_NO_DEPTH_WRITE, TRANSLUCENT_LIVING_MODEL, DRAGON_DISSOLVE_MASK, OPAQUE_CUSTOM_GEOMETRY,
         EXPLOSION, EXPLOSION_BLENDED, EXPERIENCE_ORB, EXPERIENCE_ORB_BLENDED, ARROW, ARROW_BLENDED, MOB_APPEARANCE, BLENDED_LIVING_MODEL,
         BLENDED_LIVING_MODEL_REPLACE_ALPHA, ENTITY_OUTLINE, TRANSLUCENT_ENTITY_OUTLINE, LEASH, LEASH_SMOOTH,
@@ -753,7 +753,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     }
                     submit(batch, vertices, Material.FRAMED_COMPASS, image, false);
                 } else {
-                    submitTransformedItem(batch, vertices, false, false);
+                    submitTransformedItem(batch, vertices, false, false, false);
                 }
                 start = end;
             }
@@ -768,12 +768,14 @@ final class ItemFeatureRenderer implements AutoCloseable {
             return true;
         }
 
-        void submitTransformedItem(Batch batch, int[] quads, boolean glint, boolean guiItem) {
+        void submitTransformedItem(Batch batch, int[] quads, boolean glint, boolean guiItem, boolean worldlessGui) {
             Material material;
             if (glint) {
                 captureGlintTexture();
                 transformTextureUv(quads, guiItem || batch == firstPersonItems ? TextureUvOrder.X_FIRST : TextureUvOrder.QUAD_SLOTS);
                 material = Material.HELD_GLINT;
+            } else if (worldlessGui && !glIsEnabled(GL_DEPTH_TEST)) {
+                material = Material.GUI_ITEM_NO_DEPTH_TEST;
             } else {
                 material = glGetBoolean(GL_DEPTH_WRITEMASK) ? Material.HELD_ITEM : Material.HELD_ITEM_NO_DEPTH_WRITE;
             }
@@ -838,6 +840,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                     || material == Material.BLOCK_MODEL_FLASH || material == Material.BLOCK_MODEL_FLASH_OFFSET
                     || material == Material.HELD_ITEM
                     || material == Material.HELD_ITEM_NO_DEPTH_WRITE || material == Material.HELD_GLINT
+                    || material == Material.GUI_ITEM_NO_DEPTH_TEST
                     || material == Material.FRAMED_COMPASS
                     || material == Material.MAP_OPAQUE || material == Material.MAP_PIXELS)) {
                 cullMode = currentCullMode();
@@ -867,6 +870,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
     private final boolean nativeWideLines;
     private final BackendRenderPipeline solidItemPipeline, solidGlintPipeline, solidUnculledModelPipeline, shadowPipeline, firePipeline;
     private final BackendRenderPipeline straightGuiItemPipeline;
+    private final BackendRenderPipeline guiItemNoDepthTestPipeline, unculledGuiItemNoDepthTestPipeline;
     private final BackendRenderPipeline flattenedGuiGlintPipeline;
     private final BackendRenderPipeline entityOutlinePipeline, translucentEntityOutlinePipeline;
     private final BackendRenderPipeline opaqueLivingModelPipeline, opaqueUnculledLivingModelPipeline;
@@ -1040,6 +1044,12 @@ final class ItemFeatureRenderer implements AutoCloseable {
                 straightGuiItemPipeline = compileFeaturePipeline("GUI item with straight alpha", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, true, true, ColorTargetState.DEFAULT,
                         VulkanGuiItemAtlas.STRAIGHT_COLOR_FORMAT, depthFormat);
+                var guiItemColorTarget = new ColorTargetState(new BlendFunction(BlendFactor.SRC_ALPHA,
+                        BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA));
+                guiItemNoDepthTestPipeline = compileFeaturePipeline("GUI item without depth testing", shaders,
+                        CompareOp.ALWAYS_PASS, false, true, guiItemColorTarget, colorFormat, depthFormat);
+                unculledGuiItemNoDepthTestPipeline = compileFeaturePipeline("Unculled GUI item without depth testing", shaders,
+                        CompareOp.ALWAYS_PASS, false, false, guiItemColorTarget, colorFormat, depthFormat);
                 heldItemNoDepthWritePipeline = compileFeaturePipeline("Held item without depth writes", shaders,
                         CompareOp.LESS_THAN_OR_EQUAL, false, true, itemColorTarget, colorFormat, depthFormat);
                 heldItemNoDepthWriteUnculledPipeline = compileFeaturePipeline("Unculled held item without depth writes", shaders,
@@ -1649,6 +1659,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         ? solidUnculledModelPipeline : solidItemPipeline;
                 case HELD_ITEM_NO_DEPTH_WRITE -> model.cullMode == VK_CULL_MODE_NONE
                         ? heldItemNoDepthWriteUnculledPipeline : heldItemNoDepthWritePipeline;
+                case GUI_ITEM_NO_DEPTH_TEST -> model.cullMode == VK_CULL_MODE_NONE
+                        ? unculledGuiItemNoDepthTestPipeline : guiItemNoDepthTestPipeline;
                 case HELD_GLINT, THROWN_ITEM_GLINT -> {
                     if (glintOverBackground) yield flattenedGuiGlintPipeline;
                     yield model.cullMode == VK_CULL_MODE_NONE ? unculledGlintPipeline : solidGlintPipeline;
@@ -1763,6 +1775,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         || model.material == Material.BAKED_THROWN_ITEM
                         || model.material == Material.FRAMED_COMPASS
                         || model.material == Material.HELD_ITEM_NO_DEPTH_WRITE
+                        || model.material == Material.GUI_ITEM_NO_DEPTH_TEST
                         || model.material == Material.HELD_GLINT
                         || model.material == Material.THROWN_ITEM_GLINT
                         || model.material == Material.END_PORTAL_BASE
@@ -1854,6 +1867,8 @@ final class ItemFeatureRenderer implements AutoCloseable {
         }
         solidItemPipeline.close();
         straightGuiItemPipeline.close();
+        guiItemNoDepthTestPipeline.close();
+        unculledGuiItemNoDepthTestPipeline.close();
         flattenedGuiGlintPipeline.close();
         solidGlintPipeline.close();
         solidUnculledModelPipeline.close();
