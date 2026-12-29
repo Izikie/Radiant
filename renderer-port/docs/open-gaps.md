@@ -22,6 +22,10 @@ The player inventory effects fixture had one missing VBO preview sleeve pixel wi
 recur in the VBO rerun.
 The worldless comparison covers `GuiDisconnected`, `GuiScreenWorking` with default and custom backgrounds,
 `GuiConnecting` in both connecting and authorizing states, the Delete Server confirmation, Direct Connect,
-the Add Server and Edit Server forms, and Multiplayer.
+the Add Server and Edit Server forms, Multiplayer, and the title screen.
+The title panorama still depends on the OpenGL cubemap and blur texture.
+The title fixture once differed on 42 panorama pixels before the snapshot
+was moved after the OpenGL draw. The difference did not recur in the
+four-configuration rerun.
 Other worldless screens, unported screen content and backgrounds, later overlays, and the remaining frame
 composition still need parity.

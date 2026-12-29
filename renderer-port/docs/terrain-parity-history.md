@@ -113,6 +113,7 @@
 - <a id="worldless-direct-connect"></a>[Worldless Direct Connect](history/worldless-direct-connect.md) · `f8b8132f` (40 exact Direct Connect frames across all four configurations)
 - <a id="worldless-server-form"></a>[Worldless Add Server and Edit Server](history/worldless-server-form.md) · `94d63332` (64 exact form frames across all four configurations)
 - <a id="worldless-multiplayer"></a>[Worldless Multiplayer](history/worldless-multiplayer.md) · `40eacd6a` (56 exact Multiplayer frames across all four configurations)
+- <a id="worldless-title-screen"></a>[Worldless title screen](history/worldless-title-screen.md) · `38c89e8b` (100 exact title frames across all four configurations)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)
