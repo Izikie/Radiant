@@ -18,13 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port worldless Direct Connect using 26.3's `DirectJoinServerScreen` extraction and Radiant's
-  existing in-world Direct Connect content extraction. Verify the address field and both buttons in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `eafca2bd` matched 61/61 populated frames
+- **Next step.** Port the worldless Add Server and Edit Server form using 26.3's `ManageServerScreen` extraction
+  and Radiant's existing in-world `GuiScreenAddServer` content extraction. Verify both fields, the resource-pack
+  control, and the save and cancel actions in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `f8b8132f` matched 94/94 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-alrjgmc7`).
-  The [worldless Delete Server fixture](renderer-port/docs/history/worldless-delete-server-confirmation.md) matched
-  101/101 populated frames, including all 48 dialog frames, and verified Cancel and Delete in each mode (`run-_26uqzjc`).
+  validation errors (`run-mnxym_xk`).
+  The [worldless Direct Connect fixture](renderer-port/docs/history/worldless-direct-connect.md) matched
+  99/99 populated frames, including all 40 Direct Connect frames, and verified Cancel and Join Server in each mode
+  (`run-4vpmg9m_`).
 - **Remaining gap.** Other worldless screens, unported screen content, later overlays and frame
   composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a

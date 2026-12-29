@@ -21,6 +21,6 @@ same mouse pose, including one coordinate and RGB difference that recurred in tw
 The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
 recur in the VBO rerun.
 The worldless comparison covers `GuiDisconnected`, `GuiScreenWorking` with default and custom backgrounds,
-`GuiConnecting` in both connecting and authorizing states, and the Delete Server confirmation.
+`GuiConnecting` in both connecting and authorizing states, the Delete Server confirmation, and Direct Connect.
 Other worldless screens, unported screen content and backgrounds, later overlays, and the remaining frame
 composition still need parity.
