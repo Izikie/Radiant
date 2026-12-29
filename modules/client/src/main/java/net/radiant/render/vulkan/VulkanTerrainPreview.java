@@ -3,6 +3,7 @@ package net.radiant.render.vulkan;
 import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiDisconnected;
+import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiMultiplayer.DeleteServerConfirmation;
 import net.minecraft.client.gui.GuiScreenAddServer;
 import net.minecraft.client.gui.GuiScreenServerList;
@@ -285,6 +286,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && !(mc.currentScreen instanceof DeleteServerConfirmation)
                 && !(mc.currentScreen instanceof GuiScreenServerList)
                 && !(mc.currentScreen instanceof GuiScreenAddServer)
+                && !(mc.currentScreen instanceof GuiMultiplayer)
                 && !working) {
             if (active != null) active.suspendPreview();
             return;
