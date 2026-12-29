@@ -14,6 +14,7 @@ import net.minecraft.util.math.MathHelper;
 import net.optifine.CustomPanorama;
 import net.optifine.CustomPanoramaProperties;
 import net.radiant.lwjgl.opengl.GLContext;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.joml.Matrix4f;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -327,6 +328,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
         float f2 = this.width > this.height ? 120.0F / this.width : 120.0F / this.height;
         float f = this.height * f2 / 256.0F;
         float f1 = this.width * f2 / 256.0F;
+        VulkanTerrainPreview.extractTitlePanorama(this.width, this.height, f, f1);
         int k = this.width;
         int l = this.height;
         Tessellator tessellator = Tessellator.get();
@@ -344,54 +346,73 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
         GlStateManager.disableAlpha();
         this.renderSkybox(mouseX, mouseY, partialTicks);
         GlStateManager.enableAlpha();
-        Tessellator tessellator = Tessellator.get();
-        WorldRenderer worldrenderer = tessellator.getWorldRenderer();
-        int i = 274;
-        int j = this.width / 2 - i / 2;
-        int k = 30;
-        int l = -2130706433;
-        int i1 = 16777215;
-        int j1 = 0;
-        int k1 = Integer.MIN_VALUE;
+        this.drawPanoramaOverlay();
+        VulkanTerrainPreview.extractScreenContent(this::drawLogo);
+        this.drawSplash();
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.drawMenuLabels();
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
+    }
+
+    private void drawPanoramaOverlay() {
+        int overlay1Top = 0x80FFFFFF;
+        int overlay1Bottom = 0x00FFFFFF;
+        int overlay2Top = 0;
+        int overlay2Bottom = 0x80000000;
         CustomPanoramaProperties custompanoramaproperties = CustomPanorama.getCustomPanoramaProperties();
 
         if (custompanoramaproperties != null) {
-            l = custompanoramaproperties.getOverlay1Top();
-            i1 = custompanoramaproperties.getOverlay1Bottom();
-            j1 = custompanoramaproperties.getOverlay2Top();
-            k1 = custompanoramaproperties.getOverlay2Bottom();
+            overlay1Top = custompanoramaproperties.getOverlay1Top();
+            overlay1Bottom = custompanoramaproperties.getOverlay1Bottom();
+            overlay2Top = custompanoramaproperties.getOverlay2Top();
+            overlay2Bottom = custompanoramaproperties.getOverlay2Bottom();
         }
 
-        if (l != 0 || i1 != 0) {
-            this.drawGradientRect(0, 0, this.width, this.height, l, i1);
-        }
+        this.drawPanoramaGradient(overlay1Top, overlay1Bottom);
+        this.drawPanoramaGradient(overlay2Top, overlay2Bottom);
+    }
 
-        if (j1 != 0 || k1 != 0) {
-            this.drawGradientRect(0, 0, this.width, this.height, j1, k1);
+    private void drawPanoramaGradient(int topColor, int bottomColor) {
+        if (topColor != 0 || bottomColor != 0) {
+            VulkanTerrainPreview.extractScreenBackgroundGradient(this.width, this.height, topColor, bottomColor,
+                    () -> this.drawGradientRect(0, 0, this.width, this.height, topColor, bottomColor));
         }
+    }
 
+    private void drawLogo() {
+        int x = this.width / 2 - 137;
         this.mc.getTextureManager().bindTexture(MINECRAFT_TITLE_TEXTURES);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 
         if (this.updateCounter < 1.0E-4D) {
-            this.drawTexturedModalRect(j, k, 0, 0, 99, 44);
-            this.drawTexturedModalRect(j + 99, k, 129, 0, 27, 44);
-            this.drawTexturedModalRect(j + 99 + 26, k, 126, 0, 3, 44);
-            this.drawTexturedModalRect(j + 99 + 26 + 3, k, 99, 0, 26, 44);
-            this.drawTexturedModalRect(j + 155, k, 0, 45, 155, 44);
+            drawLogoPart(x, 0, 0, 99);
+            drawLogoPart(x + 99, 129, 0, 27);
+            drawLogoPart(x + 125, 126, 0, 3);
+            drawLogoPart(x + 128, 99, 0, 26);
         } else {
-            this.drawTexturedModalRect(j, k, 0, 0, 155, 44);
-            this.drawTexturedModalRect(j + 155, k, 0, 45, 155, 44);
+            drawLogoPart(x, 0, 0, 155);
         }
+        drawLogoPart(x + 155, 0, 45, 155);
+    }
 
+    private static void drawLogoPart(int x, int u, int v, int width) {
+        drawModalRectWithCustomSizedTexture(x, 30, u, v, width, 44, 256, 256);
+    }
+
+    private void drawSplash() {
         GlStateManager.pushMatrix();
         GlStateManager.translate((this.width / 2 + 90), 70.0F, 0.0F);
         GlStateManager.rotate(-20.0F, 0.0F, 0.0F, 1.0F);
         float f = 1.8F - MathHelper.abs(MathHelper.sin((Minecraft.getSystemTime() % 1000L) / 1000.0F * (float) Math.PI * 2.0F) * 0.1F);
         f = f * 100.0F / (this.fontRendererObj.getStringWidth(this.splashText) + 32);
         GlStateManager.scale(f, f, f);
-        this.drawCenteredString(this.fontRendererObj, this.splashText, 0, -8, -256);
+        VulkanTerrainPreview.extractTransformedScreenText(
+                () -> this.drawCenteredString(this.fontRendererObj, this.splashText, 0, -8, -256));
         GlStateManager.popMatrix();
+    }
+
+    private void drawMenuLabels() {
         String s = "Minecraft 1.8.9";
         this.drawString(this.fontRendererObj, s, 2, this.height - 10, -1);
 
@@ -404,7 +425,6 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
             this.drawString(this.fontRendererObj, this.openGLWarning2, (this.width - this.field_92024_r) / 2, this.buttonList.getFirst().yPosition - 12, -1);
         }
 
-        super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
     @Override

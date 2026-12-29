@@ -12,6 +12,7 @@ import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import com.mojang.renderpearl.util.TextureViewAndSampler;
 import net.minecraft.client.gui.ScaledResolution;
+import org.joml.Matrix3x2f;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
@@ -77,11 +78,27 @@ final class VulkanGuiRenderer implements AutoCloseable {
             }
             """;
 
+    record Pose(Matrix3x2f matrix, double width, double height) {}
+
     // A blit with no standalone image samples the animated block atlas.
     record Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
                 float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff,
                 float bottomLeft, float bottomRight, boolean glyph,
-                float bottomRed, float bottomGreen, float bottomBlue, float bottomAlpha) {
+                float bottomRed, float bottomGreen, float bottomBlue, float bottomAlpha, Pose pose) {
+        Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
+             float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff,
+             float bottomLeft, float bottomRight, boolean glyph,
+             float bottomRed, float bottomGreen, float bottomBlue, float bottomAlpha) {
+            this(pipeline, image, left, top, right, bottom, minU, minV, maxU, maxV, red, green, blue, alpha, cutoff,
+                    bottomLeft, bottomRight, glyph, bottomRed, bottomGreen, bottomBlue, bottomAlpha, null);
+        }
+
+        Blit withPose(Pose pose) {
+            if (pose == null) return this;
+            return new Blit(pipeline, image, left, top, right, bottom, minU, minV, maxU, maxV, red, green, blue, alpha,
+                    cutoff, bottomLeft, bottomRight, glyph, bottomRed, bottomGreen, bottomBlue, bottomAlpha, pose);
+        }
+
         Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
              float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff,
              float bottomLeft, float bottomRight, boolean glyph, float bottomAlpha) {
@@ -136,6 +153,13 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
         private void vertex(ByteBuffer output, float x, float y, float u, float v,
                             float red, float green, float blue, float opacity) {
+            if (pose != null) {
+                var matrix = pose.matrix();
+                float transformedX = matrix.m00 * x + matrix.m10 * y + matrix.m20;
+                float transformedY = matrix.m01 * x + matrix.m11 * y + matrix.m21;
+                x = (float) (transformedX / pose.width());
+                y = (float) (transformedY / pose.height());
+            }
             output.putFloat(x).putFloat(y).putFloat(u).putFloat(v)
                     .putFloat(red).putFloat(green).putFloat(blue).putFloat(opacity).putFloat(cutoff);
         }
@@ -230,6 +254,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         RenderArea entityViewport;
         int entityBlitIndex;
         Blit sleepOverlay;
+        Blit panorama;
         Clip screenContentClip;
         int clippedScreenStart;
 
@@ -239,6 +264,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
         void clear() {
             blits.clear();
+            panorama = null;
             hotbar.clear();
             items.clear();
             decorations.clear();
@@ -307,6 +333,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
     void prepare(RenderState state, VulkanGuiItemAtlas itemAtlas, VulkanGuiEntityRenderer entityRenderer, int width, int height) {
         itemAtlas.prepare(state, width, height);
         entityRenderer.prepare(state, width, height);
+        if (state.panorama != null) state.blits.addFirst(state.panorama);
         state.blits.addAll(state.hotbar);
         state.hotbar.clear();
         state.blits.addAll(state.decorations);

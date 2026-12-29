@@ -20,7 +20,7 @@ public class GuiButtonLanguage extends GuiButton {
                 i += this.height;
             }
 
-            this.drawTexturedModalRect(this.xPosition, this.yPosition, 0, i, this.width, this.height);
+            this.drawWidgetSprite(this.xPosition, 0, i, this.width);
         }
     }
 }

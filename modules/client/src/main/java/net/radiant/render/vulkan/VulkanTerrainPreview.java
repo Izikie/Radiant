@@ -3,6 +3,7 @@ package net.radiant.render.vulkan;
 import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiDisconnected;
+import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiMultiplayer.DeleteServerConfirmation;
 import net.minecraft.client.gui.GuiScreenAddServer;
@@ -29,6 +30,7 @@ import net.minecraft.util.RenderLayer;
 import net.optifine.Config;
 import net.radiant.render.opengl.OpenGlMipmapFilter;
 import net.radiant.render.terrain.TerrainDrawSubmitter;
+import org.joml.Matrix3x2f;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL13;
@@ -96,7 +98,12 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
-    private record HudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits, TextPose pose) {}
+    private record HudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits, TextPose pose,
+                           VulkanGuiRenderer.Pose affinePose) {
+        HudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits, TextPose pose) {
+            this(size, blits, pose, null);
+        }
+    }
 
     private HudText hudText;
     private enum ModelCapture { SPECIAL_ITEM, MOB_APPEARANCE, ENTITY_OUTLINE, LIVING, LIVING_MODEL_LAYER, LIVING_LAYER, DRAGON_DISSOLVE_MASK, BLOCK_ENTITY_CRUMBLING }
@@ -287,6 +294,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && !(mc.currentScreen instanceof GuiScreenServerList)
                 && !(mc.currentScreen instanceof GuiScreenAddServer)
                 && !(mc.currentScreen instanceof GuiMultiplayer)
+                && !(mc.currentScreen instanceof GuiMainMenu)
                 && !working) {
             if (active != null) active.suspendPreview();
             return;
@@ -871,6 +879,38 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
+    public static void extractTitlePanorama(int width, int height, float uRadius, float vRadius) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        // The bound texture is the last 256-square copy from the legacy cubemap blur.
+        var image = VulkanTextureBindings.Image.capture();
+        var size = new ScaledResolution(Minecraft.get());
+        var pose = new VulkanGuiRenderer.Pose(new Matrix3x2f(0, 1, 1, 0, 0, 0),
+                size.getScaledWidth_double(), size.getScaledHeight_double());
+        preview.terrain.gui.panorama = new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.TEXTURED, image,
+                0, 0, height, width, 0.5F + uRadius, 0.5F + vRadius, 0.5F - uRadius, 0.5F - vRadius,
+                1, 1, 1, 1, -1).withPose(pose);
+    }
+
+    public static void extractTransformedScreenText(Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+
+        var size = new ScaledResolution(Minecraft.get());
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            var matrix = stack.mallocFloat(16);
+            glGetFloatv(GL_MODELVIEW_MATRIX, matrix);
+            var pose = new VulkanGuiRenderer.Pose(new Matrix3x2f(matrix.get(0), matrix.get(1),
+                    matrix.get(4), matrix.get(5), matrix.get(12), matrix.get(13)),
+                    size.getScaledWidth_double(), size.getScaledHeight_double());
+            preview.captureHudText(new HudText(size, preview.terrain.gui.screenContent, TextPose.IDENTITY, pose), render);
+        }
+    }
+
     public static void extractScreenContent(Runnable render) {
         extractScreenContent(1, render);
     }
@@ -1247,8 +1287,9 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     private VulkanGuiRenderer.Blit guiGlyph(int[] vertices, ScaledResolution size, TextPose pose) {
-        double screenWidth = size.getScaledWidth_double();
-        double screenHeight = size.getScaledHeight_double();
+        var affinePose = hudText == null ? null : hudText.affinePose();
+        double screenWidth = affinePose == null ? size.getScaledWidth_double() : 1;
+        double screenHeight = affinePose == null ? size.getScaledHeight_double() : 1;
         var pipeline = guiTexturePipeline(hudText);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
@@ -1259,13 +1300,15 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                     Float.intBitsToFloat(vertices[3]), Float.intBitsToFloat(vertices[4]),
                     Float.intBitsToFloat(vertices[13]), Float.intBitsToFloat(vertices[9]),
                     color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF),
-                    pose.vertexX(vertices[5], screenWidth), pose.vertexX(vertices[15], screenWidth), true, color.get(3));
+                    pose.vertexX(vertices[5], screenWidth), pose.vertexX(vertices[15], screenWidth), true, color.get(3))
+                    .withPose(affinePose);
         }
     }
 
     private VulkanGuiRenderer.Blit guiTextLine(int[] vertices, ScaledResolution size, TextPose pose) {
-        double screenWidth = size.getScaledWidth_double();
-        double screenHeight = size.getScaledHeight_double();
+        var affinePose = hudText.affinePose();
+        double screenWidth = affinePose == null ? size.getScaledWidth_double() : 1;
+        double screenHeight = affinePose == null ? size.getScaledHeight_double() : 1;
         var pipeline = guiTexturePipeline(hudText);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
@@ -1273,7 +1316,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             return new VulkanGuiRenderer.Blit(pipeline, VulkanGuiRenderer.WHITE,
                     pose.vertexX(vertices[0], screenWidth), pose.vertexY(vertices[7], screenHeight),
                     pose.vertexX(vertices[3], screenWidth), pose.vertexY(vertices[1], screenHeight),
-                    0, 0, 0, 0, color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF));
+                    0, 0, 0, 0, color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF))
+                    .withPose(affinePose);
         }
     }
 
