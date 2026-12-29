@@ -109,6 +109,7 @@
 - <a id="disconnect-screen"></a>[Disconnect screen](history/disconnect-screen.md) · `10b4ea8f` (48 exact disconnect frames across all four configurations)
 - <a id="worldless-progress-screen"></a>[Worldless progress screen](history/worldless-progress-screen.md) · `66983d1f` (48 exact progress frames across all four configurations)
 - <a id="connecting-screen"></a>[Worldless connecting screen](history/connecting-screen.md) · `a294dfde` (32 exact connecting-screen frames across all four configurations)
+- <a id="worldless-delete-server-confirmation"></a>[Worldless Delete Server confirmation](history/worldless-delete-server-confirmation.md) · `eafca2bd` (48 exact dialog frames across all four configurations)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)

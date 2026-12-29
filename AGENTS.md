@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Delete Server confirmation using 26.3's `ConfirmScreen` extraction
-  and the existing in-world `GuiYesNo` content extraction. Verify both buttons in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `a294dfde` matched 103/103 populated frames
+- **Next step.** Port worldless Direct Connect using 26.3's `DirectJoinServerScreen` extraction and Radiant's
+  existing in-world Direct Connect content extraction. Verify the address field and both buttons in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `eafca2bd` matched 61/61 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-ma2kmen7`).
-  The [worldless connecting fixture](renderer-port/docs/history/connecting-screen.md) matched 96/96
-  populated frames, including all 32 connecting-screen frames, and verified eight Cancel actions (`run-irppoz9i`).
+  validation errors (`run-alrjgmc7`).
+  The [worldless Delete Server fixture](renderer-port/docs/history/worldless-delete-server-confirmation.md) matched
+  101/101 populated frames, including all 48 dialog frames, and verified Cancel and Delete in each mode (`run-_26uqzjc`).
 - **Remaining gap.** Other worldless screens, unported screen content, later overlays and frame
   composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
