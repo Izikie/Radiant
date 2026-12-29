@@ -18,16 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Multiplayer screen using 26.3's `JoinMultiplayerScreen` and
-  `ServerSelectionList` extraction and Radiant's existing in-world Multiplayer content extraction.
-  Verify saved server rows, scrolling, selection, tooltips and action buttons in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `94d63332` matched 67/67 populated frames
+- **Next step.** Port the worldless title screen using 26.3's `TitleScreen` background and content
+  extraction. Verify Radiant's panorama, title graphics, splash text and menu controls in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `40eacd6a` matched 71/71 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-to813hw_`). The [worldless server form fixture](renderer-port/docs/history/worldless-server-form.md)
-  matched 124/124 populated frames, including all 64 Add Server and Edit Server frames, and verified
-  Save and Cancel for both forms in every mode (`run-8v3kiysg`).
-- **Remaining gap.** The worldless Multiplayer screen and other worldless screens, unported screen content,
-  later overlays and frame composition still need parity.
+  validation errors (`run-vbtfszo0`). The [worldless Multiplayer fixture](renderer-port/docs/history/worldless-multiplayer.md)
+  matched 95/95 populated frames, including all 56 Multiplayer frames, and verified Cancel in every mode
+  (`run-odgdasmd`).
+- **Remaining gap.** The title screen and other worldless screens, unported screen content, later overlays
+  and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
