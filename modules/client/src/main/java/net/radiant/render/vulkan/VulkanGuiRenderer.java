@@ -12,7 +12,7 @@ import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import com.mojang.renderpearl.util.TextureViewAndSampler;
 import net.minecraft.client.gui.ScaledResolution;
-import org.joml.Matrix3x2f;
+import org.joml.Matrix3x2fc;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
@@ -37,7 +37,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
     static final VulkanTextureBindings.Image WHITE = VulkanTextureBindings.Image.nearestArgb(1, 1, new int[]{-1});
     private static final String VERTEX = """
             #version 450
-            layout(location=0) in vec2 guiPosition;
+            layout(location=0) in vec2 clipPosition;
             layout(location=1) in vec2 uv;
             layout(location=2) in vec4 tint;
             layout(location=3) in float alphaCutoff;
@@ -46,7 +46,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             layout(location=2) flat out float cutoff;
 
             void main() {
-                gl_Position = vec4(guiPosition.x * 2.0 - 1.0, 1.0 - guiPosition.y * 2.0, 0.0, 1.0);
+                gl_Position = vec4(clipPosition, 0.0, 1.0);
                 texCoord = uv;
                 vertexColor = tint;
                 cutoff = alphaCutoff;
@@ -78,13 +78,11 @@ final class VulkanGuiRenderer implements AutoCloseable {
             }
             """;
 
-    record Pose(Matrix3x2f matrix, double width, double height) {}
-
     // A blit with no standalone image samples the animated block atlas.
     record Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
                 float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff,
                 float bottomLeft, float bottomRight, boolean glyph,
-                float bottomRed, float bottomGreen, float bottomBlue, float bottomAlpha, Pose pose) {
+                float bottomRed, float bottomGreen, float bottomBlue, float bottomAlpha, Matrix3x2fc pose) {
         Blit(Pipeline pipeline, VulkanTextureBindings.Image image, float left, float top, float right, float bottom,
              float minU, float minV, float maxU, float maxV, float red, float green, float blue, float alpha, float cutoff,
              float bottomLeft, float bottomRight, boolean glyph,
@@ -93,7 +91,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
                     bottomLeft, bottomRight, glyph, bottomRed, bottomGreen, bottomBlue, bottomAlpha, null);
         }
 
-        Blit withPose(Pose pose) {
+        Blit withPose(Matrix3x2fc pose) {
             if (pose == null) return this;
             return new Blit(pipeline, image, left, top, right, bottom, minU, minV, maxU, maxV, red, green, blue, alpha,
                     cutoff, bottomLeft, bottomRight, glyph, bottomRed, bottomGreen, bottomBlue, bottomAlpha, pose);
@@ -153,14 +151,9 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
         private void vertex(ByteBuffer output, float x, float y, float u, float v,
                             float red, float green, float blue, float opacity) {
-            if (pose != null) {
-                var matrix = pose.matrix();
-                float transformedX = matrix.m00 * x + matrix.m10 * y + matrix.m20;
-                float transformedY = matrix.m01 * x + matrix.m11 * y + matrix.m21;
-                x = (float) (transformedX / pose.width());
-                y = (float) (transformedY / pose.height());
-            }
-            output.putFloat(x).putFloat(y).putFloat(u).putFloat(v)
+            float clipX = pose == null ? 2 * x - 1 : Math.fma(pose.m00(), x, Math.fma(pose.m10(), y, pose.m20()));
+            float clipY = pose == null ? 1 - 2 * y : Math.fma(pose.m01(), x, Math.fma(pose.m11(), y, pose.m21()));
+            output.putFloat(clipX).putFloat(clipY).putFloat(u).putFloat(v)
                     .putFloat(red).putFloat(green).putFloat(blue).putFloat(opacity).putFloat(cutoff);
         }
     }

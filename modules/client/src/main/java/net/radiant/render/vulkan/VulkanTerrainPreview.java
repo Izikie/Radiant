@@ -31,6 +31,7 @@ import net.optifine.Config;
 import net.radiant.render.opengl.OpenGlMipmapFilter;
 import net.radiant.render.terrain.TerrainDrawSubmitter;
 import org.joml.Matrix3x2f;
+import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL13;
@@ -99,7 +100,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     private record HudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits, TextPose pose,
-                           VulkanGuiRenderer.Pose affinePose) {
+                           Matrix3x2fc affinePose) {
         HudText(ScaledResolution size, List<VulkanGuiRenderer.Blit> blits, TextPose pose) {
             this(size, blits, pose, null);
         }
@@ -886,10 +887,11 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         // The bound texture is the last 256-square copy from the legacy cubemap blur.
         var image = VulkanTextureBindings.Image.capture();
         var size = new ScaledResolution(Minecraft.get());
-        var pose = new VulkanGuiRenderer.Pose(new Matrix3x2f(0, 1, 1, 0, 0, 0),
-                size.getScaledWidth_double(), size.getScaledHeight_double());
+        float right = (float) (width / size.getScaledWidth_double());
+        float bottom = (float) (height / size.getScaledHeight_double());
+        var pose = new Matrix3x2f(0, -2 * bottom, 2 * right, 0, -1, 1);
         preview.terrain.gui.panorama = new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.TEXTURED, image,
-                0, 0, height, width, 0.5F + uRadius, 0.5F + vRadius, 0.5F - uRadius, 0.5F - vRadius,
+                0, 0, 1, 1, 0.5F + uRadius, 0.5F + vRadius, 0.5F - uRadius, 0.5F - vRadius,
                 1, 1, 1, 1, -1).withPose(pose);
     }
 
@@ -903,10 +905,12 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         var size = new ScaledResolution(Minecraft.get());
         try (MemoryStack stack = MemoryStack.stackPush()) {
             var matrix = stack.mallocFloat(16);
+            glGetFloatv(GL_PROJECTION_MATRIX, matrix);
+            var projection = new Matrix4f().set(matrix);
             glGetFloatv(GL_MODELVIEW_MATRIX, matrix);
-            var pose = new VulkanGuiRenderer.Pose(new Matrix3x2f(matrix.get(0), matrix.get(1),
-                    matrix.get(4), matrix.get(5), matrix.get(12), matrix.get(13)),
-                    size.getScaledWidth_double(), size.getScaledHeight_double());
+            projection.mul(new Matrix4f().set(matrix));
+            var pose = new Matrix3x2f(projection.m00(), projection.m01(), projection.m10(), projection.m11(),
+                    projection.m30(), projection.m31());
             preview.captureHudText(new HudText(size, preview.terrain.gui.screenContent, TextPose.IDENTITY, pose), render);
         }
     }
