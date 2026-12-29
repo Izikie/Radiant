@@ -4,6 +4,7 @@ import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiDisconnected;
 import net.minecraft.client.gui.GuiMultiplayer.DeleteServerConfirmation;
+import net.minecraft.client.gui.GuiScreenAddServer;
 import net.minecraft.client.gui.GuiScreenServerList;
 import net.minecraft.client.gui.GuiScreenWorking;
 import net.minecraft.client.gui.ScaledResolution;
@@ -283,6 +284,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && !(mc.currentScreen instanceof GuiConnecting)
                 && !(mc.currentScreen instanceof DeleteServerConfirmation)
                 && !(mc.currentScreen instanceof GuiScreenServerList)
+                && !(mc.currentScreen instanceof GuiScreenAddServer)
                 && !working) {
             if (active != null) active.suspendPreview();
             return;
