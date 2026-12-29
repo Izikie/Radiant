@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Singleplayer world selection screen using 26.3's `SelectWorldScreen`.
-  Verify the world list and its controls in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `38c89e8b` matched 100/100 populated frames
+- **Next step.** Port the worldless Create New World screen using 26.3's `CreateWorldScreen`.
+  Verify the screen and its controls in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `cb15462b` matched 105/105 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-4qh0qxda`). The [worldless title fixture](renderer-port/docs/history/worldless-title-screen.md)
-  matched 205/205 populated frames, including all 100 title frames (`run-pllyiv_f`).
-- **Remaining gap.** Other worldless screens, unported screen content, later overlays and frame composition
-  still need parity. The title panorama still uses the OpenGL cubemap and blur texture.
+  validation errors (`run-yph5v31d`). The [world selection fixture](renderer-port/docs/history/worldless-select-world.md)
+  matched 101/101 populated frames, including all 40 world selection frames (`run-h8lx_848`).
+- **Remaining gap.** Create New World and other worldless screens, unported screen content, later overlays and
+  frame composition still need parity. The title panorama still uses the OpenGL cubemap and blur texture.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
