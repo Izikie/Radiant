@@ -18,17 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Add Server and Edit Server form using 26.3's `ManageServerScreen` extraction
-  and Radiant's existing in-world `GuiScreenAddServer` content extraction. Verify both fields, the resource-pack
-  control, and the save and cancel actions in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `f8b8132f` matched 94/94 populated frames
+- **Next step.** Port the worldless Multiplayer screen using 26.3's `JoinMultiplayerScreen` and
+  `ServerSelectionList` extraction and Radiant's existing in-world Multiplayer content extraction.
+  Verify saved server rows, scrolling, selection, tooltips and action buttons in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `94d63332` matched 67/67 populated frames
   after the fixture rebuild across all four configurations with zero differing RGB pixels and zero Vulkan
-  validation errors (`run-mnxym_xk`).
-  The [worldless Direct Connect fixture](renderer-port/docs/history/worldless-direct-connect.md) matched
-  99/99 populated frames, including all 40 Direct Connect frames, and verified Cancel and Join Server in each mode
-  (`run-4vpmg9m_`).
-- **Remaining gap.** Other worldless screens, unported screen content, later overlays and frame
-  composition still need parity.
+  validation errors (`run-to813hw_`). The [worldless server form fixture](renderer-port/docs/history/worldless-server-form.md)
+  matched 124/124 populated frames, including all 64 Add Server and Edit Server frames, and verified
+  Save and Cancel for both forms in every mode (`run-8v3kiysg`).
+- **Remaining gap.** The worldless Multiplayer screen and other worldless screens, unported screen content,
+  later overlays and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
