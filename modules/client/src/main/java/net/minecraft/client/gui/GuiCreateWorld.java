@@ -7,6 +7,7 @@ import net.minecraft.world.WorldType;
 import net.minecraft.world.storage.ISaveFormat;
 import net.minecraft.world.storage.WorldInfo;
 import net.radiant.lwjgl.input.Keyboard;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
@@ -337,8 +338,17 @@ public class GuiCreateWorld extends GuiScreen {
     }
 
     @Override
+    public void drawBackground(int tint) {
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
+        VulkanTerrainPreview.extractScreenContent(() -> this.drawWorldCreationControls(mouseX, mouseY, partialTicks));
+    }
+
+    private void drawWorldCreationControls(int mouseX, int mouseY, float partialTicks) {
         this.drawCenteredString(this.fontRendererObj, I18n.format("selectWorld.create"), this.width / 2, 20, -1);
 
         if (this.inMoreWorldOptionsDisplay) {
