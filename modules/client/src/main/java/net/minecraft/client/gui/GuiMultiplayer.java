@@ -152,6 +152,11 @@ public class GuiMultiplayer extends GuiScreen implements GuiYesNoCallback {
         }
 
         @Override
+        public void drawBackground(int tint) {
+            VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+        }
+
+        @Override
         protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
             VulkanTerrainPreview.extractScreenContent(() -> super.drawConfirmationContents(mouseX, mouseY, partialTicks));
         }
