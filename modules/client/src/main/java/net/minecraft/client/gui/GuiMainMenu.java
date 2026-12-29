@@ -328,7 +328,6 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
         float f2 = this.width > this.height ? 120.0F / this.width : 120.0F / this.height;
         float f = this.height * f2 / 256.0F;
         float f1 = this.width * f2 / 256.0F;
-        VulkanTerrainPreview.extractTitlePanorama(this.width, this.height, f, f1);
         int k = this.width;
         int l = this.height;
         Tessellator tessellator = Tessellator.get();
@@ -339,6 +338,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
         worldrenderer.pos(k, 0.0D, this.zLevel).tex((0.5F + f), (0.5F - f1)).color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
         worldrenderer.pos(0.0D, 0.0D, this.zLevel).tex((0.5F + f), (0.5F + f1)).color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
         tessellator.draw();
+        VulkanTerrainPreview.extractTitlePanorama(this.width, this.height, f, f1);
     }
 
     @Override
