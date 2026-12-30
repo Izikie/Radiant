@@ -118,6 +118,7 @@
 - <a id="worldless-create-world"></a>[Worldless Create New World](history/worldless-create-world.md) · `d88a1dd7` (68 exact Create New World frames across all four configurations)
 - <a id="worldless-flat"></a>[Worldless Superflat customization](history/worldless-flat.md) · `799aed42` (40 exact Superflat frames across all four configurations)
 - <a id="worldless-presets"></a>[Worldless Superflat Presets](history/worldless-presets.md) · `62a3f303` (32 exact Presets frames across all four configurations)
+- <a id="worldless-options"></a>[Worldless Options](history/worldless-options.md) · `c838de95` (16 exact Options frames across all four configurations)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)
