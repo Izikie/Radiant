@@ -200,7 +200,23 @@ public class GuiSelectWorld extends GuiScreen implements GuiYesNoCallback {
         String s1 = "'" + name + "' " + I18n.format("selectWorld.deleteWarning");
         String s2 = I18n.format("selectWorld.deleteButton");
         String s3 = I18n.format("gui.cancel");
-        return new GuiYesNo(selectWorld, s, s1, s2, s3, id);
+        return new DeleteWorldConfirmation(selectWorld, s, s1, s2, s3, id);
+    }
+
+    public static final class DeleteWorldConfirmation extends GuiYesNo {
+        private DeleteWorldConfirmation(GuiYesNoCallback callback, String title, String warning, String delete, String cancel, int worldIndex) {
+            super(callback, title, warning, delete, cancel, worldIndex);
+        }
+
+        @Override
+        public void drawBackground(int tint) {
+            VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+        }
+
+        @Override
+        protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
+            VulkanTerrainPreview.extractScreenContent(() -> super.drawConfirmationContents(mouseX, mouseY, partialTicks));
+        }
     }
 
     class List extends GuiSlot {
