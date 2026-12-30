@@ -25,11 +25,15 @@ render regions, with a maximum channel error of 17. The four-configuration rerun
 The worldless comparison covers `GuiDisconnected`, `GuiScreenWorking` with default and custom backgrounds,
 `GuiConnecting` in both connecting and authorizing states, the Delete Server confirmation, Direct Connect,
 the Add Server and Edit Server forms, Multiplayer, the title screen, Singleplayer world selection,
-Create New World, Superflat customization, Superflat Presets, Options, and Video Settings and Music & Sounds
-reached from Options.
+Create New World, Superflat customization, Superflat Presets, Options, and the Video Settings, Music & Sounds,
+and Controls screens reached from Options.
 The title panorama still depends on the OpenGL cubemap and blur texture.
 The title fixture once differed on 42 panorama pixels before the snapshot
 was moved after the OpenGL draw. The difference did not recur in the
 four-configuration rerun.
+The Controls pass's post-fixture production rebuild (`run-dj39_l1r`)
+missed one yellow splash-text pixel at (732, 83) on the opening title
+frame in display-list mode. Earlier single-pixel splash differences are
+recorded in the [worldless title screen history](history/worldless-title-screen.md).
 Other worldless screens, unported screen content and backgrounds, later overlays, and the remaining frame
 composition still need parity.
