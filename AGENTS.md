@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Video Settings screen using 26.3's `VideoSettingsScreen`.
+- **Next step.** Port the worldless Music & Sounds screen using 26.3's `SoundOptionsScreen`.
   Verify the screen reached through Options from the title menu in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `c838de95` matched 104/104 populated frames
+- **Last verified renderer commit.** Production `check.py` at `6266c1ed` matched 106/106 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-y2tbap67`). The [worldless Options fixture](renderer-port/docs/history/worldless-options.md)
-  matched 81/81 populated frames, including all 16 Options frames (`run-dy68f9s6`).
+  (`run-8kqufax6`). The [worldless Video Settings fixture](renderer-port/docs/history/worldless-video-settings.md)
+  matched 85/85 populated frames, including all 20 Video Settings frames (`run-4j40skr8`).
 - **Remaining gap.** Other worldless screens, unported screen content, later overlays and
   frame composition still need parity. The title panorama still uses the OpenGL cubemap and blur texture.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
