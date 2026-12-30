@@ -1,8 +1,13 @@
 package net.optifine.gui;
 
-import net.minecraft.client.gui.*;
+import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiOptionButton;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiYesNo;
+import net.minecraft.client.gui.GuiYesNoCallback;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.GameSettings;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 public class GuiOtherSettingsOF extends GuiScreen implements GuiYesNoCallback {
     private static final GameSettings.Options[] enumOptions = new GameSettings.Options[]{GameSettings.Options.SHOW_FPS, GameSettings.Options.ADVANCED_TOOLTIPS, GameSettings.Options.WEATHER, GameSettings.Options.TIME, GameSettings.Options.USE_FULLSCREEN, GameSettings.Options.FULLSCREEN_MODE, GameSettings.Options.AUTOSAVE_TICKS, GameSettings.Options.SCREENSHOT_SIZE, GameSettings.Options.SHOW_GL_ERRORS};
@@ -52,8 +57,7 @@ public class GuiOtherSettingsOF extends GuiScreen implements GuiYesNoCallback {
 
             if (guibutton.id == 210) {
                 this.mc.gameSettings.saveOptions();
-                GuiYesNo guiyesno = new GuiYesNo(this, I18n.format("of.message.other.reset"), "", 9999);
-                this.mc.displayGuiScreen(guiyesno);
+                this.mc.displayGuiScreen(new ResetConfirmation(this));
             }
         }
     }
@@ -68,10 +72,33 @@ public class GuiOtherSettingsOF extends GuiScreen implements GuiYesNoCallback {
     }
 
     @Override
-    public void drawScreen(int x, int y, float f) {
+    public void drawBackground(int tint) {
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+    }
+
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRendererObj, this.title, this.width / 2, 15, 16777215);
-        super.drawScreen(x, y, f);
-        this.tooltipManager.drawTooltips(x, y, this.buttonList);
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.drawCenteredString(this.fontRendererObj, this.title, this.width / 2, 15, 16777215);
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
+        VulkanTerrainPreview.extractTooltip(() -> this.tooltipManager.drawTooltips(mouseX, mouseY, this.buttonList));
+    }
+
+    public static final class ResetConfirmation extends GuiYesNo {
+        private ResetConfirmation(GuiOtherSettingsOF parent) {
+            super(parent, I18n.format("of.message.other.reset"), "", 9999);
+        }
+
+        @Override
+        public void drawBackground(int tint) {
+            VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+        }
+
+        @Override
+        protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
+            VulkanTerrainPreview.extractScreenContent(() -> super.drawConfirmationContents(mouseX, mouseY, partialTicks));
+        }
     }
 }
