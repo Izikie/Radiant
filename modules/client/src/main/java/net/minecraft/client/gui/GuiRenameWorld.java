@@ -4,6 +4,7 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.world.storage.ISaveFormat;
 import net.minecraft.world.storage.WorldInfo;
 import net.radiant.lwjgl.input.Keyboard;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 
@@ -71,11 +72,18 @@ public class GuiRenameWorld extends GuiScreen {
     }
 
     @Override
+    public void drawBackground(int tint) {
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRendererObj, I18n.format("selectWorld.renameTitle"), this.width / 2, 20, 16777215);
-        this.drawString(this.fontRendererObj, I18n.format("selectWorld.enterName"), this.width / 2 - 100, 47, 10526880);
-        this.field_146583_f.drawTextBox();
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            this.drawCenteredString(this.fontRendererObj, I18n.format("selectWorld.renameTitle"), this.width / 2, 20, 16777215);
+            this.drawString(this.fontRendererObj, I18n.format("selectWorld.enterName"), this.width / 2 - 100, 47, 10526880);
+            this.field_146583_f.drawTextBox();
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
     }
 }
