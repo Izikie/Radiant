@@ -3,6 +3,7 @@ package net.radiant.render.vulkan;
 import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiCreateFlatWorld;
+import net.minecraft.client.gui.GuiFlatPresets;
 import net.minecraft.client.gui.GuiCreateWorld;
 import net.minecraft.client.gui.GuiDisconnected;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -301,6 +302,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && !(mc.currentScreen instanceof GuiSelectWorld)
                 && !(mc.currentScreen instanceof GuiCreateWorld)
                 && !(mc.currentScreen instanceof GuiCreateFlatWorld)
+                && !(mc.currentScreen instanceof GuiFlatPresets)
                 && !(mc.currentScreen instanceof GuiMainMenu)
                 && !working) {
             if (active != null) active.suspendPreview();

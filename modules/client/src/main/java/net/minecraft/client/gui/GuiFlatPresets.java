@@ -3,9 +3,6 @@ package net.minecraft.client.gui;
 import net.minecraft.block.BlockTallGrass;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -15,7 +12,7 @@ import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.gen.FlatGeneratorInfo;
 import net.minecraft.world.gen.FlatLayerInfo;
 import net.radiant.lwjgl.input.Keyboard;
-import org.lwjgl.opengl.GL11;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -88,8 +85,17 @@ public class GuiFlatPresets extends GuiScreen {
     }
 
     @Override
+    public void drawBackground(int tint) {
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
+        VulkanTerrainPreview.extractScreenContent(() -> this.drawPresetControls(mouseX, mouseY, partialTicks));
+    }
+
+    private void drawPresetControls(int mouseX, int mouseY, float partialTicks) {
         this.field_146435_s.drawScreen(mouseX, mouseY, partialTicks);
         this.drawCenteredString(this.fontRendererObj, this.presetsTitle, this.width / 2, 8, 16777215);
         this.drawString(this.fontRendererObj, this.presetsShare, 50, 30, 10526880);
@@ -160,34 +166,15 @@ public class GuiFlatPresets extends GuiScreen {
             super(GuiFlatPresets.this.mc, GuiFlatPresets.this.width, GuiFlatPresets.this.height, 80, GuiFlatPresets.this.height - 37, 24);
         }
 
-        private void func_178054_a(int p_178054_1_, int p_178054_2_, Item p_178054_3_, int p_178054_4_) {
-            this.func_148173_e(p_178054_1_ + 1, p_178054_2_ + 1);
-            GlStateManager.enableRescaleNormal();
-            RenderHelper.enableGUIStandardItemLighting();
-            GuiFlatPresets.this.itemRender.renderItemIntoGUI(new ItemStack(p_178054_3_, 1, p_178054_4_), p_178054_1_ + 2, p_178054_2_ + 2);
-            RenderHelper.disableStandardItemLighting();
-            GlStateManager.disableRescaleNormal();
-        }
-
-        private void func_148173_e(int p_148173_1_, int p_148173_2_) {
-            this.func_148171_c(p_148173_1_, p_148173_2_, 0, 0);
-        }
-
-        private void func_148171_c(int p_148171_1_, int p_148171_2_, int p_148171_3_, int p_148171_4_) {
+        private void drawPresetIcon(int x, int y, ItemStack stack) {
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             this.mc.getTextureManager().bindTexture(Gui.STAT_ICONS);
-            float f = 0.0078125F;
-            float f1 = 0.0078125F;
-            int i = 18;
-            int j = 18;
-            Tessellator tessellator = Tessellator.get();
-            WorldRenderer worldrenderer = tessellator.getWorldRenderer();
-            worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-            worldrenderer.pos((p_148171_1_), (p_148171_2_ + 18), GuiFlatPresets.this.zLevel).tex(((p_148171_3_) * 0.0078125F), ((p_148171_4_ + 18) * 0.0078125F)).endVertex();
-            worldrenderer.pos((p_148171_1_ + 18), (p_148171_2_ + 18), GuiFlatPresets.this.zLevel).tex(((p_148171_3_ + 18) * 0.0078125F), ((p_148171_4_ + 18) * 0.0078125F)).endVertex();
-            worldrenderer.pos((p_148171_1_ + 18), (p_148171_2_), GuiFlatPresets.this.zLevel).tex(((p_148171_3_ + 18) * 0.0078125F), ((p_148171_4_) * 0.0078125F)).endVertex();
-            worldrenderer.pos((p_148171_1_), (p_148171_2_), GuiFlatPresets.this.zLevel).tex(((p_148171_3_) * 0.0078125F), ((p_148171_4_) * 0.0078125F)).endVertex();
-            tessellator.draw();
+            drawModalRectWithCustomSizedTexture(x + 1, y + 1, 0, 0, 18, 18, 128, 128);
+            GlStateManager.enableRescaleNormal();
+            RenderHelper.enableGUIStandardItemLighting();
+            VulkanTerrainPreview.extractGuiItem(() -> GuiFlatPresets.this.itemRender.renderItemIntoGUI(stack, x + 2, y + 2));
+            RenderHelper.disableStandardItemLighting();
+            GlStateManager.disableRescaleNormal();
         }
 
         @Override
@@ -212,10 +199,10 @@ public class GuiFlatPresets extends GuiScreen {
         }
 
         @Override
-        protected void drawSlot(int entryID, int p_180791_2_, int p_180791_3_, int p_180791_4_, int mouseXIn, int mouseYIn) {
-            LayerItem guiflatpresets$layeritem = GuiFlatPresets.FLAT_WORLD_PRESETS.get(entryID);
-            this.func_178054_a(p_180791_2_, p_180791_3_, guiflatpresets$layeritem.field_148234_a, guiflatpresets$layeritem.field_179037_b);
-            GuiFlatPresets.this.fontRendererObj.drawString(guiflatpresets$layeritem.field_148232_b, p_180791_2_ + 18 + 5, p_180791_3_ + 6, 16777215);
+        protected void drawSlot(int entryID, int x, int y, int slotHeight, int mouseX, int mouseY) {
+            LayerItem preset = GuiFlatPresets.FLAT_WORLD_PRESETS.get(entryID);
+            this.drawPresetIcon(x, y, new ItemStack(preset.field_148234_a, 1, preset.field_179037_b));
+            GuiFlatPresets.this.fontRendererObj.drawString(preset.field_148232_b, x + 18 + 5, y + 6, 16777215);
         }
     }
 }
