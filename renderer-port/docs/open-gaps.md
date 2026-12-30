@@ -28,8 +28,8 @@ with one-level green differences on 277 pixels in the lower right. The four-conf
 The worldless comparison covers `GuiDisconnected`, `GuiScreenWorking` with default and custom backgrounds,
 `GuiConnecting` in both connecting and authorizing states, the Delete Server confirmation, Direct Connect,
 the Add Server and Edit Server forms, Multiplayer, the title screen, Singleplayer world selection, the Delete World
-confirmation, Create New World, Superflat customization, Superflat Presets, Options, and the Video Settings, Music & Sounds,
-Controls, Skin Customization, Chat Settings, Language, and Resource Packs screens reached from Options,
+confirmation, Rename World, Create New World, Superflat customization, Superflat Presets, Options, and the Video Settings,
+Music & Sounds, Controls, Skin Customization, Chat Settings, Language, and Resource Packs screens reached from Options,
 and the incompatible resource-pack confirmation reached from Resource Packs.
 The title panorama still depends on the OpenGL cubemap and blur texture.
 The title fixture once differed on 42 panorama pixels before the snapshot
