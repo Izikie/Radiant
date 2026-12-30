@@ -3,13 +3,10 @@ package net.minecraft.client.gui;
 import com.google.common.base.Predicate;
 import com.google.common.primitives.Floats;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.gen.ChunkProviderSettings;
-import org.lwjgl.opengl.GL11;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.util.Random;
@@ -823,8 +820,17 @@ public class GuiCustomizeWorldScreen extends GuiScreen implements GuiSlider.Form
     }
 
     @Override
+    public void drawBackground(int tint) {
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
+        VulkanTerrainPreview.extractScreenContent(() -> this.drawSettings(mouseX, mouseY, partialTicks));
+    }
+
+    private void drawSettings(int mouseX, int mouseY, float partialTicks) {
         this.field_175349_r.drawScreen(mouseX, mouseY, partialTicks);
         this.drawCenteredString(this.fontRendererObj, this.field_175341_a, this.width / 2, 2, 16777215);
         this.drawCenteredString(this.fontRendererObj, this.field_175333_f, this.width / 2, 12, 16777215);
@@ -837,21 +843,12 @@ public class GuiCustomizeWorldScreen extends GuiScreen implements GuiSlider.Form
             this.drawHorizontalLine(this.width / 2 - 91, this.width / 2 + 90, 185, -6250336);
             this.drawVerticalLine(this.width / 2 - 91, 99, 185, -2039584);
             this.drawVerticalLine(this.width / 2 + 90, 99, 185, -6250336);
-            float f = 85.0F;
-            float f1 = 180.0F;
             GlStateManager.disableLighting();
             GlStateManager.disableFog();
-            Tessellator tessellator = Tessellator.get();
-            WorldRenderer worldrenderer = tessellator.getWorldRenderer();
             this.mc.getTextureManager().bindTexture(OPTIONS_BACKGROUND);
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-            float f2 = 32.0F;
-            worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-            worldrenderer.pos((this.width / 2 - 90), 185.0D, 0.0D).tex(0.0D, 2.65625D).color(64, 64, 64, 64).endVertex();
-            worldrenderer.pos((this.width / 2 + 90), 185.0D, 0.0D).tex(5.625D, 2.65625D).color(64, 64, 64, 64).endVertex();
-            worldrenderer.pos((this.width / 2 + 90), 100.0D, 0.0D).tex(5.625D, 0.0D).color(64, 64, 64, 64).endVertex();
-            worldrenderer.pos((this.width / 2 - 90), 100.0D, 0.0D).tex(0.0D, 0.0D).color(64, 64, 64, 64).endVertex();
-            tessellator.draw();
+            drawScreenListQuad(this.width / 2 - 90, 100, this.width / 2 + 90, 185,
+                    0.0F, 0.0F, 5.625F, 2.65625F, 0x40404040, 0x40404040, true);
             this.drawCenteredString(this.fontRendererObj, I18n.format("createWorld.customize.custom.confirmTitle"), this.width / 2, 105, 16777215);
             this.drawCenteredString(this.fontRendererObj, I18n.format("createWorld.customize.custom.confirm1"), this.width / 2, 125, 16777215);
             this.drawCenteredString(this.fontRendererObj, I18n.format("createWorld.customize.custom.confirm2"), this.width / 2, 135, 16777215);
