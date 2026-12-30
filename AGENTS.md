@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Customized world presets screen reached from Customized world settings.
-  Use 26.3's list and widget extraction as the reference. Verify the screen in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `d828e32d` matched 104/104 populated frames
+- **Next step.** Port the worldless Details screen (`GuiDetailSettingsOF`) reached from Video Settings.
+  Use 26.3's options and widget extraction as the reference. Verify the screen in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `40d27a99` matched 103/103 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-j6u1sdoq`). The [worldless Customized world settings fixture](renderer-port/docs/history/worldless-customized-world.md)
-  matched 115/115 populated frames, including all 52 Customized settings frames (`run-a8r9yyx7`).
-- **Remaining gap.** Customized world presets, other worldless screens, unported screen content,
+  (`run-93drfqid`). The [worldless Customized world presets fixture](renderer-port/docs/history/worldless-customized-presets.md)
+  matched 94/94 populated frames, including all 32 Customized presets frames (`run-b4xm24oe`).
+- **Remaining gap.** Video Settings submenus, other worldless screens, unported screen content,
   later overlays and frame composition still need parity. The title panorama still uses the OpenGL cubemap and blur texture.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
