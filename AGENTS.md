@@ -18,12 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Language screen using 26.3's `LanguageSelectScreen`.
+- **Next step.** Port the worldless Resource Packs screen using 26.3's `PackSelectionScreen`.
   Verify the screen reached through Options from the title menu in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `f1d97de7` matched 100/100 populated frames
+- **Last verified renderer commit.** Production `check.py` at `b9910e5a` matched 97/97 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-ikvixcj6`). The [worldless Chat Settings fixture](renderer-port/docs/history/worldless-chat-settings.md)
-  matched 78/78 populated frames, including all 16 Chat Settings frames (`run-cje4q6an`).
+  (`run-q27s7x_q`). The [worldless Language fixture](renderer-port/docs/history/worldless-language.md)
+  matched 81/81 populated frames, including all 20 Language frames (`run-htja251x`).
 - **Remaining gap.** Other worldless screens, unported screen content, later overlays and
   frame composition still need parity. The title panorama still uses the OpenGL cubemap and blur texture.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a

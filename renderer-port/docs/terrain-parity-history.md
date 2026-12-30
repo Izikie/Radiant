@@ -124,6 +124,7 @@
 - <a id="worldless-controls"></a>[Worldless Controls](history/worldless-controls.md) · `81b5bb10` (32 exact Controls frames across all four configurations)
 - <a id="worldless-skin-customization"></a>[Worldless Skin Customization](history/worldless-skin-customization.md) · `7bb0fc92` (48 exact Skin Customization frames across all four configurations)
 - <a id="worldless-chat-settings"></a>[Worldless Chat Settings](history/worldless-chat-settings.md) · `f1d97de7` (16 exact Chat Settings frames across all four configurations)
+- <a id="worldless-language"></a>[Worldless Language](history/worldless-language.md) · `b9910e5a` (20 exact Language frames across all four configurations)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)
