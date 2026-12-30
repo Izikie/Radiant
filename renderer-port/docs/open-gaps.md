@@ -23,7 +23,7 @@ recur in the VBO rerun.
 The worldless comparison covers `GuiDisconnected`, `GuiScreenWorking` with default and custom backgrounds,
 `GuiConnecting` in both connecting and authorizing states, the Delete Server confirmation, Direct Connect,
 the Add Server and Edit Server forms, Multiplayer, the title screen, Singleplayer world selection,
-Create New World, and Superflat customization.
+Create New World, Superflat customization, and Superflat Presets.
 The title panorama still depends on the OpenGL cubemap and blur texture.
 The title fixture once differed on 42 panorama pixels before the snapshot
 was moved after the OpenGL draw. The difference did not recur in the

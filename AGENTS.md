@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Superflat Presets screen using 26.3's `PresetFlatWorldScreen`.
-  Verify the preset list, text field and footer controls in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `799aed42` matched 101/101 populated frames
+- **Next step.** Port the worldless Options screen using 26.3's `OptionsScreen`.
+  Verify the screen reached from the title menu in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `62a3f303` matched 106/106 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-7lv_37x3`). The [Superflat customization fixture](renderer-port/docs/history/worldless-flat.md)
-  matched 105/105 populated frames, including all 40 Superflat frames (`run-yvnkvvvz`).
-- **Remaining gap.** Superflat Presets and other worldless screens, unported screen content, later overlays and
+  (`run-cizsq8m8`). The [Superflat Presets fixture](renderer-port/docs/history/worldless-presets.md)
+  matched 97/97 populated frames, including all 32 Presets frames (`run-4rewhx3c`).
+- **Remaining gap.** Other worldless screens, unported screen content, later overlays and
   frame composition still need parity. The title panorama still uses the OpenGL cubemap and blur texture.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
