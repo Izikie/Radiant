@@ -22,10 +22,13 @@ The player inventory effects fixture had one missing VBO preview sleeve pixel wi
 recur in the VBO rerun.
 The initial Video Settings production check (`run-ly8j2d9t`) had one differing block gallery pixel in VBO
 render regions, with a maximum channel error of 17. The four-configuration rerun matched 106/106 frames (`run-8kqufax6`).
+The initial Delete World production check (`run-qwvvzuxc`) had one block gallery frame in VBO render regions
+with one-level green differences on 277 pixels in the lower right. The four-configuration rerun matched
+103/103 frames (`run-7p_v26_b`).
 The worldless comparison covers `GuiDisconnected`, `GuiScreenWorking` with default and custom backgrounds,
 `GuiConnecting` in both connecting and authorizing states, the Delete Server confirmation, Direct Connect,
-the Add Server and Edit Server forms, Multiplayer, the title screen, Singleplayer world selection,
-Create New World, Superflat customization, Superflat Presets, Options, and the Video Settings, Music & Sounds,
+the Add Server and Edit Server forms, Multiplayer, the title screen, Singleplayer world selection, the Delete World
+confirmation, Create New World, Superflat customization, Superflat Presets, Options, and the Video Settings, Music & Sounds,
 Controls, Skin Customization, Chat Settings, Language, and Resource Packs screens reached from Options,
 and the incompatible resource-pack confirmation reached from Resource Packs.
 The title panorama still depends on the OpenGL cubemap and blur texture.

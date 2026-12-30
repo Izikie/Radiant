@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Delete World confirmation using 26.3's `ConfirmScreen`.
-  Verify the dialog opened from Singleplayer in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `4b5d60f5` matched 101/101 populated frames
+- **Next step.** Port the worldless Rename World screen using the name field and Save and Cancel buttons from
+  26.3's `EditWorldScreen`. Verify the screen opened from Singleplayer in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `5bab03d7` matched 103/103 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-w99p1gsv`). The [worldless incompatible pack confirmation fixture](renderer-port/docs/history/worldless-incompatible-pack-confirmation.md)
-  matched 114/114 populated frames, including all 48 dialog frames (`run-9s7cjrom`).
-- **Remaining gap.** The Delete World confirmation, other worldless screens, unported screen content,
+  (`run-7p_v26_b`). The [worldless Delete World confirmation fixture](renderer-port/docs/history/worldless-delete-world.md)
+  matched 113/113 populated frames, including all 48 dialog frames (`run-ae24w6to`).
+- **Remaining gap.** Rename World, other worldless screens, unported screen content,
   later overlays and frame composition still need parity. The title panorama still uses the OpenGL cubemap and blur texture.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
