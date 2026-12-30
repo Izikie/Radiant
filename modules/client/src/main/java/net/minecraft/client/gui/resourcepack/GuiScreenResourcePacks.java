@@ -37,6 +37,22 @@ public class GuiScreenResourcePacks extends GuiScreen {
         this.parentScreen = parentScreen;
     }
 
+    public static final class IncompatiblePackConfirmation extends GuiYesNo {
+        public IncompatiblePackConfirmation(GuiYesNoCallback callback, String title, String message) {
+            super(callback, title, message, 0);
+        }
+
+        @Override
+        public void drawBackground(int tint) {
+            VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+        }
+
+        @Override
+        protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
+            VulkanTerrainPreview.extractScreenContent(() -> super.drawConfirmationContents(mouseX, mouseY, partialTicks));
+        }
+    }
+
     @Override
     public void initGui() {
         this.buttonList.add(new GuiButton(0, this.width / 2 - 56, this.height - 26, 52, 20, "Refresh"));

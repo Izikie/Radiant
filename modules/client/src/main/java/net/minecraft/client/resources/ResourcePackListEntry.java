@@ -3,7 +3,7 @@ package net.minecraft.client.resources;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiListExtended;
-import net.minecraft.client.gui.GuiYesNo;
+import net.minecraft.client.gui.resourcepack.GuiScreenResourcePacks.IncompatiblePackConfirmation;
 import net.minecraft.client.gui.resourcepack.GuiScreenResourcePacks;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
@@ -148,7 +148,7 @@ public abstract class ResourcePackListEntry implements GuiListExtended.IGuiListE
                 if (j != 1) {
                     String s1 = I18n.format("resourcePack.incompatible.confirm.title");
                     String s = I18n.format("resourcePack.incompatible.confirm." + (j > 1 ? "new" : "old"));
-                    this.mc.displayGuiScreen(new GuiYesNo((result, id) -> {
+                    this.mc.displayGuiScreen(new IncompatiblePackConfirmation((result, id) -> {
                         List<ResourcePackListEntry> list2 = ResourcePackListEntry.this.resourcePacksGUI.getListContaining(ResourcePackListEntry.this);
                         ResourcePackListEntry.this.mc.displayGuiScreen(ResourcePackListEntry.this.resourcePacksGUI);
 
@@ -156,7 +156,7 @@ public abstract class ResourcePackListEntry implements GuiListExtended.IGuiListE
                             list2.remove(ResourcePackListEntry.this);
                             ResourcePackListEntry.this.resourcePacksGUI.getSelectedResourcePacks().addFirst(ResourcePackListEntry.this);
                         }
-                    }, s1, s, 0));
+                    }, s1, s));
                 } else {
                     this.resourcePacksGUI.getListContaining(this).remove(this);
                     this.resourcePacksGUI.getSelectedResourcePacks().addFirst(this);
