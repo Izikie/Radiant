@@ -45,6 +45,7 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.RenderLayer;
 import net.optifine.Config;
+import net.optifine.gui.GuiDetailSettingsOF;
 import net.radiant.render.opengl.OpenGlMipmapFilter;
 import net.radiant.render.terrain.TerrainDrawSubmitter;
 import org.joml.Matrix3x2f;
@@ -329,6 +330,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && !(mc.currentScreen instanceof IncompatiblePackConfirmation)
                 && !(mc.currentScreen instanceof GuiScreenOptionsSounds)
                 && !(mc.currentScreen instanceof GuiVideoSettings)
+                && !(mc.currentScreen instanceof GuiDetailSettingsOF)
                 && !(mc.currentScreen instanceof GuiMainMenu)
                 && !working) {
             if (active != null) active.suspendPreview();
