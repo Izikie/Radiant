@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Other screen (`GuiOtherSettingsOF`) reached from Video Settings.
+- **Next step.** Port the worldless Shaders screen reached from Video Settings.
   Use 26.3's options and widget extraction as the reference. Verify the screen in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `43b4ce1e` matched 97/97 populated frames
+- **Last verified renderer commit.** Production `check.py` at `ca17b02d` matched 103/103 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-yk4guwd2`). The [worldless Performance fixture](renderer-port/docs/history/worldless-performance.md)
-  matched 75/75 populated frames, including all 16 Performance frames (`run-x_8xqjx2`).
-- **Remaining gap.** Other and Shaders in Video Settings still need parity, along with other
+  (`run-fzq69a9j`). The [worldless Other fixture](renderer-port/docs/history/worldless-other.md)
+  matched 82/82 populated frames, including all 20 Other and Reset frames (`run-j4uboqb3`).
+- **Remaining gap.** Shaders in Video Settings still needs parity, along with other
   worldless screens, unported screen content, later overlays, and frame composition. The title panorama still uses the
   OpenGL cubemap and blur texture.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
