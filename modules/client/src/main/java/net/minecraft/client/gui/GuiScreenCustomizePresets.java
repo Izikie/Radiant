@@ -1,14 +1,11 @@
 package net.minecraft.client.gui;
 
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.WorldRenderer;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.gen.ChunkProviderSettings;
 import net.radiant.lwjgl.input.Keyboard;
-import org.lwjgl.opengl.GL11;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -82,8 +79,17 @@ public class GuiScreenCustomizePresets extends GuiScreen {
     }
 
     @Override
+    public void drawBackground(int tint) {
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
+        VulkanTerrainPreview.extractScreenContent(() -> this.drawPresetControls(mouseX, mouseY, partialTicks));
+    }
+
+    private void drawPresetControls(int mouseX, int mouseY, float partialTicks) {
         this.field_175311_g.drawScreen(mouseX, mouseY, partialTicks);
         this.drawCenteredString(this.fontRendererObj, this.field_175315_a, this.width / 2, 8, 16777215);
         this.drawString(this.fontRendererObj, this.field_175313_s, 50, 30, 10526880);
@@ -161,31 +167,21 @@ public class GuiScreenCustomizePresets extends GuiScreen {
         protected void drawBackground() {
         }
 
-        private void func_178051_a(int p_178051_1_, int p_178051_2_, ResourceLocation p_178051_3_) {
-            int i = p_178051_1_ + 5;
-            GuiScreenCustomizePresets.this.drawHorizontalLine(i - 1, i + 32, p_178051_2_ - 1, -2039584);
-            GuiScreenCustomizePresets.this.drawHorizontalLine(i - 1, i + 32, p_178051_2_ + 32, -6250336);
-            GuiScreenCustomizePresets.this.drawVerticalLine(i - 1, p_178051_2_ - 1, p_178051_2_ + 32, -2039584);
-            GuiScreenCustomizePresets.this.drawVerticalLine(i + 32, p_178051_2_ - 1, p_178051_2_ + 32, -6250336);
+        private void drawPresetThumbnail(int x, int y, ResourceLocation texture) {
+            GuiScreenCustomizePresets.this.drawHorizontalLine(x - 1, x + 32, y - 1, -2039584);
+            GuiScreenCustomizePresets.this.drawHorizontalLine(x - 1, x + 32, y + 32, -6250336);
+            GuiScreenCustomizePresets.this.drawVerticalLine(x - 1, y - 1, y + 32, -2039584);
+            GuiScreenCustomizePresets.this.drawVerticalLine(x + 32, y - 1, y + 32, -6250336);
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-            this.mc.getTextureManager().bindTexture(p_178051_3_);
-            int j = 32;
-            int k = 32;
-            Tessellator tessellator = Tessellator.get();
-            WorldRenderer worldrenderer = tessellator.getWorldRenderer();
-            worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-            worldrenderer.pos((i), (p_178051_2_ + 32), 0.0D).tex(0.0D, 1.0D).endVertex();
-            worldrenderer.pos((i + 32), (p_178051_2_ + 32), 0.0D).tex(1.0D, 1.0D).endVertex();
-            worldrenderer.pos((i + 32), (p_178051_2_), 0.0D).tex(1.0D, 0.0D).endVertex();
-            worldrenderer.pos((i), (p_178051_2_), 0.0D).tex(0.0D, 0.0D).endVertex();
-            tessellator.draw();
+            this.mc.getTextureManager().bindTexture(texture);
+            drawGuiBlit(x, y, 32, 32, 0.0F, 0.0F, 1.0F, 1.0F);
         }
 
         @Override
-        protected void drawSlot(int entryID, int p_180791_2_, int p_180791_3_, int p_180791_4_, int mouseXIn, int mouseYIn) {
-            Info guiscreencustomizepresets$info = GuiScreenCustomizePresets.field_175310_f.get(entryID);
-            this.func_178051_a(p_180791_2_, p_180791_3_, guiscreencustomizepresets$info.field_178953_b);
-            GuiScreenCustomizePresets.this.fontRendererObj.drawString(guiscreencustomizepresets$info.field_178955_a, p_180791_2_ + 32 + 10, p_180791_3_ + 14, 16777215);
+        protected void drawSlot(int entryID, int x, int y, int slotHeight, int mouseX, int mouseY) {
+            Info preset = GuiScreenCustomizePresets.field_175310_f.get(entryID);
+            this.drawPresetThumbnail(x + 5, y, preset.field_178953_b());
+            GuiScreenCustomizePresets.this.fontRendererObj.drawString(preset.field_178955_a(), x + 42, y + 14, 16777215);
         }
     }
 }
