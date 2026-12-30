@@ -18,14 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Resource Packs screen using 26.3's `PackSelectionScreen`.
-  Verify the screen reached through Options from the title menu in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `b9910e5a` matched 97/97 populated frames
+- **Next step.** Port the worldless incompatible resource-pack confirmation using 26.3's `ConfirmScreen`.
+  Verify the dialog opened from Resource Packs in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `102ddb7e` matched 104/104 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-q27s7x_q`). The [worldless Language fixture](renderer-port/docs/history/worldless-language.md)
-  matched 81/81 populated frames, including all 20 Language frames (`run-htja251x`).
-- **Remaining gap.** Other worldless screens, unported screen content, later overlays and
-  frame composition still need parity. The title panorama still uses the OpenGL cubemap and blur texture.
+  (`run-mx3v1oge`). The [worldless Resource Packs fixture](renderer-port/docs/history/worldless-resource-packs.md)
+  matched 79/79 populated frames, including all 16 instrumented Resource Packs frames (`run-_vcx7bjr`).
+- **Remaining gap.** The incompatible resource-pack confirmation, other worldless screens, unported screen content,
+  later overlays and frame composition still need parity. The title panorama still uses the OpenGL cubemap and blur texture.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
