@@ -8,6 +8,9 @@ alpha cutoff over the retained main framebuffer. A 743 × 481 animated
 sweep matched all 1,024 title frames and all 7,168 RGBA snapshots. A live resize between
 743 × 481 and 744 × 482 matched all 48 title and 48 loading presentations,
 including the first frame after each resize (`run-932afa7v`).
+The animated sweep with only final window readbacks matched all 4,096
+title frames at 743 × 481 and 744 × 482. The historical window differences
+did not recur in that sweep.
 
 Minecraft 26.3's `Panorama` extracts animation into GUI render state.
 `GuiRenderer` consumes that state before drawing the overlay and the rest
@@ -210,4 +213,35 @@ $fixtures = 'renderer-port/local/parity/fixtures'
 python renderer-port/tools/terrain_parity.py run --init-script "$fixtures/live-resize.init.gradle"
 python "$fixtures/verify-live-resize.py" renderer-port/local/parity/runs/run-932afa7v
 python renderer-port/tools/check.py
+```
+
+## Animated window comparison
+
+The title sweep sampled 256 consecutive frames per GUI scale with the
+natural panorama and splash animation. It compared the OpenGL back buffer
+and Vulkan swapchain after the final window transfers. It omitted cubemap,
+blur, crop and main framebuffer readbacks. Each sample records the panorama
+phase, splash text and splash clock. The fixture saves the first differing
+image pair per configuration and scale along with those values.
+
+Each size matched all 2,048 title frames at automatic GUI scale and scale 1
+across all four configurations. The 744 × 482 sweep used `run-nu6ud_bi`.
+For 743 × 481, the VBO modes used `run-l_40z5qo` and the display-list modes
+used `run-s3dk9qce`. The initial odd-size display-list runs ended when
+the fixture rejected the launcher's replacement title screen. The rerun
+followed the replacement screen. Vulkan reported zero validation errors
+for all complete runs. Shader packs, antialiasing and anisotropic filtering
+were off. The intermittent differences did not recur, so the sweep produced
+no differing frame pair for replay.
+
+After rebuilding without the fixture, production `check.py` at docs commit
+`5dbc8e0a` verified renderer `790ce067` on 145/145 populated frames with
+zero differing RGB pixels and zero Vulkan validation errors (`run-yt4wz987`).
+
+```powershell
+$fixtures = 'renderer-port/local/parity/fixtures'
+$env:RADIANT_TITLE_WIDTH = '744'
+$env:RADIANT_TITLE_HEIGHT = '482'
+python renderer-port/tools/terrain_parity.py run --init-script "$fixtures/title-window-sweep.init.gradle"
+python "$fixtures/verify-title-window-sweep.py" renderer-port/local/parity/runs/run-nu6ud_bi 744 482
 ```
