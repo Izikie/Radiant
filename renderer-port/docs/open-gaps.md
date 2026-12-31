@@ -22,6 +22,9 @@ The player inventory effects fixture had one missing VBO preview sleeve pixel wi
 recur in the VBO rerun.
 The initial Video Settings production check (`run-ly8j2d9t`) had one differing block gallery pixel in VBO
 render regions, with a maximum channel error of 17. The four-configuration rerun matched 106/106 frames (`run-8kqufax6`).
+The same block gallery pixel at (479, 254) recurred during the spectator hotbar production check
+with display lists and render regions (`run-aj2sj70x`, sample 17). Both runs had OpenGL RGB
+(25, 20, 13) and Vulkan RGB (42, 34, 22) at that pixel.
 The initial Delete World production check (`run-qwvvzuxc`) had one block gallery frame in VBO render regions
 with one-level green differences on 277 pixels in the lower right. The four-configuration rerun matched
 103/103 frames (`run-7p_v26_b`).

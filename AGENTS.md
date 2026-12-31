@@ -18,11 +18,12 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Compare the spectator menu hotbar (`GuiSpectator.renderTooltip`).
-- **Last verified renderer commit.** Production `check.py` at `9ea4e3d5` matched 103/103 populated frames
+- **Next step.** Compare the spectator selected-action label (`GuiSpectator.renderSelectedItem`).
+- **Last verified renderer commit.** Production `check.py` at `a9b16334` matched 100/100 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-h7hv6hjf`). The [title warning link fixture](renderer-port/docs/history/title-warning-link-confirmation.md)
-  matched 48/48 dialog frames across all four configurations (`run-_v8n6_nl`).
+  (`run-zur3wpwj`). The [spectator menu hotbar fixture](renderer-port/docs/history/spectator-menu-hotbar.md)
+  matched 143/143 populated frames across all four configurations, including 105 with visible hotbar draws
+  (`run-4josl1gc`).
 - **Remaining gap.** The earlier intermittent 433-pixel title difference has yet to recur. Other worldless
   screens, unported screen content, later overlays, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a

@@ -46,6 +46,7 @@
 - <a id="hud-portal"></a>[HUD portal overlay](history/hud-portal.md) · `6026bcc8` (580 exact fixture frames, including 355 with the portal visible, and 95 exact production rebuild frames across all four configurations)
 - <a id="hud-crosshair"></a>[2D HUD crosshair](history/hud-crosshair.md) · `18b3b98d` (637 exact fixture frames, including 419 with the crosshair visible during the named phases, and 113 exact production rebuild frames across all four configurations)
 - <a id="hud-hotbar"></a>[Item hotbar background and selected slot](history/hud-hotbar.md) · `473158a7` (276 exact fixture frames, including 180 with both sprites visible, and 109 exact production rebuild frames across all four configurations)
+- <a id="spectator-menu-hotbar"></a>[Spectator menu hotbar](history/spectator-menu-hotbar.md) · `a9b16334` (143 exact fixture frames across all four configurations, including 105 with visible spectator hotbar draws)
 - <a id="hud-hotbar-items"></a>[Hotbar item icons](history/hud-hotbar-items.md) · `83598e6c` (212 exact fixture frames across all four configurations, including 175 with the pickup pose active)
 - <a id="hud-hotbar-decorations"></a>[Hotbar item decorations](history/hud-hotbar-decorations.md) · `eb14300b` (235 exact hotbar fixture comparisons, including 195 with pickup animation, and 46 exact production frames across all four configurations)
 - <a id="hud-player-stats"></a>[Player armor, hearts, hunger and air](history/hud-player-stats.md) · `9ef18774` (644 exact fixture frames with visible stats across all four configurations)
