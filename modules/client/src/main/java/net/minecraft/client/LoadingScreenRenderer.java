@@ -12,6 +12,7 @@ import net.minecraft.util.IProgressUpdate;
 import net.minecraft.util.MinecraftError;
 import net.optifine.CustomLoadingScreen;
 import net.optifine.CustomLoadingScreens;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class LoadingScreenRenderer implements IProgressUpdate {
@@ -116,46 +117,21 @@ public class LoadingScreenRenderer implements IProgressUpdate {
                     GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
                 }
 
-                Tessellator tessellator = Tessellator.get();
-                WorldRenderer worldrenderer = tessellator.getWorldRenderer();
-                CustomLoadingScreen customloadingscreen = CustomLoadingScreens.getCustomLoadingScreen();
-
-                if (customloadingscreen != null) {
-                    customloadingscreen.drawBackground(scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight());
-                } else {
-                    this.mc.getTextureManager().bindTexture(Gui.OPTIONS_BACKGROUND);
-                    float f = 32.0F;
-                    worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-                    worldrenderer.pos(0.0D, l, 0.0D).tex(0.0D, (l / f)).color(64, 64, 64, 255).endVertex();
-                    worldrenderer.pos(k, l, 0.0D).tex((k / f), (l / f)).color(64, 64, 64, 255).endVertex();
-                    worldrenderer.pos(k, 0.0D, 0.0D).tex((k / f), 0.0D).color(64, 64, 64, 255).endVertex();
-                    worldrenderer.pos(0.0D, 0.0D, 0.0D).tex(0.0D, 0.0D).color(64, 64, 64, 255).endVertex();
-                    tessellator.draw();
+                if (VulkanTerrainPreview.ENABLED) {
+                    VulkanTerrainPreview.beginLoadingScreen(this.mc, this.framebuffer);
                 }
+                VulkanTerrainPreview.extractScreenBackgroundWidget(() -> this.drawBackground(k, l));
 
                 if (progress >= 0) {
-                    int l1 = 100;
-                    int i1 = 2;
-                    int j1 = k / 2 - l1 / 2;
-                    int k1 = l / 2 + 16;
-                    GlStateManager.disableTexture2D();
-                    worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-                    worldrenderer.pos(j1, k1, 0.0D).color(128, 128, 128, 255).endVertex();
-                    worldrenderer.pos(j1, (k1 + i1), 0.0D).color(128, 128, 128, 255).endVertex();
-                    worldrenderer.pos((j1 + l1), (k1 + i1), 0.0D).color(128, 128, 128, 255).endVertex();
-                    worldrenderer.pos((j1 + l1), k1, 0.0D).color(128, 128, 128, 255).endVertex();
-                    worldrenderer.pos(j1, k1, 0.0D).color(128, 255, 128, 255).endVertex();
-                    worldrenderer.pos(j1, (k1 + i1), 0.0D).color(128, 255, 128, 255).endVertex();
-                    worldrenderer.pos((j1 + progress), (k1 + i1), 0.0D).color(128, 255, 128, 255).endVertex();
-                    worldrenderer.pos((j1 + progress), k1, 0.0D).color(128, 255, 128, 255).endVertex();
-                    tessellator.draw();
-                    GlStateManager.enableTexture2D();
+                    this.drawProgressBar(scaledresolution, k / 2 - 50, l / 2 + 16, progress);
                 }
 
                 GlStateManager.enableBlend();
                 GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-                this.mc.fontRendererObj.drawStringWithShadow(this.currentlyDisplayedText, ((k - this.mc.fontRendererObj.getStringWidth(this.currentlyDisplayedText)) / 2), (l / 2 - 4 - 16), 16777215);
-                this.mc.fontRendererObj.drawStringWithShadow(this.message, ((k - this.mc.fontRendererObj.getStringWidth(this.message)) / 2), (l / 2 - 4 + 8), 16777215);
+                VulkanTerrainPreview.extractScreenContent(() -> {
+                    this.drawCenteredText(this.currentlyDisplayedText, k, l / 2 - 20);
+                    this.drawCenteredText(this.message, k, l / 2 + 4);
+                });
 
                 this.framebuffer.unbindFramebuffer();
 
@@ -163,6 +139,7 @@ public class LoadingScreenRenderer implements IProgressUpdate {
                     this.framebuffer.framebufferRender(k * j, l * j);
                 }
 
+                if (VulkanTerrainPreview.ENABLED) VulkanTerrainPreview.present();
                 this.mc.updateDisplay();
 
                 try {
@@ -171,6 +148,51 @@ public class LoadingScreenRenderer implements IProgressUpdate {
                 }
             }
         }
+    }
+
+    private void drawBackground(int width, int height) {
+        CustomLoadingScreen custom = CustomLoadingScreens.getCustomLoadingScreen();
+        if (custom != null) {
+            custom.drawBackground(width, height);
+            return;
+        }
+
+        this.mc.getTextureManager().bindTexture(Gui.OPTIONS_BACKGROUND);
+        float maxU = width / 32.0F;
+        float maxV = height / 32.0F;
+        Tessellator tessellator = Tessellator.get();
+        WorldRenderer mesh = tessellator.getWorldRenderer();
+        mesh.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
+        mesh.pos(0, height, 0).tex(0, maxV).color(64, 64, 64, 255).endVertex();
+        mesh.pos(width, height, 0).tex(maxU, maxV).color(64, 64, 64, 255).endVertex();
+        mesh.pos(width, 0, 0).tex(maxU, 0).color(64, 64, 64, 255).endVertex();
+        mesh.pos(0, 0, 0).tex(0, 0).color(64, 64, 64, 255).endVertex();
+        VulkanTerrainPreview.submitScreenBackgroundQuad(mesh, width, height, 0, 0, maxU, maxV, 0xFF404040);
+        tessellator.draw();
+    }
+
+    private void drawProgressBar(ScaledResolution size, int left, int top, int progress) {
+        Tessellator tessellator = Tessellator.get();
+        WorldRenderer mesh = tessellator.getWorldRenderer();
+        GlStateManager.disableTexture2D();
+        mesh.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+        drawBarQuad(mesh, size, left, top, 100, 128);
+        drawBarQuad(mesh, size, left, top, progress, 255);
+        tessellator.draw();
+        GlStateManager.enableTexture2D();
+    }
+
+    private static void drawBarQuad(WorldRenderer mesh, ScaledResolution size, int left, int top, int width, int green) {
+        mesh.pos(left, top, 0).color(128, green, 128, 255).endVertex();
+        mesh.pos(left, top + 2, 0).color(128, green, 128, 255).endVertex();
+        mesh.pos(left + width, top + 2, 0).color(128, green, 128, 255).endVertex();
+        mesh.pos(left + width, top, 0).color(128, green, 128, 255).endVertex();
+        VulkanTerrainPreview.submitLoadingBarQuad(size, left, top, left + width, top + 2, 0xFF800080 | (green << 8));
+    }
+
+    private void drawCenteredText(String text, int width, int y) {
+        var font = this.mc.fontRendererObj;
+        font.drawStringWithShadow(text, (width - font.getStringWidth(text)) / 2, y, 0xFFFFFF);
     }
 
     @Override

@@ -37,6 +37,7 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderGlobal;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.client.renderer.vertex.VertexFormat;
 import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
@@ -357,13 +358,22 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             if (active != null) active.suspendPreview();
             return;
         }
+        beginScreenFrame(mc, mc.getFramebuffer().framebufferObject, 0, 0, 0);
+    }
+
+    public static void beginLoadingScreen(Minecraft mc, Framebuffer framebuffer) {
+        float[] color = framebuffer.framebufferColor;
+        beginScreenFrame(mc, framebuffer.framebufferObject, color[0], color[1], color[2]);
+    }
+
+    private static void beginScreenFrame(Minecraft mc, int framebuffer, float red, float green, float blue) {
         openIfNeeded(mc);
         VulkanTerrainPreview preview = active;
         if (preview != null) {
-            preview.beginFrame(0, 0, 0);
+            preview.beginFrame(red, green, blue);
             if (COMPARE && preview.frames % 47 == 0 && OpenGlHelper.isFramebufferEnabled()) {
                 if (preview.comparison == null) preview.comparison = new TerrainComparison();
-                preview.screenFramebuffer = mc.getFramebuffer().framebufferObject;
+                preview.screenFramebuffer = framebuffer;
             }
         }
     }
@@ -1082,6 +1092,14 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
         preview.submitScreenQuad(capture.size(), capture.blits(), preview.guiTexturePipeline(capture),
                 preview.terrain.items.boundTexture(), mesh, 0, 0, width, height, minU, topV, maxU, bottomV, color, color);
+    }
+
+    public static void submitLoadingBarQuad(ScaledResolution size, int left, int top, int right, int bottom, int color) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted || left == right) return;
+
+        var capture = new HudText(size, preview.terrain.gui.screenContent, TextPose.IDENTITY);
+        preview.submitGuiFill(capture, VulkanGuiRenderer.Pipeline.FILL, left, top, right, bottom, color, -1);
     }
 
     public static void submitCreditsVignette(WorldRenderer mesh, int width, int height) {
