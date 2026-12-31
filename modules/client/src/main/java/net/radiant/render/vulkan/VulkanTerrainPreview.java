@@ -148,6 +148,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private float clearRed, clearGreen, clearBlue;
     private TerrainComparison comparison;
     private int screenFramebuffer = -1;
+    private int presentationWidth, presentationHeight;
     private long frames;
     private long drawCalls;
 
@@ -363,9 +364,13 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         beginScreenFrame(mc, mc.getFramebuffer().framebufferObject, 0, 0, 0);
     }
 
-    public static void beginLoadingScreen(Minecraft mc, Framebuffer framebuffer) {
+    public static void beginLoadingScreen(Minecraft mc, Framebuffer framebuffer, int width, int height) {
         float[] color = framebuffer.framebufferColor;
-        beginScreenFrame(mc, framebuffer.framebufferObject, color[0], color[1], color[2]);
+        beginScreenFrame(mc, 0, color[0], color[1], color[2]);
+        if (active != null && OpenGlHelper.isFramebufferEnabled()) {
+            active.presentationWidth = width;
+            active.presentationHeight = height;
+        }
     }
 
     public static void extractStartupSplash(Minecraft mc, ScaledResolution size, Framebuffer framebuffer,
@@ -434,6 +439,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         frameStarted = true;
         frame = null;
         screenFramebuffer = -1;
+        presentationWidth = presentationHeight = 0;
         if (comparison != null) comparison.end();
     }
 
@@ -2058,7 +2064,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 ? Minecraft.get().entityRenderer.copyTerrainLightmap() : null;
         preview.terrain.setFrame(frame, itemLightmap);
         try {
-            if (preview.presenter.present(preview.clearRed, preview.clearGreen, preview.clearBlue, capture)) {
+            if (preview.presenter.present(preview.clearRed, preview.clearGreen, preview.clearBlue,
+                    preview.presentationWidth, preview.presentationHeight, capture)) {
                 preview.frames++;
                 preview.drawCalls += preview.terrain.drawCalls();
             }

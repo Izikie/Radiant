@@ -118,7 +118,7 @@ public class LoadingScreenRenderer implements IProgressUpdate {
                 }
 
                 if (VulkanTerrainPreview.ENABLED) {
-                    VulkanTerrainPreview.beginLoadingScreen(this.mc, this.framebuffer);
+                    VulkanTerrainPreview.beginLoadingScreen(this.mc, this.framebuffer, k * j, l * j);
                 }
                 VulkanTerrainPreview.extractScreenBackgroundWidget(() -> this.drawBackground(k, l));
 

@@ -52,11 +52,13 @@ public final class VulkanPresenter implements AutoCloseable {
     private long swapchain;
     private long[] images;
     private VulkanRenderTarget colorTarget;
+    private VulkanRenderTarget presentationTarget;
     private long[] renderFinished;
     private int framebufferWidth;
     private int framebufferHeight;
     private int imageWidth;
     private int imageHeight;
+    private int imageFormat;
     private int pipelineFormat;
     private boolean srgbSurface;
     private boolean swapchainReadable;
@@ -162,7 +164,7 @@ public final class VulkanPresenter implements AutoCloseable {
         if (caps.maxImageCount() != 0) {
             imageCount = Math.min(imageCount, caps.maxImageCount());
         }
-        int imageFormat = format.format() == VK_FORMAT_UNDEFINED ? VK_FORMAT_B8G8R8A8_UNORM : format.format();
+        imageFormat = format.format() == VK_FORMAT_UNDEFINED ? VK_FORMAT_B8G8R8A8_UNORM : format.format();
         VkFormatProperties features = VkFormatProperties.malloc(stack);
         vkGetPhysicalDeviceFormatProperties(physicalDevice, imageFormat, features);
         int required = VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT | VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT;
@@ -225,10 +227,11 @@ public final class VulkanPresenter implements AutoCloseable {
     }
 
     public boolean present(float red, float green, float blue) {
-        return present(red, green, blue, null);
+        return present(red, green, blue, 0, 0, null);
     }
 
-    boolean present(float red, float green, float blue, FrameCapture capture) {
+    boolean present(float red, float green, float blue, int presentationWidth, int presentationHeight,
+                    FrameCapture capture) {
         requireOwner();
         try (MemoryStack stack = MemoryStack.stackPush()) {
             awaitFrame();
@@ -255,12 +258,16 @@ public final class VulkanPresenter implements AutoCloseable {
                 check(acquire, "acquire swapchain image");
             }
             int index = imageIndex.get(0);
+            int blitWidth = Math.max(imageWidth, presentationWidth);
+            int blitHeight = Math.max(imageHeight, presentationHeight);
+            boolean scaled = blitWidth != imageWidth || blitHeight != imageHeight;
+            if (scaled) preparePresentationTarget(blitWidth, blitHeight);
             boolean shouldRead = capture != null && swapchainReadable && capture.width == imageWidth && capture.height == imageHeight;
             try (VulkanBuffer readback = shouldRead ? VulkanBuffer.mapped(physicalDevice, device,
                     Math.multiplyExact(Math.multiplyExact(imageWidth, imageHeight), 4), VK_BUFFER_USAGE_TRANSFER_DST_BIT) : null) {
                 recordMainTarget(stack, red, green, blue);
                 VkCommandBuffer blit = encoder.allocateAndBeginTransientCommandBuffer();
-                recordBlit(stack, blit, index, readback);
+                recordBlit(stack, blit, index, scaled, readback);
                 check(vkEndCommandBuffer(blit), "end presentation commands");
                 encoder.waitSemaphore(imageAvailable, 0, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT_KHR);
                 encoder.execute(blit);
@@ -313,8 +320,34 @@ public final class VulkanPresenter implements AutoCloseable {
         return value <= 0.04045f ? value / 12.92f : (float) Math.pow((value + 0.055) / 1.055, 2.4);
     }
 
-    private void recordBlit(MemoryStack stack, VkCommandBuffer commands, int index, VulkanBuffer readback) {
+    private void preparePresentationTarget(int width, int height) {
+        if (presentationTarget != null) {
+            var texture = presentationTarget.texture();
+            if (texture.getWidth(0) == width && texture.getHeight(0) == height) return;
+            presentationTarget.close();
+            presentationTarget = null;
+        }
+        int usage = GpuTexture.USAGE_COPY_SRC | GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_RENDER_ATTACHMENT;
+        presentationTarget = RenderPearlPlatform.createTarget(RenderPearlPlatform.backend(renderPearl),
+                "Rounded presentation viewport", imageFormat, imageFormat, GpuFormat.RGBA8_UNORM, width, height, usage);
+    }
+
+    private void recordBlit(MemoryStack stack, VkCommandBuffer commands, int index, boolean scaled, VulkanBuffer readback) {
         VulkanCommandEncoder.memoryBarrier(commands, stack);
+        long source = colorTarget.image();
+        if (scaled) {
+            // The legacy viewport can extend past the window. Scale first so the
+            // final blit clips that viewport without changing its sampling ratio.
+            VkImageBlit.Buffer stretch = VkImageBlit.calloc(1, stack);
+            stretch.srcSubresource().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).layerCount(1);
+            stretch.dstSubresource().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).layerCount(1);
+            stretch.srcOffsets(1).set(imageWidth, imageHeight, 1);
+            stretch.dstOffsets(1).set(presentationTarget.texture().getWidth(0), presentationTarget.texture().getHeight(0), 1);
+            source = presentationTarget.image();
+            vkCmdBlitImage(commands, colorTarget.image(), VK_IMAGE_LAYOUT_GENERAL,
+                    source, VK_IMAGE_LAYOUT_GENERAL, stretch, VK_FILTER_NEAREST);
+            VulkanCommandEncoder.memoryBarrier(commands, stack);
+        }
         VkImageMemoryBarrier.Buffer barrier = VkImageMemoryBarrier.calloc(1, stack);
         VkImageMemoryBarrier transition = barrier.get(0).sType$Default()
                 .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED).dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED);
@@ -330,7 +363,7 @@ public final class VulkanPresenter implements AutoCloseable {
         blit.srcOffsets(0).set(0, imageHeight, 0);
         blit.srcOffsets(1).set(imageWidth, 0, 1);
         blit.dstOffsets(1).set(imageWidth, imageHeight, 1);
-        vkCmdBlitImage(commands, colorTarget.image(), VK_IMAGE_LAYOUT_GENERAL,
+        vkCmdBlitImage(commands, source, VK_IMAGE_LAYOUT_GENERAL,
                 images[index], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, blit, VK_FILTER_NEAREST);
         transition.oldLayout(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL).srcAccessMask(VK_ACCESS_TRANSFER_WRITE_BIT);
         if (readback != null) {
@@ -395,6 +428,10 @@ public final class VulkanPresenter implements AutoCloseable {
             if (colorTarget != null) {
                 colorTarget.close();
                 colorTarget = null;
+            }
+            if (presentationTarget != null) {
+                presentationTarget.close();
+                presentationTarget = null;
             }
             if (depth != null) {
                 depth.close();
