@@ -70,6 +70,7 @@ import net.minecraft.world.WorldSettings;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.storage.MapData;
 import net.minecraft.world.village.MerchantRecipeList;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -1226,6 +1227,16 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient {
     public static final class PackConfirmScreen extends GuiYesNo {
         private PackConfirmScreen(GuiYesNoCallback callback) {
             super(callback, I18n.format("multiplayer.texturePrompt.line1"), I18n.format("multiplayer.texturePrompt.line2"), 0);
+        }
+
+        @Override
+        public void drawBackground(int tint) {
+            VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+        }
+
+        @Override
+        protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
+            VulkanTerrainPreview.extractScreenContent(() -> super.drawConfirmationContents(mouseX, mouseY, partialTicks));
         }
     }
 
