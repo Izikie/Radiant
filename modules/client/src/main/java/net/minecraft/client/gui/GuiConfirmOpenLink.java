@@ -44,11 +44,7 @@ public class GuiConfirmOpenLink extends GuiYesNo {
 
     @Override
     protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
-        if (this.mc.world != null) {
-            VulkanTerrainPreview.extractScreenContent(() -> this.drawLinkContents(mouseX, mouseY, partialTicks));
-        } else {
-            this.drawLinkContents(mouseX, mouseY, partialTicks);
-        }
+        VulkanTerrainPreview.extractScreenContent(() -> this.drawLinkContents(mouseX, mouseY, partialTicks));
     }
 
     private void drawLinkContents(int mouseX, int mouseY, float partialTicks) {
