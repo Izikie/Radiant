@@ -120,6 +120,13 @@ public class Gui {
     }
 
     public void drawTexturedModalRect(float xCoord, float yCoord, int minU, int minV, int maxU, int maxV) {
+        drawTexturedQuad(xCoord, yCoord, minU, minV, maxU, maxV);
+        VulkanTerrainPreview.submitGuiTexture(xCoord, yCoord, maxU, maxV,
+                minU / 256.0F, minV / 256.0F, (minU + maxU) / 256.0F, (minV + maxV) / 256.0F,
+                () -> drawTexturedQuad(xCoord, yCoord, minU, minV, maxU, maxV));
+    }
+
+    private void drawTexturedQuad(float xCoord, float yCoord, int minU, int minV, int maxU, int maxV) {
         float f = 0.00390625F;
         float f1 = 0.00390625F;
         Tessellator tessellator = Tessellator.get();
@@ -169,16 +176,10 @@ public class Gui {
     }
 
     public static void drawScaledCustomSizeModalRect(int x, int y, float u, float v, int uWidth, int vHeight, int width, int height, float tileWidth, float tileHeight) {
-        float f = 1.0F / tileWidth;
-        float f1 = 1.0F / tileHeight;
-        Tessellator tessellator = Tessellator.get();
-        WorldRenderer worldrenderer = tessellator.getWorldRenderer();
-        worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
-        worldrenderer.pos(x, (y + height), 0.0D).tex((u * f), ((v + vHeight) * f1)).endVertex();
-        worldrenderer.pos((x + width), (y + height), 0.0D).tex(((u + uWidth) * f), ((v + vHeight) * f1)).endVertex();
-        worldrenderer.pos((x + width), y, 0.0D).tex(((u + uWidth) * f), (v * f1)).endVertex();
-        worldrenderer.pos(x, y, 0.0D).tex((u * f), (v * f1)).endVertex();
-        tessellator.draw();
+        float inverseWidth = 1.0F / tileWidth;
+        float inverseHeight = 1.0F / tileHeight;
+        drawGuiBlit(x, y, width, height, u * inverseWidth, v * inverseHeight,
+                (u + uWidth) * inverseWidth, (v + vHeight) * inverseHeight);
     }
 
     public static void drawScreenListQuad(int left, int top, int right, int bottom, float minU, float minV, float maxU, float maxV,

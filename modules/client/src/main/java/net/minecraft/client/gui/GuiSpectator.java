@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.util.ResourceLocation;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 import org.lwjgl.opengl.GL11;
 
 public class GuiSpectator extends Gui implements ISpectatorMenuRecipient {
@@ -49,7 +50,8 @@ public class GuiSpectator extends Gui implements ISpectatorMenuRecipient {
                 this.zLevel = -90.0F;
                 float f2 = p_175264_1_.getScaledHeight() - 22.0F * f;
                 SpectatorDetails spectatordetails = this.field_175271_i.func_178646_f();
-                this.func_175258_a(p_175264_1_, f, i, f2, spectatordetails);
+                VulkanTerrainPreview.extractSpectatorHotbar(p_175264_1_,
+                        () -> this.func_175258_a(p_175264_1_, f, i, f2, spectatordetails));
                 this.zLevel = f1;
             }
         }
@@ -87,7 +89,8 @@ public class GuiSpectator extends Gui implements ISpectatorMenuRecipient {
             GlStateManager.translate(p_175266_2_, p_175266_3_, 0.0F);
             float f = p_175266_5_.func_178662_A_() ? 1.0F : 0.25F;
             GlStateManager.color(f, f, f, p_175266_4_);
-            p_175266_5_.func_178663_a(f, i);
+            VulkanTerrainPreview.extractSpectatorIcon(p_175266_2_, p_175266_3_,
+                    () -> p_175266_5_.func_178663_a(f, i));
             GlStateManager.popMatrix();
             String s = String.valueOf(GameSettings.getKeyDisplayString(this.field_175268_g.gameSettings.keyBindsHotbar[p_175266_1_].getKeyCode()));
 

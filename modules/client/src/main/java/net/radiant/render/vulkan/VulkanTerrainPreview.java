@@ -708,6 +708,25 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
+    public static void extractSpectatorHotbar(ScaledResolution size, Runnable render) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) {
+            render.run();
+            return;
+        }
+        preview.captureHudText(size, preview.terrain.gui.hotbar, render);
+    }
+
+    public static void extractSpectatorIcon(int x, float y, Runnable render) {
+        var preview = active;
+        if (preview == null || preview.hudText == null) {
+            render.run();
+            return;
+        }
+        var capture = preview.hudText;
+        preview.captureHudText(new HudText(capture.size(), capture.blits(), new TextPose(x, y, 1)), render);
+    }
+
     public static boolean capturingGuiItem() {
         return active != null && active.guiItem;
     }
@@ -1205,7 +1224,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview == null || preview.hudText == null) return;
         var layer = preview.hudText.blits();
         if (layer != preview.terrain.gui.tooltip && layer != preview.terrain.gui.screenContent
-                && layer != preview.terrain.gui.clippedScreenContent && layer != preview.terrain.gui.screenLabels) return;
+                && layer != preview.terrain.gui.clippedScreenContent && layer != preview.terrain.gui.screenLabels
+                && layer != preview.terrain.gui.hotbar) return;
 
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
         submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);
