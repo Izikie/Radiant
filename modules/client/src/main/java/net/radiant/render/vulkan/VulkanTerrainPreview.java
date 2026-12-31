@@ -964,8 +964,9 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         float bottom = (float) (height / size.getScaledHeight_double());
         var pose = new Matrix3x2f(0, -2 * bottom, 2 * right, 0, -1, 1);
         var panorama = preview.terrain.gui.panorama;
-        panorama.width = right;
-        panorama.height = bottom;
+        // Match the legacy orthographic projection's float coefficients for the 256-square blur viewport.
+        panorama.blurRight = Math.fma((float) (2.0 / size.getScaledWidth_double()), width, -1.0F);
+        panorama.blurBottom = Math.fma((float) (-2.0 / size.getScaledHeight_double()), height, 1.0F);
         panorama.crop = new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.PANORAMA, null,
                 0, 0, 1, 1, 0.5F + uRadius, 0.5F + vRadius, 0.5F - uRadius, 0.5F - vRadius,
                 1, 1, 1, 1, -1).withPose(pose);

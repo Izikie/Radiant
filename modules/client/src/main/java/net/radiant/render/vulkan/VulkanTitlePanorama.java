@@ -1,5 +1,7 @@
 package net.radiant.render.vulkan;
 
+import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.mojang.blaze3d.resource.ResourceHandle;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
@@ -16,8 +18,7 @@ import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import com.mojang.renderpearl.util.TextureViewAndSampler;
-import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
-import com.mojang.blaze3d.resource.ResourceHandle;
+import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
@@ -60,7 +61,7 @@ final class VulkanTitlePanorama implements AutoCloseable {
             layout(location=1) flat in float alpha;
             layout(location=0) out vec4 color;
             void main() {
-                color = textureLod(Sampler0, texCoord, 0.0);
+                color = texture(Sampler0, texCoord);
                 color.a *= alpha;
             }
             """;
@@ -73,8 +74,8 @@ final class VulkanTitlePanorama implements AutoCloseable {
         final VulkanTextureBindings.Image[] images = new VulkanTextureBindings.Image[FACE_COUNT];
         int blurTaps;
         int blurPasses;
-        float width;
-        float height;
+        float blurRight;
+        float blurBottom;
         VulkanGuiRenderer.Blit crop;
 
         RenderState(Matrix4fc projection) {
@@ -83,6 +84,7 @@ final class VulkanTitlePanorama implements AutoCloseable {
     }
 
     private final VulkanDevice device;
+    private final boolean openGlClipDepth;
     private final VulkanTextureBindings.Image[] uploaded = new VulkanTextureBindings.Image[FACE_COUNT];
     private final VulkanTexture[] textures = new VulkanTexture[FACE_COUNT];
     private BackendRenderPipeline pipeline;
@@ -94,6 +96,7 @@ final class VulkanTitlePanorama implements AutoCloseable {
 
     VulkanTitlePanorama(VulkanDevice device) {
         this.device = device;
+        openGlClipDepth = device.vkDevice().getCapabilities().VK_EXT_depth_clip_control;
     }
 
     void prepare(RenderState state) {
@@ -114,15 +117,16 @@ final class VulkanTitlePanorama implements AutoCloseable {
             mapped = vertices.map(false, true);
         }
         var output = mapped.data().duplicate().order(ByteOrder.nativeOrder());
-        var position = new Vector4f();
+        var transform = new Matrix4f();
         for (Face face : state.faces) {
-            cubeVertex(output, state, face, position, -1, -1, 0, 0);
-            cubeVertex(output, state, face, position, 1, -1, 1, 0);
-            cubeVertex(output, state, face, position, 1, 1, 1, 1);
-            cubeVertex(output, state, face, position, -1, 1, 0, 1);
+            state.projection.mul(face.modelView(), transform);
+            cubeVertex(output, transform, face, -1, -1, 0, 0);
+            cubeVertex(output, transform, face, 1, -1, 1, 0);
+            cubeVertex(output, transform, face, 1, 1, 1, 1);
+            cubeVertex(output, transform, face, -1, 1, 0, 1);
         }
-        float right = 2 * state.width - 1;
-        float bottom = 1 - 2 * state.height;
+        float right = state.blurRight;
+        float bottom = state.blurBottom;
         for (int tap = 0; tap < state.blurTaps; tap++) {
             float offset = (tap - 1) / (float) SIZE;
             float opacity = (255 / (tap + 1)) / 255.0F;
@@ -133,11 +137,13 @@ final class VulkanTitlePanorama implements AutoCloseable {
         }
     }
 
-    private static void cubeVertex(ByteBuffer output, RenderState state, Face face, Vector4f position,
-                                   float x, float y, float u, float v) {
-        position.set(x, y, 1, 1).mul(face.modelView()).mul(state.projection);
-        vertex(output, position.x, position.y, (position.z + position.w) * 0.5F, position.w,
-                u, v, face.opacity() / 255.0F);
+    private void cubeVertex(ByteBuffer output, Matrix4fc transform, Face face, float x, float y, float u, float v) {
+        float clipX = (x * transform.m00() + y * transform.m10()) + transform.m20() + transform.m30();
+        float clipY = (x * transform.m01() + y * transform.m11()) + transform.m21() + transform.m31();
+        float clipZ = (x * transform.m02() + y * transform.m12()) + transform.m22() + transform.m32();
+        float clipW = (x * transform.m03() + y * transform.m13()) + transform.m23() + transform.m33();
+        float depth = openGlClipDepth ? clipZ : (clipZ + clipW) * 0.5F;
+        vertex(output, clipX, clipY, depth, clipW, u, v, face.opacity() / 255.0F);
     }
 
     private static void vertex(ByteBuffer output, float x, float y, float z, float w, float u, float v, float opacity) {
