@@ -33,10 +33,10 @@ Customized world presets, Options, and the Video Settings,
 Music & Sounds, Controls, Skin Customization, Chat Settings, Language, and Resource Packs screens reached from Options,
 the Details, Quality, Animations, Performance, Other, and Shaders submenus reached from Video Settings, the Reset Video
 Settings confirmation reached from Other, and the incompatible resource-pack confirmation reached from Resource Packs.
-The title panorama still depends on the OpenGL cubemap and blur texture.
-The title fixture once differed on 42 panorama pixels before the snapshot
-was moved after the OpenGL draw. The difference did not recur in the
-four-configuration rerun.
+The [Vulkan title panorama](history/title-panorama.md) draws the cubemap and blur in the comparison window.
+At `26757c4e`, each configuration's opening title frame in production had
+54 blue-channel values one level below OpenGL (`run-9qt_nhem`).
+The animated title fixture also finds small RGB differences as the cube rotates.
 The Controls pass's post-fixture production rebuild (`run-dj39_l1r`)
 missed one yellow splash-text pixel at (732, 83) on the opening title
 frame in display-list mode. Earlier single-pixel splash differences are

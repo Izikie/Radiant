@@ -114,6 +114,7 @@
 - <a id="worldless-server-form"></a>[Worldless Add Server and Edit Server](history/worldless-server-form.md) · `94d63332` (64 exact form frames across all four configurations)
 - <a id="worldless-multiplayer"></a>[Worldless Multiplayer](history/worldless-multiplayer.md) · `40eacd6a` (56 exact Multiplayer frames across all four configurations)
 - <a id="worldless-title-screen"></a>[Worldless title screen](history/worldless-title-screen.md) · `38c89e8b` (100 exact title frames across all four configurations)
+- <a id="title-panorama"></a>[Vulkan title panorama](history/title-panorama.md) · `26757c4e` (cubemap and blur rendered in Vulkan, RGB differences remain)
 - <a id="worldless-select-world"></a>[Worldless Singleplayer world selection](history/worldless-select-world.md) · `cb15462b` (40 exact world selection frames across all four configurations)
 - <a id="worldless-create-world"></a>[Worldless Create New World](history/worldless-create-world.md) · `d88a1dd7` (68 exact Create New World frames across all four configurations)
 - <a id="worldless-flat"></a>[Worldless Superflat customization](history/worldless-flat.md) · `799aed42` (40 exact Superflat frames across all four configurations)

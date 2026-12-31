@@ -1,5 +1,8 @@
 # Worldless title screen
 
+This history covers the earlier title screen comparison. The cubemap and blur
+port is tracked in [Vulkan title panorama](title-panorama.md).
+
 Minecraft 26.3's `TitleScreen` extracts the animated panorama, widgets,
 logo, splash and version text. `Panorama` supplies the spin through GUI
 render state and extracts the overlay separately. `GuiRenderer` draws the

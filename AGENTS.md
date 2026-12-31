@@ -18,14 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the title panorama's cubemap and blur rendering to Vulkan.
-  Use 26.3's panorama extraction as the reference and verify the same animated title frames in all four configurations.
+- **Next step.** Resolve the remaining RGB differences in the Vulkan title panorama.
+  Compare the cubemap and blur intermediates against OpenGL and verify the same animated title frames in all four configurations.
 - **Last verified renderer commit.** Production `check.py` at `54c8f8de` matched 100/100 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
   (`run-scahsq8c`). The [worldless Shaders fixture](renderer-port/docs/history/worldless-shaders.md)
   matched 75/75 populated frames, including all 16 Shaders frames (`run-ww6nacwx`).
-- **Remaining gap.** The title panorama still uses the OpenGL cubemap and blur texture.
-  Other worldless screens, unported screen content, later overlays, and frame composition still need parity.
+- **Remaining gap.** The [Vulkan title panorama](renderer-port/docs/history/title-panorama.md) draws the cubemap and blur.
+  Small RGB differences remain on animated title frames. Other worldless screens, unported screen content,
+  later overlays, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
