@@ -18,11 +18,11 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Compare the resource loading error dialogs drawn by `GuiErrorScreen`.
-- **Last verified renderer commit.** Production `check.py` at `1c128d82` matched 136/136 populated frames
-  across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-lz6xqjma`). The [startup splash](renderer-port/docs/history/startup-splash.md) matched at 854 × 480
-  in that run and at 743 × 481 in all four configurations in the odd-size fixture (`run-__1ihypc`).
+- **Next step.** Compare the server resource-pack consent dialog drawn by `GuiYesNo`.
+- **Last verified renderer commit.** `1c128d82`. Production `check.py` at docs commit `ad197e8c` matched
+  139/139 populated frames with zero differing RGB pixels and zero Vulkan validation errors (`run-a28uax8i`).
+  The [resource loading error fixture](renderer-port/docs/history/resource-loading-error-dialogs.md) matched
+  all 48 dialog frames across the four configurations (`run-y__b098o`).
 - **Remaining gap.** The earlier intermittent 433-pixel title difference has yet to recur. Other worldless screens,
   unported screen content, later overlays, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
