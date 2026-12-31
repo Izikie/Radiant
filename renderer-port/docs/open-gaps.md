@@ -42,6 +42,8 @@ Settings confirmation reached from Other, and the incompatible resource-pack con
 The [standalone loading progress screen](history/loading-progress-screen.md) is compared at its dedicated framebuffer.
 The final OpenGL window blit can stretch and clip that framebuffer when the window dimensions are rounded up
 to a multiple of the GUI scale. Matching that presentation step remains part of frame composition.
+The [startup splash](history/startup-splash.md) is compared at the window back buffer, including
+the clipping from its rounded GUI viewport.
 The [Vulkan title panorama](history/title-panorama.md) matched 101/101 title frames and 700/700 cubemap and
 blur snapshots across all four configurations at `2315fda8` (`run-32o28z11`). An earlier animated display-list
 run had one 433-pixel title discrepancy (`run-qdczcq7w`). It did not recur in the four-mode run or the
