@@ -59,7 +59,10 @@ The [worldless window sweep](history/worldless-window-composition.md) found
 (`run-7ka1gcwk`, display lists, sample 7). At 744 × 482 it found 239 pixels
 in the same region and a separate 494-pixel title difference (`run-ywrbp2y8`,
 VBO render regions, samples 7 and 72). OpenGL's back buffer matched its own
-main framebuffer on both even-size samples. The first differing panorama
-intermediate remains unknown.
+main framebuffer on both even-size samples. A later [animated capture](history/title-panorama.md#cubemap-alpha-and-the-final-crop)
+found three cubemap alpha differences and two resulting window differences at 744 × 482
+(`run-c_oz8ht8`). Restoring the first sample's alpha writes in a fixture matched
+the blur snapshots at the reproduced phases. The title crop still differs
+when OpenGL blends with or leaves color from the preceding main framebuffer.
 The [achievement notification](history/achievement-toast.md) matches after screen composition.
 Other worldless screens, unported screen content and backgrounds, and the remaining frame composition still need parity.

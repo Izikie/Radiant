@@ -18,13 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Capture the first differing title panorama intermediate during an animated title comparison.
+- **Next step.** Match the title panorama's first-sample alpha writes and final crop against the retained
+  OpenGL main framebuffer. Replay the captured phases from the
+  [title panorama history](renderer-port/docs/history/title-panorama.md).
 - **Last verified renderer commit.** `387ca6ef`. Production `check.py` matched 145/145 populated frames
   with zero differing RGB pixels and zero Vulkan validation errors (`run-65ulmnmi`). The
   [worldless window sweep](renderer-port/docs/history/worldless-window-composition.md) matched all 736 targeted
   non-title presentations at odd and even sizes across all four configurations.
-- **Remaining gap.** Three intermittent title frames differed in the worldless window sweep. Other worldless
-  screens, unported screen content and backgrounds, and frame composition still need parity.
+- **Remaining gap.** Animated title captures isolated a cubemap alpha difference that spreads through blur.
+  Matching snapshot alpha still leaves a crop difference where OpenGL uses prior framebuffer color. Other
+  worldless screens, unported screen content and backgrounds, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 

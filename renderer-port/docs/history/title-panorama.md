@@ -3,8 +3,11 @@
 The panorama and all seven snapshots matched OpenGL across all four
 configurations at `2315fda8`. The splash glyph transform at `ee575fac`
 fixed the single-pixel difference from the 97-pose sweep and matched 1,008
-title frames across all four configurations. The earlier intermittent
-433-pixel title difference remains open.
+title frames across all four configurations. An animated 744 × 482 sweep
+later located an intermittent difference in cubemap alpha. Restoring the
+first sample's alpha writes matched all seven RGBA snapshots at automatic
+scale in the fixed-phase probe. Some window pixels still differ during the
+final crop. The earlier 433-pixel sample has no intermediate capture.
 
 Minecraft 26.3's `Panorama` extracts animation into GUI render state.
 `GuiRenderer` consumes that state before drawing the overlay and the rest
@@ -124,4 +127,57 @@ python renderer-port/tools/terrain_parity.py run --mode list --init-script rende
 python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/title-splash-parity.init.gradle --seconds 2
 python renderer-port/local/parity/fixtures/summarize-title-splash.py renderer-port/local/parity/runs/run-50ljf7ab
 python renderer-port/tools/check.py
+```
+
+## Cubemap alpha and the final crop
+
+The 744 × 482 animated window fixture paired 1,024 title frames with all
+7,168 cubemap and blur snapshots across the four configurations
+(`run-c_oz8ht8`). The cubemap RGB matched on all 1,024 frames. Three frames
+first differed in RGB after one blur draw. In each, OpenGL had one zero-alpha
+texel in the cubemap snapshot and Vulkan had 255 at the same texel. The
+first blur difference covered three texels, one per rotated tap. All four
+configurations reported zero Vulkan validation errors.
+
+| Configuration | Phase | Cubemap texel (texture coordinates) | Final blur RGB differences | Window RGB differences |
+| --- | ---: | --- | ---: | ---: |
+| Display lists | 37.39836 | (119, 71) | 50 | 100 |
+| Display lists with render regions | 124.82953 | (34, 254) | 59 | 0 |
+| VBOs | 37.36968 | (158, 219) | 62 | 313 |
+
+A fixed-phase display-list probe cleared the Vulkan cubemap alpha to zero,
+enabled alpha writes on the first six faces, then used RGB-only writes for
+the remaining jitter samples and blur taps (`run-caryad6c`). The OpenGL
+viewport had zero alpha before the cubemap draw in all 12 replay frames.
+All 84 snapshots matched alpha. All 42 snapshots at automatic scale
+matched RGBA. Five scale-1 frames each had one differing cubemap RGB texel,
+and all six subsequent snapshots on those frames matched RGBA. Window
+differences remained, including 41 pixels at phase 37.36968 at both scales.
+
+A crop probe confirmed that OpenGL enables blending and alpha testing for
+the final crop (`run-ialecn_3`). At window pixel (88, 146), the main
+framebuffer held RGB (111, 117, 113) from the preceding title frame before
+the phase 37.36968 crop. The crop left that pixel unchanged. Vulkan's
+worldless frame clears the destination color each frame and its title crop
+uses a disabled alpha cutoff. The alpha-write change was a fixture override.
+
+After rebuilding without the overrides, production `check.py` matched
+144/144 populated frames across all four configurations with zero differing
+RGB pixels and zero Vulkan validation errors (`run-lxufbxqp`, docs-only
+HEAD `f3637478` over renderer commit `387ca6ef`).
+
+The local fixtures log the phase, GUI scale and stage differences by frame
+ID. The replay alternates the three captured phases with phase zero and
+samples the destination immediately before and after the crop.
+
+```powershell
+$fixtures = 'renderer-port/local/parity/fixtures'
+$env:RADIANT_BLIT_WIDTH = '744'
+$env:RADIANT_BLIT_HEIGHT = '482'
+$env:RADIANT_TITLE_FRAMES = '128'
+python renderer-port/tools/terrain_parity.py run --init-script "$fixtures/title-window-stages.init.gradle"
+$env:RADIANT_TITLE_FRAMES = '6'
+$env:RADIANT_TITLE_PHASES = '37.39836,37.36968,124.82953,0'
+$env:RADIANT_TITLE_ALPHA_WRITE = '1'
+python renderer-port/tools/terrain_parity.py run --mode list --init-script "$fixtures/title-window-crop.init.gradle"
 ```
