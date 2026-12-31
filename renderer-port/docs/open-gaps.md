@@ -75,4 +75,6 @@ The final worldless screen fixture matched 120/120 captures across all four conf
 the OptiFine message, shader compatibility warnings, Shader Options and the shader-pack version confirmation.
 [Shared screen fixture](history/worldless-shader-options.md#verification)
 
-Live full-frame composition and the intermittent title and world-rendering differences still need parity.
+The [live world and pause lifecycle](history/live-window-composition.md) matches at the window back buffer
+in all four configurations. Broader live gameplay and the intermittent title and world-rendering differences
+still need verification.

@@ -18,15 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Verify live full-frame composition at the window back buffer across all four configurations.
-  Start with entering a world, opening and closing the pause menu, and returning to the title screen.
-- **Last verified renderer commit.** `47a758bc`. Production `check.py` after the screen fixture matched
-  97/97 populated frames with zero differing RGB pixels and zero Vulkan validation errors (`run-620kesn7`).
-  The [worldless screen fixture](renderer-port/docs/history/worldless-shader-options.md#verification)
-  matched all 120 screen frames across all four configurations (`run-0cocmhgl`). Earlier title and resize
-  results are in the [title panorama history](renderer-port/docs/history/title-panorama.md).
-- **Remaining gap.** Live full-frame composition still needs window parity, and the intermittent title and
-  world-rendering differences still need a reproduction.
+- **Next step.** Reproduce the intermittent block gallery pixel differences. Capture the native OpenGL world buffer
+  and the final window pair around the first affected frame to locate where the difference begins.
+- **Last verified renderer commit.** `47a758bc`. Production `check.py` matched 88/88 populated frames
+  with zero differing RGB pixels and zero Vulkan validation errors (`run-4mznovx3`).
+  The [live lifecycle fixture](renderer-port/docs/history/live-window-composition.md#verification) matched all
+  784 window frames at odd and even sizes across all four configurations.
+- **Remaining gap.** The [live world and pause lifecycle](renderer-port/docs/history/live-window-composition.md)
+  matches at the window back buffer. Broader live gameplay and the intermittent title and world-rendering
+  differences still need verification.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
