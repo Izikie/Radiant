@@ -18,11 +18,11 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Compare the final framebuffer-to-window blit at even and odd window dimensions.
-- **Last verified renderer commit.** `c73aeae1`. Production `check.py` matched 88/88 populated frames
-  with zero differing RGB pixels and zero Vulkan validation errors (`run-_9qxrpiv`).
-  The [achievement notification fixture](renderer-port/docs/history/achievement-toast.md) matched all 72
-  toast samples across the four configurations (`run-swwgq127`).
+- **Next step.** Compare the ported worldless menus and dialogs at the window back buffer.
+- **Last verified renderer commit.** `79d3baa7`. Production `check.py` matched 111/111 populated frames
+  with zero differing RGB pixels and zero Vulkan validation errors (`run-ds_mptqp`).
+  The [window blit fixtures](renderer-port/docs/history/window-framebuffer-blit.md) matched 256 loading
+  presentations at even and odd dimensions across all four configurations (`run-8mxtq12n`, `run-gbukn1o3`).
 - **Remaining gap.** The earlier intermittent 433-pixel title difference has yet to recur. Other worldless screens,
   unported screen content and backgrounds, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a

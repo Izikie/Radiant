@@ -40,9 +40,8 @@ Customized world presets, Options, and the Video Settings,
 Music & Sounds, Controls, Skin Customization, Chat Settings, Language, and Resource Packs screens reached from Options,
 the Details, Quality, Animations, Performance, Other, and Shaders submenus reached from Video Settings, the Reset Video
 Settings confirmation reached from Other, and the incompatible resource-pack confirmation reached from Resource Packs.
-The [standalone loading progress screen](history/loading-progress-screen.md) is compared at its dedicated framebuffer.
-The final OpenGL window blit can stretch and clip that framebuffer when the window dimensions are rounded up
-to a multiple of the GUI scale. Matching that presentation step remains part of frame composition.
+The [standalone loading progress screen](history/loading-progress-screen.md) also matches at the
+[window back buffer](history/window-framebuffer-blit.md), including the stretch and clipping at odd dimensions.
 The [startup splash](history/startup-splash.md) is compared at the window back buffer, including
 the clipping from its rounded GUI viewport.
 The [Vulkan title panorama](history/title-panorama.md) matched 101/101 title frames and 700/700 cubemap and
