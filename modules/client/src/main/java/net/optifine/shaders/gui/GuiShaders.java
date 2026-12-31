@@ -13,6 +13,7 @@ import net.optifine.gui.TooltipProviderEnumShaderOptions;
 import net.optifine.shaders.Shaders;
 import net.optifine.shaders.ShadersTex;
 import net.optifine.shaders.config.ShaderOptions;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.net.URI;
@@ -300,10 +301,19 @@ public class GuiShaders extends GuiScreenOF {
     }
 
     @Override
+    public void drawBackground(int tint) {
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.shaderList.drawScreen(mouseX, mouseY, partialTicks);
+        VulkanTerrainPreview.extractScreenContent(() -> this.drawShaderControls(mouseX, mouseY, partialTicks));
+        VulkanTerrainPreview.extractTooltip(() -> this.tooltipManager.drawTooltips(mouseX, mouseY, this.buttonList));
+    }
 
+    private void drawShaderControls(int mouseX, int mouseY, float partialTicks) {
+        this.shaderList.drawScreen(mouseX, mouseY, partialTicks);
         if (this.updateTimer <= 0) {
             this.shaderList.updateList();
             this.updateTimer += 20;
@@ -320,7 +330,6 @@ public class GuiShaders extends GuiScreenOF {
         }
 
         super.drawScreen(mouseX, mouseY, partialTicks);
-        this.tooltipManager.drawTooltips(mouseX, mouseY, this.buttonList);
     }
 
     @Override
