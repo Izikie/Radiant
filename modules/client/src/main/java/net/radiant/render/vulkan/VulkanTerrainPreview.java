@@ -61,6 +61,7 @@ import net.radiant.render.terrain.TerrainDrawSubmitter;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.system.MemoryStack;
@@ -1228,7 +1229,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && layer != preview.terrain.gui.hotbar) return;
 
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
-        submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);
+        preview.submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION);
         }
@@ -1241,7 +1242,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         // The legacy back highlight is transparent. Only the front contributes a GUI element.
         var capture = new HudText(new ScaledResolution(Minecraft.get()), preview.terrain.gui.slotHighlightFront,
                 new TextPose(left, top, 1));
-        submitGuiFill(capture, VulkanGuiRenderer.Pipeline.PRESERVE_ALPHA_FILL, x, y, x + 16, y + 16, color, -1);
+        preview.submitGuiFill(capture, VulkanGuiRenderer.Pipeline.PRESERVE_ALPHA_FILL, x, y, x + 16, y + 16, color, -1);
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(reference);
         }
@@ -1335,10 +1336,12 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
+            float light = spectatorHotbarLight(capture);
             capture.blits().add(new VulkanGuiRenderer.Blit(pipeline, image,
                     pose.screenX(x, screenWidth), pose.screenY(y, screenHeight),
                     pose.screenX(x + width, screenWidth), pose.screenY(y + height, screenHeight),
-                    minU, minV, maxU, maxV, color.get(0), color.get(1), color.get(2), color.get(3), cutoff));
+                    minU, minV, maxU, maxV, litGuiChannel(color.get(0), light), litGuiChannel(color.get(1), light),
+                    litGuiChannel(color.get(2), light), color.get(3), cutoff));
         }
         if (comparison != null && comparison.active()) {
             comparison.drawOverlay(reference);
@@ -1350,7 +1353,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview == null || preview.hudText == null) return;
 
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
-        submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);
+        preview.submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TRANSLUCENT_FILL, left, top, right, bottom, color, cutoff);
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(reference);
         }
@@ -1361,23 +1364,25 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (preview == null || preview.hudText == null) return;
 
         // The legacy blue OR_REVERSE inverts red and green and sets blue to full intensity.
-        submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.INVERT, left, top, right, bottom, 0xFFFFFFFF, -1);
-        submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TEXT_HIGHLIGHT, left, top, right, bottom, 0xFF0000FF, -1);
+        preview.submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.INVERT, left, top, right, bottom, 0xFFFFFFFF, -1);
+        preview.submitGuiFill(preview.hudText, VulkanGuiRenderer.Pipeline.TEXT_HIGHLIGHT, left, top, right, bottom, 0xFF0000FF, -1);
         if (preview.comparison != null && preview.comparison.active()) {
             preview.comparison.drawOverlay(mesh.getVertexState().getRawBuffer(), DefaultVertexFormats.POSITION);
         }
     }
 
-    private static void submitGuiFill(HudText capture, VulkanGuiRenderer.Pipeline pipeline,
+    private void submitGuiFill(HudText capture, VulkanGuiRenderer.Pipeline pipeline,
                                       float left, float top, float right, float bottom, int color, float cutoff) {
         var size = capture.size();
         var pose = capture.pose();
         double screenWidth = size.getScaledWidth_double();
         double screenHeight = size.getScaledHeight_double();
+        float light = spectatorHotbarLight(capture);
         capture.blits().add(new VulkanGuiRenderer.Blit(pipeline, VulkanGuiRenderer.WHITE,
                 pose.screenX(Math.min(left, right), screenWidth), pose.screenY(Math.min(top, bottom), screenHeight),
                 pose.screenX(Math.max(left, right), screenWidth), pose.screenY(Math.max(top, bottom), screenHeight),
-                0, 0, 0, 0, (color >>> 16 & 255) / 255.0F, (color >>> 8 & 255) / 255.0F, (color & 255) / 255.0F,
+                0, 0, 0, 0, litGuiChannel((color >>> 16 & 255) / 255.0F, light),
+                litGuiChannel((color >>> 8 & 255) / 255.0F, light), litGuiChannel((color & 255) / 255.0F, light),
                 (color >>> 24) / 255.0F, cutoff));
     }
 
@@ -1403,12 +1408,14 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
+            float light = spectatorHotbarLight(hudText);
             return new VulkanGuiRenderer.Blit(pipeline, terrain.items.boundTexture(),
                     pose.vertexX(vertices[0], screenWidth), pose.vertexY(vertices[1], screenHeight),
                     pose.vertexX(vertices[10], screenWidth), pose.vertexY(vertices[6], screenHeight),
                     Float.intBitsToFloat(vertices[3]), Float.intBitsToFloat(vertices[4]),
                     Float.intBitsToFloat(vertices[13]), Float.intBitsToFloat(vertices[9]),
-                    color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF),
+                    litGuiChannel(color.get(0), light), litGuiChannel(color.get(1), light), litGuiChannel(color.get(2), light),
+                    color.get(3), glGetFloat(GL_ALPHA_TEST_REF),
                     pose.vertexX(vertices[5], screenWidth), pose.vertexX(vertices[15], screenWidth), true, color.get(3))
                     .withPose(affinePose);
         }
@@ -1422,12 +1429,34 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             FloatBuffer color = stack.mallocFloat(4);
             glGetFloatv(GL_CURRENT_COLOR, color);
+            float light = spectatorHotbarLight(hudText);
             return new VulkanGuiRenderer.Blit(pipeline, VulkanGuiRenderer.WHITE,
                     pose.vertexX(vertices[0], screenWidth), pose.vertexY(vertices[7], screenHeight),
                     pose.vertexX(vertices[3], screenWidth), pose.vertexY(vertices[1], screenHeight),
-                    0, 0, 0, 0, color.get(0), color.get(1), color.get(2), color.get(3), glGetFloat(GL_ALPHA_TEST_REF))
+                    0, 0, 0, 0, litGuiChannel(color.get(0), light), litGuiChannel(color.get(1), light), litGuiChannel(color.get(2), light),
+                    color.get(3), glGetFloat(GL_ALPHA_TEST_REF))
                     .withPose(affinePose);
         }
+    }
+
+    private float spectatorHotbarLight(HudText capture) {
+        if (capture == null || capture.blits() != terrain.gui.hotbar || !glIsEnabled(GL_LIGHTING)) return 1.0F;
+
+        // The spectator slots use the current normal under the HUD's translation-only model-view.
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            FloatBuffer values = stack.mallocFloat(4);
+            glGetFloatv(GL_CURRENT_NORMAL, values);
+            var normal = new Vector3f(values.get(0), values.get(1), values.get(2));
+            glGetLightfv(GL_LIGHT0, GL_POSITION, values);
+            float first = Math.max(0, normal.dot(values.get(0), values.get(1), values.get(2)));
+            glGetLightfv(GL_LIGHT1, GL_POSITION, values);
+            float second = Math.max(0, normal.dot(values.get(0), values.get(1), values.get(2)));
+            return 0.4F + 0.6F * first + 0.6F * second;
+        }
+    }
+
+    private static float litGuiChannel(float channel, float light) {
+        return Math.min(1.0F, channel * light);
     }
 
     private VulkanGuiRenderer.Pipeline guiTexturePipeline(HudText capture) {
