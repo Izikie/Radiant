@@ -110,6 +110,7 @@
 - <a id="resource-pack-progress-screen"></a>[In-world resource-pack progress screen](history/resource-pack-progress-screen.md) · `66ca9e26` (158 exact fixture frames, including 36 progress frames and four close frames)
 - <a id="disconnect-screen"></a>[Disconnect screen](history/disconnect-screen.md) · `10b4ea8f` (48 exact disconnect frames across all four configurations)
 - <a id="worldless-progress-screen"></a>[Worldless progress screen](history/worldless-progress-screen.md) · `66983d1f` (48 exact progress frames across all four configurations)
+- <a id="loading-progress-screen"></a>[Standalone loading progress screen](history/loading-progress-screen.md) · `078b8233` (128 exact targeted loading frames across all four configurations)
 - <a id="connecting-screen"></a>[Worldless connecting screen](history/connecting-screen.md) · `a294dfde` (32 exact connecting-screen frames across all four configurations)
 - <a id="worldless-delete-server-confirmation"></a>[Worldless Delete Server confirmation](history/worldless-delete-server-confirmation.md) · `eafca2bd` (48 exact dialog frames across all four configurations)
 - <a id="worldless-direct-connect"></a>[Worldless Direct Connect](history/worldless-direct-connect.md) · `f8b8132f` (40 exact Direct Connect frames across all four configurations)

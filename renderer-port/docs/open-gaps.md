@@ -39,6 +39,9 @@ Customized world presets, Options, and the Video Settings,
 Music & Sounds, Controls, Skin Customization, Chat Settings, Language, and Resource Packs screens reached from Options,
 the Details, Quality, Animations, Performance, Other, and Shaders submenus reached from Video Settings, the Reset Video
 Settings confirmation reached from Other, and the incompatible resource-pack confirmation reached from Resource Packs.
+The [standalone loading progress screen](history/loading-progress-screen.md) is compared at its dedicated framebuffer.
+The final OpenGL window blit can stretch and clip that framebuffer when the window dimensions are rounded up
+to a multiple of the GUI scale. Matching that presentation step remains part of frame composition.
 The [Vulkan title panorama](history/title-panorama.md) matched 101/101 title frames and 700/700 cubemap and
 blur snapshots across all four configurations at `2315fda8` (`run-32o28z11`). An earlier animated display-list
 run had one 433-pixel title discrepancy (`run-qdczcq7w`). It did not recur in the four-mode run or the
