@@ -54,6 +54,7 @@
 - <a id="hud-contextual-bars"></a>[Experience and horse jump bars](history/hud-contextual-bars.md) · `ca835fa5` (606 exact fixture frames across all four configurations, including 526 with a visible bar)
 - <a id="hud-experience-level"></a>[HUD experience-level number](history/hud-experience-level.md) · `17af6c71` (611 exact fixture frames across all four configurations, including 228 with the outlined number visible)
 - <a id="hud-selected-item-name"></a>[HUD selected item name](history/hud-selected-item-name.md) · `d98e6703` (604 exact fixture frames across all four configurations, including 366 with the name visible)
+- <a id="spectator-action-label"></a>[Spectator selected-action label](history/spectator-action-label.md) · `062e7f53` (214 exact fixture frames across all four configurations, including 169 with the label visible)
 - <a id="hud-boss-overlay"></a>[HUD boss health overlay](history/hud-boss-overlay.md) · `1238a73f` (650 exact fixture frames across all four configurations, including 403 with the overlay visible)
 - <a id="hud-sleep-overlay"></a>[HUD sleep overlay](history/hud-sleep-overlay.md) · `969878f8` (1,120 exact Creative and Survival fixture frames across all four configurations, including 849 with visible tint)
 - <a id="hud-scoreboard-sidebar"></a>[HUD scoreboard sidebar](history/hud-scoreboard-sidebar.md) · `9d097df1` (513 exact fixture frames across all four configurations, including 364 with the sidebar visible)
