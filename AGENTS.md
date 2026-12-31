@@ -18,15 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Reproduce the single-pixel title splash difference from the 97-pose sweep and compare
-  transformed glyph coverage against OpenGL.
-- **Last verified renderer commit.** Production `check.py` at `2315fda8` matched 66/66 populated frames
+- **Next step.** Compare `GuiDownloadTerrain` during the worldless join transition in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `ee575fac` matched 67/67 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-zwfvfyfr`). The [Vulkan title panorama fixture](renderer-port/docs/history/title-panorama.md)
-  matched 101/101 title frames and 700/700 cubemap and blur snapshots (`run-32o28z11`).
-- **Remaining gap.** The 97-pose title sweep found one splash-text pixel difference. The earlier intermittent
-  433-pixel title difference has yet to recur. Other worldless screens, unported screen content, later
-  overlays, and frame composition still need parity.
+  (`run-6ro_exnj`). The [title splash fixture](renderer-port/docs/history/title-panorama.md)
+  matched 1,008/1,008 title frames across all four configurations (`run-50ljf7ab`).
+- **Remaining gap.** The earlier intermittent 433-pixel title difference has yet to recur. Other worldless
+  screens, unported screen content, later overlays, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 

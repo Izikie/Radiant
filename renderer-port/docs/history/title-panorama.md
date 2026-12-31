@@ -1,5 +1,11 @@
 # Vulkan title panorama
 
+The panorama and all seven snapshots matched OpenGL across all four
+configurations at `2315fda8`. The splash glyph transform at `ee575fac`
+fixed the single-pixel difference from the 97-pose sweep and matched 1,008
+title frames across all four configurations. The earlier intermittent
+433-pixel title difference remains open.
+
 Minecraft 26.3's `Panorama` extracts animation into GUI render state.
 `GuiRenderer` consumes that state before drawing the overlay and the rest
 of the GUI, and `CubeMap` submits indexed cube faces through the panorama
@@ -18,51 +24,7 @@ OpenGL continues to present the game in the main window.
 The earlier texture-based implementation and its title screen comparisons
 are recorded in [worldless title screen](worldless-title-screen.md).
 
-## Same-frame comparisons
-
-The initial production run at `c5f1fce5` matched 48/52 populated frames.
-The four opening title frames differed by 7,165 pixels in total, with a
-maximum RGB channel error of 2 and zero Vulkan validation errors
-(`run-pr0391kq`).
-
-At `26757c4e`, combining the perspective and model-view matrices, using
-the legacy component sum order, and matching the float orthographic
-coefficients reduced the 743 × 481 diagnostic opening frame from 1,662
-differing pixels to three. The first Vulkan cube image differed at five
-texels, and its last blur snapshot differed at two texels
-(`run-__0rrvcs`, `run-ia6kfbic`).
-
-Production `check.py` at `26757c4e` matched 57/61 populated frames with
-zero Vulkan validation errors (`run-9qt_nhem`). In each of the four
-configurations, the first title frame had 54 blue-channel values one level
-below OpenGL at x=831–853, y=287–304. The paired capture for display lists
-is under `run/benchmarks/terrain-pair-992230894253144589`.
-
-The animated 743 × 481 fixture at `26757c4e` sampled 25 title frames
-and 24 distinct poses in each configuration. Every title frame
-submitted 384 face draws and seven blur snapshots, with three taps per
-blur draw. Shader packs, antialiasing and anisotropic filtering were off.
-All four configurations finished with zero Vulkan validation errors
-(`run-tuuwwhpv`).
-
-| Configuration | Exact title frames | Exact populated frames | Most differing pixels in a title frame | Largest channel error |
-| --- | ---: | ---: | ---: | ---: |
-| Display lists | 4/25 | 18/39 | 1,171 | 1 |
-| Display lists with render regions | 1/25 | 14/38 | 1,255 | 1 |
-| VBOs | 2/25 | 17/40 | 1,137 | 2 |
-| VBOs with render regions | 3/25 | 19/41 | 1,120 | 1 |
-
-Switching the cubemap quad diagonal or vertically flipping the offscreen
-target increased the opening difference. Rotating the vertex order within
-each triangle left the same three opening pixels and made little difference
-at the two other fixed poses. The intermediate comparisons show that some
-errors are already present before blur. The exact source of the remaining
-rounding differences is open.
-
-The post-fixture production rebuild at `26757c4e` matched 68/72
-populated frames with zero Vulkan validation errors (`run-tfgrzvf2`).
-The same 54 one-level blue differences recurred in each opening title
-frame. This was the third failed production check for the pass.
+The [early comparisons](archive/title-panorama.md) record the initial projection and rasterization probes.
 
 ## Viewport and snapshot orientation
 
@@ -122,6 +84,36 @@ differed at one splash-text pixel, (532, 137). OpenGL read RGB (2, 1, 1)
 and Vulkan read (63, 63, 0). The earlier 433-pixel difference did not
 recur in the four-configuration comparison or the phase sweep.
 
+## Transformed splash glyphs
+
+A fixed panorama phase of 48.75 and a splash clock of 12 ms reproduced
+the pixel at (532, 137) in display-list mode (`run-6efk7nmx`, sample 13).
+The pixel center lies inside the shadow glyph, near a boundary between
+two rows in the nearest-filtered font atlas. Transform feedback from
+OpenGL's `ftransform()` showed that 88 of the 176 glyph vertices differed
+in clip space by up to two float ULPs (`run-0ll6hzye`).
+
+At `ee575fac`, the affine GUI vertex transform rounds the two products
+and adds them before adding the translation, matching OpenGL's operation
+order. This preserves the pose supplied with the extracted glyphs.
+The diagnostic matched all 176 clip positions and the full title frame
+at the reproduced pose (`run-dfgy6q9b`).
+
+The 743 × 481 fixture sampled 97 panorama poses and 251 splash clock values
+in each configuration. All 252 title frames per configuration matched,
+including the transition frame. Every compared title frame submitted
+44 transformed glyphs and the full panorama. Shader packs, antialiasing,
+and anisotropic filtering were off. The fixture matched all 1,068
+populated frames with zero Vulkan validation errors (`run-50ljf7ab`).
+The intermittent 433-pixel title discrepancy did not recur.
+
+Production `check.py` at `ee575fac` passed 45/45 populated frames across
+all four configurations with zero differing RGB pixels and zero Vulkan
+validation errors (`run-qbog84ue`). The production rebuild after removing
+the fixture overrides also passed 67/67 frames across all four
+configurations with zero differing pixels and zero Vulkan validation
+errors (`run-6ro_exnj`).
+
 ## Reproduction
 
 ```powershell
@@ -129,5 +121,7 @@ python renderer-port/tools/terrain_parity.py run --init-script renderer-port/loc
 python renderer-port/local/parity/fixtures/summarize-title-panorama.py renderer-port/local/parity/runs/run-32o28z11
 python renderer-port/local/parity/fixtures/compare-title-viewport-stages.py
 python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/title-panorama-viewport-sweep.init.gradle --seconds 2
+python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/title-splash-parity.init.gradle --seconds 2
+python renderer-port/local/parity/fixtures/summarize-title-splash.py renderer-port/local/parity/runs/run-50ljf7ab
 python renderer-port/tools/check.py
 ```

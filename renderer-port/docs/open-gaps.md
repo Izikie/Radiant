@@ -36,8 +36,9 @@ Settings confirmation reached from Other, and the incompatible resource-pack con
 The [Vulkan title panorama](history/title-panorama.md) matched 101/101 title frames and 700/700 cubemap and
 blur snapshots across all four configurations at `2315fda8` (`run-32o28z11`). An earlier animated display-list
 run had one 433-pixel title discrepancy (`run-qdczcq7w`). It did not recur in the four-mode run or the
-97-pose sweep. The sweep matched all 679 snapshots and differed at one splash-text pixel at (532, 137),
-with a maximum channel error of 62 (`run-69wtbnja`, sample 66).
+97-pose sweep. The sweep matched all 679 snapshots and differed at one splash-text pixel at (532, 137)
+(`run-69wtbnja`, sample 66). The glyph transform fix at `ee575fac` matched the deterministic replay
+and 1,008 title frames across all four configurations (`run-50ljf7ab`).
 The Controls pass's post-fixture production rebuild (`run-dj39_l1r`)
 missed one yellow splash-text pixel at (732, 83) on the opening title
 frame in display-list mode. Earlier single-pixel splash differences are
