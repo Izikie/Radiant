@@ -205,6 +205,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
             j = custompanoramaproperties.getBlur1();
         }
 
+        VulkanTerrainPreview.beginTitlePanorama(projectionMatrix);
         for (int k = 0; k < j; ++k) {
             GlStateManager.pushMatrix();
             float f = ((float) (k % i) / i - 0.5F) / 64.0F;
@@ -246,7 +247,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
                 this.mc.getTextureManager().bindTexture(aresourcelocation[l]);
                 worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
                 int i1 = 255 / (k + 1);
-                float f3 = 0.0F;
+                VulkanTerrainPreview.extractTitlePanoramaFace(l, i1);
                 worldrenderer.pos(-1.0D, -1.0D, 1.0D).tex(0.0D, 0.0D).color(255, 255, 255, i1).endVertex();
                 worldrenderer.pos(1.0D, -1.0D, 1.0D).tex(1.0D, 0.0D).color(255, 255, 255, i1).endVertex();
                 worldrenderer.pos(1.0D, 1.0D, 1.0D).tex(1.0D, 1.0D).color(255, 255, 255, i1).endVertex();
@@ -290,6 +291,7 @@ public class GuiMainMenu extends GuiScreen implements GuiYesNoCallback {
             j = custompanoramaproperties.getBlur2();
         }
 
+        VulkanTerrainPreview.extractTitlePanoramaBlur(j);
         for (int k = 0; k < j; ++k) {
             float f = 1.0F / (k + 1);
             int l = this.width;

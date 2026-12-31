@@ -928,17 +928,45 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         }
     }
 
+    public static void beginTitlePanorama(Matrix4f projection) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+        preview.terrain.gui.panorama = new VulkanTitlePanorama.RenderState(projection);
+    }
+
+    public static void extractTitlePanoramaFace(int face, int opacity) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+
+        var panorama = preview.terrain.gui.panorama;
+        if (panorama.images[face] == null) panorama.images[face] = preview.terrain.items.boundTexture();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            var matrix = stack.mallocFloat(16);
+            glGetFloatv(GL_MODELVIEW_MATRIX, matrix);
+            panorama.faces.add(new VulkanTitlePanorama.Face(face, opacity, new Matrix4f().set(matrix)));
+        }
+    }
+
+    public static void extractTitlePanoramaBlur(int taps) {
+        var preview = active;
+        if (preview == null || !preview.frameStarted) return;
+        var panorama = preview.terrain.gui.panorama;
+        panorama.blurTaps = taps;
+        panorama.blurPasses++;
+    }
+
     public static void extractTitlePanorama(int width, int height, float uRadius, float vRadius) {
         var preview = active;
         if (preview == null || !preview.frameStarted) return;
 
-        // The bound texture is the last 256-square copy from the legacy cubemap blur.
-        var image = VulkanTextureBindings.Image.capture();
         var size = new ScaledResolution(Minecraft.get());
         float right = (float) (width / size.getScaledWidth_double());
         float bottom = (float) (height / size.getScaledHeight_double());
         var pose = new Matrix3x2f(0, -2 * bottom, 2 * right, 0, -1, 1);
-        preview.terrain.gui.panorama = new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.TEXTURED, image,
+        var panorama = preview.terrain.gui.panorama;
+        panorama.width = right;
+        panorama.height = bottom;
+        panorama.crop = new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.PANORAMA, null,
                 0, 0, 1, 1, 0.5F + uRadius, 0.5F + vRadius, 0.5F - uRadius, 0.5F - vRadius,
                 1, 1, 1, 1, -1).withPose(pose);
     }

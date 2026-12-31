@@ -168,6 +168,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
                 new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO)),
         PRESERVE_ALPHA_FILL("GUI fill preserving destination alpha",
                 new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE)),
+        PANORAMA("GUI panorama crop", TEXTURED.blend),
         TEXTURED_OPAQUE("GUI textured without blending", null),
         INVENTORY_EFFECT("Inventory effect textured", TEXTURED.blend, new DepthStencilState(CompareOp.LESS_THAN, false)),
         INVENTORY_EFFECT_OPAQUE("Inventory effect without blending", null, new DepthStencilState(CompareOp.LESS_THAN, false)),
@@ -247,7 +248,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         RenderArea entityViewport;
         int entityBlitIndex;
         Blit sleepOverlay;
-        Blit panorama;
+        VulkanTitlePanorama.RenderState panorama;
         Clip screenContentClip;
         int clippedScreenStart;
 
@@ -326,7 +327,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
     void prepare(RenderState state, VulkanGuiItemAtlas itemAtlas, VulkanGuiEntityRenderer entityRenderer, int width, int height) {
         itemAtlas.prepare(state, width, height);
         entityRenderer.prepare(state, width, height);
-        if (state.panorama != null) state.blits.addFirst(state.panorama);
+        if (state.panorama != null) state.blits.addFirst(state.panorama.crop);
         state.blits.addAll(state.hotbar);
         state.hotbar.clear();
         state.blits.addAll(state.decorations);
@@ -386,7 +387,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
     }
 
     void draw(RenderState state, VulkanRenderPass pass, VulkanGpuBuffer quadIndices, VulkanTexture atlas,
-              VulkanGuiItemAtlas itemAtlas, VulkanGuiEntityRenderer entityRenderer, MemoryStack stack, RenderArea view) {
+              VulkanGuiItemAtlas itemAtlas, VulkanGuiEntityRenderer entityRenderer, VulkanTitlePanorama panorama, MemoryStack stack, RenderArea view) {
         pass.setIndexBuffer(quadIndices, IndexType.INT);
         int clippedEnd = state.clippedScreenStart + state.clippedScreenContent.size();
         for (int index = 0; index < state.blits.size(); index++) {
@@ -403,6 +404,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
                 case ITEM_ATLAS, ITEM_ATLAS_DEPTH -> itemAtlas.binding(false);
                 case ITEM_ATLAS_STRAIGHT, ITEM_ATLAS_STRAIGHT_DEPTH, ITEM_ATLAS_GLINT -> itemAtlas.binding(true);
                 case PICTURE_IN_PICTURE, PICTURE_IN_PICTURE_FOREGROUND -> entityRenderer.binding();
+                case PANORAMA -> panorama.binding();
                 default -> (blit.image() == null ? atlas : textures.get(blit.image())).renderPearlBinding();
             };
             pass.setPipeline(pipelines.get(blit.pipeline()));
