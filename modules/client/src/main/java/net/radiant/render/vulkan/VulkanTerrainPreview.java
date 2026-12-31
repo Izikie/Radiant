@@ -361,7 +361,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             if (active != null) active.suspendPreview();
             return;
         }
-        beginScreenFrame(mc, mc.getFramebuffer().framebufferObject, 0, 0, 0);
+        // Minecraft presents the OpenGL framebuffer before present() compares the two windows.
+        beginScreenFrame(mc, 0, 0, 0, 0);
     }
 
     public static void beginLoadingScreen(Minecraft mc, Framebuffer framebuffer, int width, int height) {
