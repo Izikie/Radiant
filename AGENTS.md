@@ -18,19 +18,20 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Repeat cold starts and capture one title frame per launch without reading back preceding frames.
-  Vary the capture frame around the opening title and the first frames after switching to GUI scale 1.
-  Save the first differing pair, its panorama phase and its splash timing for replay.
-- **Last verified renderer commit.** `790ce067`. Production `check.py` matched 145/145 populated frames
-  with zero differing RGB pixels and zero Vulkan validation errors (`run-yt4wz987`). The
+- **Next step.** Resume worldless screen parity. Identify the next reachable unported screen and capture its
+  OpenGL output before porting its background and content.
+- **Last verified renderer commit.** `790ce067`. Production `check.py` after the cold-start fixture matched
+  141/141 populated frames with zero differing RGB pixels and zero Vulkan validation errors (`run-acf_d4fo`). The
   [title phase replay](renderer-port/docs/history/title-panorama.md) matched all 64 title frames and 448
   RGBA snapshots across all four configurations (`run-ulwmq5v3`). The odd-size animated sweep matched
   all 1,024 title frames and 7,168 RGBA snapshots (`run-sm47ehb5`). The
   [live resize comparison](renderer-port/docs/history/title-panorama.md#live-resize) matched all 96 title and loading
   frames across all four configurations, including 32 first frames after resize (`run-932afa7v`). The
   [final-window animated sweep](renderer-port/docs/history/title-panorama.md#animated-window-comparison) matched
-  all 4,096 title frames across both sizes and all four configurations.
-- **Remaining gap.** The historical intermittent title differences did not recur in the animated sweep.
+  all 4,096 title frames across both sizes and all four configurations. The
+  [cold-start sweep](renderer-port/docs/history/title-panorama.md#cold-start-window-comparison) matched all 64
+  launches with one title frame per launch (`run-8c3lswuc`).
+- **Remaining gap.** The historical intermittent title differences still need a reproduction.
   Unported screen content, backgrounds, and the remaining frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.

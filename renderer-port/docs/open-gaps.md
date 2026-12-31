@@ -68,6 +68,7 @@ matched all snapshots and window pixels when replaying the three phases isolated
 no intermediate snapshots to identify their cause. The [live resize comparison](history/title-panorama.md#live-resize)
 matched all 96 title and loading presentations at odd and even sizes, including all 32 first frames after resize.
 The [animated window sweep](history/title-panorama.md#animated-window-comparison) matched 4,096 title frames
-with only final window readbacks. The earlier differences still need a reproduction.
+with only final window readbacks. The [cold-start sweep](history/title-panorama.md#cold-start-window-comparison)
+matched 64 title frames with one window comparison per launch. The earlier differences still need a reproduction.
 The [achievement notification](history/achievement-toast.md) matches after screen composition.
 Other worldless screens, unported screen content and backgrounds, and the remaining frame composition still need parity.

@@ -10,7 +10,8 @@ sweep matched all 1,024 title frames and all 7,168 RGBA snapshots. A live resize
 including the first frame after each resize (`run-932afa7v`).
 The animated sweep with only final window readbacks matched all 4,096
 title frames at 743 × 481 and 744 × 482. The historical window differences
-did not recur in that sweep.
+did not recur in that sweep or in 64 [cold-start launches](#cold-start-window-comparison)
+with one window comparison per process.
 
 Minecraft 26.3's `Panorama` extracts animation into GUI render state.
 `GuiRenderer` consumes that state before drawing the overlay and the rest
@@ -244,4 +245,30 @@ $env:RADIANT_TITLE_WIDTH = '744'
 $env:RADIANT_TITLE_HEIGHT = '482'
 python renderer-port/tools/terrain_parity.py run --init-script "$fixtures/title-window-sweep.init.gradle"
 python "$fixtures/verify-title-window-sweep.py" renderer-port/local/parity/runs/run-nu6ud_bi 744 482
+```
+
+## Cold-start window comparison
+
+At renderer commit `790ce067`, all 64 launches matched pixel for pixel
+with zero Vulkan validation errors (`run-8c3lswuc`). The matrix combined
+743 × 481 and 744 × 482 windows, all four OpenGL configurations, two GUI
+scales and offsets of 0, 1, 2 and 7 frames. Automatic scale offsets start
+at the opening title. For scale 1, the fixture changes scale immediately
+before the second title frame and counts offsets from that frame.
+
+Each case starts a fresh client process and game directory. It compares
+the OpenGL back buffer and Vulkan swapchain once and checks that the title
+panorama and screen content were submitted. The fixture disables comparison
+readbacks for the startup splash and every preceding title frame. Shader
+packs, antialiasing and anisotropic filtering were off. The logged panorama
+phases ranged from 0.0 to 12.26. The splash clocks ranged from 22 to 950 ms,
+and the launches drew 58 distinct splash texts. The earlier differences did
+not recur, so there is no new differing pair for replay.
+
+After rebuilding without the fixture, production `check.py` at docs commit
+`d53542e7` verified renderer `790ce067` on 141/141 populated frames with
+zero differing RGB pixels and zero Vulkan validation errors (`run-acf_d4fo`).
+
+```powershell
+python renderer-port/local/parity/fixtures/title-cold-start.py
 ```
