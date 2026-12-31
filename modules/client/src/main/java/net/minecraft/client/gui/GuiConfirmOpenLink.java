@@ -43,6 +43,11 @@ public class GuiConfirmOpenLink extends GuiYesNo {
     }
 
     @Override
+    public void drawBackground(int tint) {
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+    }
+
+    @Override
     protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
         VulkanTerrainPreview.extractScreenContent(() -> this.drawLinkContents(mouseX, mouseY, partialTicks));
     }
