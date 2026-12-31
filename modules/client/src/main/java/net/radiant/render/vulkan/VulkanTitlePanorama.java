@@ -18,10 +18,11 @@ import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
+import com.mojang.renderpearl.frontend.shaders.SPIRVModule;
 import com.mojang.renderpearl.util.TextureViewAndSampler;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
-import org.joml.Vector4f;
+import org.joml.Vector4fc;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VkImageBlit;
 
@@ -72,6 +73,7 @@ final class VulkanTitlePanorama implements AutoCloseable {
     static final class RenderState {
         final Matrix4fc projection;
         final int framebufferHeight;
+        final Vector4fc clearColor;
         final List<Face> faces = new ArrayList<>();
         final VulkanTextureBindings.Image[] images = new VulkanTextureBindings.Image[FACE_COUNT];
         int blurTaps;
@@ -80,9 +82,10 @@ final class VulkanTitlePanorama implements AutoCloseable {
         float blurBottom;
         VulkanGuiRenderer.Blit crop;
 
-        RenderState(Matrix4fc projection, int framebufferHeight) {
+        RenderState(Matrix4fc projection, int framebufferHeight, Vector4fc clearColor) {
             this.projection = projection;
             this.framebufferHeight = framebufferHeight;
+            this.clearColor = clearColor;
         }
     }
 
@@ -90,7 +93,8 @@ final class VulkanTitlePanorama implements AutoCloseable {
     private final boolean openGlClipDepth;
     private final VulkanTextureBindings.Image[] uploaded = new VulkanTextureBindings.Image[FACE_COUNT];
     private final VulkanTexture[] textures = new VulkanTexture[FACE_COUNT];
-    private BackendRenderPipeline pipeline;
+    private BackendRenderPipeline colorPipeline;
+    private BackendRenderPipeline firstSamplePipeline;
     private VulkanRenderTarget cube;
     private int cubeHeight;
     private VulkanRenderTarget snapshot;
@@ -104,7 +108,7 @@ final class VulkanTitlePanorama implements AutoCloseable {
     }
 
     void prepare(RenderState state) {
-        if (pipeline == null) initialize();
+        if (colorPipeline == null) initialize();
         int height = Math.max(SIZE, state.framebufferHeight);
         if (cubeHeight != height) {
             if (cube != null) cube.close();
@@ -175,11 +179,13 @@ final class VulkanTitlePanorama implements AutoCloseable {
         var area = new RenderArea(0, cubeHeight - SIZE, SIZE, SIZE);
         var encoder = device.createCommandEncoder();
         var descriptor = RenderPassDescriptor.builder(() -> "Panorama cubemap")
-                .withColorAttachment(cube.view(), Optional.of(new Vector4f(0, 0, 0, 1))).withRenderArea(area).build();
+                .withColorAttachment(cube.view(), Optional.of(state.clearColor)).withRenderArea(area).build();
         var pass = (VulkanRenderPass) encoder.createRenderPass(descriptor);
         try {
             beginDraw(stack, pass, indices, area);
+            pass.setPipeline(firstSamplePipeline);
             for (int i = 0; i < state.faces.size(); i++) {
+                if (i == FACE_COUNT) pass.setPipeline(colorPipeline);
                 draw(pass, i, textures[state.faces.get(i).index()].renderPearlBinding());
             }
         } finally {
@@ -195,6 +201,7 @@ final class VulkanTitlePanorama implements AutoCloseable {
             pass = (VulkanRenderPass) encoder.createRenderPass(blur);
             try {
                 beginDraw(stack, pass, indices, area);
+                pass.setPipeline(colorPipeline);
                 var source = binding();
                 for (int tap = 0; tap < state.blurTaps; tap++) draw(pass, state.faces.size() + tap, source);
             } finally {
@@ -224,7 +231,6 @@ final class VulkanTitlePanorama implements AutoCloseable {
         // OpenGL places its lower-left viewport at the bottom of the default framebuffer.
         // The absolute window coordinates affect clipping and perspective interpolation precision.
         VulkanGraphics.viewport(stack, pass.commandBuffer(), 0, cubeHeight, SIZE, -SIZE, area);
-        pass.setPipeline(pipeline);
         pass.setIndexBuffer(indices, IndexType.INT);
     }
 
@@ -246,18 +252,23 @@ final class VulkanTitlePanorama implements AutoCloseable {
                 FilterMode.LINEAR, FilterMode.LINEAR, 1, OptionalDouble.empty());
         try (var vertex = VulkanGraphics.spirvModule(VERTEX, ShaderType.VERTEX, shaderc_glsl_vertex_shader, "panorama.vert");
              var fragment = VulkanGraphics.spirvModule(FRAGMENT, ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "panorama.frag")) {
-            var blend = new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
-            var target = new ColorTargetState(Optional.of(blend), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR);
-            var info = new CreateInfo("Title panorama",
-                    List.of(new CreateInfo.Shader("Panorama", "main", vertex), new CreateInfo.Shader("Panorama", "main", fragment)),
-                    List.of(new CreateInfo.VertexBuffer(0, STRIDE, 0)),
-                    List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RGBA32_FLOAT),
-                            new CreateInfo.AttribBinding(0, 1, 4 * Float.BYTES, GpuFormat.RG32_FLOAT),
-                            new CreateInfo.AttribBinding(0, 2, 6 * Float.BYTES, GpuFormat.R32_FLOAT)),
-                    List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)),
-                    0, null, PolygonMode.FILL, false, List.of(target), PrimitiveTopology.TRIANGLES);
-            pipeline = RenderPearlPlatform.compilePipeline(device, info, VK_FORMAT_R8G8B8A8_UNORM, 0);
+            colorPipeline = compilePipeline(vertex, fragment, ColorTargetState.WRITE_COLOR);
+            firstSamplePipeline = compilePipeline(vertex, fragment, ColorTargetState.WRITE_ALL);
         }
+    }
+
+    private BackendRenderPipeline compilePipeline(SPIRVModule vertex, SPIRVModule fragment, int writeMask) {
+        var blend = new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ZERO);
+        var target = new ColorTargetState(Optional.of(blend), GpuFormat.RGBA8_UNORM, writeMask);
+        var info = new CreateInfo("Title panorama",
+                List.of(new CreateInfo.Shader("Panorama", "main", vertex), new CreateInfo.Shader("Panorama", "main", fragment)),
+                List.of(new CreateInfo.VertexBuffer(0, STRIDE, 0)),
+                List.of(new CreateInfo.AttribBinding(0, 0, 0, GpuFormat.RGBA32_FLOAT),
+                        new CreateInfo.AttribBinding(0, 1, 4 * Float.BYTES, GpuFormat.RG32_FLOAT),
+                        new CreateInfo.AttribBinding(0, 2, 6 * Float.BYTES, GpuFormat.R32_FLOAT)),
+                List.of(new BindGroupLayout.UniformDescription("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)),
+                0, null, PolygonMode.FILL, false, List.of(target), PrimitiveTopology.TRIANGLES);
+        return RenderPearlPlatform.compilePipeline(device, info, VK_FORMAT_R8G8B8A8_UNORM, 0);
     }
 
     @Override
@@ -265,7 +276,8 @@ final class VulkanTitlePanorama implements AutoCloseable {
         for (var texture : textures) if (texture != null) texture.close();
         if (mapped != null) mapped.close();
         if (vertices != null) vertices.close();
-        if (pipeline != null) pipeline.close();
+        if (firstSamplePipeline != null) firstSamplePipeline.close();
+        if (colorPipeline != null) colorPipeline.close();
         if (sampler != null) sampler.close();
         if (snapshot != null) snapshot.close();
         if (cube != null) cube.close();

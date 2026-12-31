@@ -148,6 +148,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private float clearRed, clearGreen, clearBlue;
     private TerrainComparison comparison;
     private int screenFramebuffer = -1;
+    private boolean auxiliaryFramebuffer;
     private int presentationWidth, presentationHeight;
     private long frames;
     private long drawCalls;
@@ -369,6 +370,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         float[] color = framebuffer.framebufferColor;
         beginScreenFrame(mc, 0, color[0], color[1], color[2]);
         if (active != null && OpenGlHelper.isFramebufferEnabled()) {
+            active.auxiliaryFramebuffer = true;
             active.presentationWidth = width;
             active.presentationHeight = height;
         }
@@ -382,6 +384,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
 
         float[] clear = framebuffer.framebufferColor;
         preview.beginFrame(clear[0], clear[1], clear[2]);
+        preview.auxiliaryFramebuffer = OpenGlHelper.isFramebufferEnabled();
         if (COMPARE) {
             if (preview.comparison == null) preview.comparison = new TerrainComparison();
             preview.screenFramebuffer = 0;
@@ -440,6 +443,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         frameStarted = true;
         frame = null;
         screenFramebuffer = -1;
+        auxiliaryFramebuffer = false;
         presentationWidth = presentationHeight = 0;
         if (comparison != null) comparison.end();
     }
@@ -1009,7 +1013,12 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     public static void beginTitlePanorama(Matrix4f projection) {
         var preview = active;
         if (preview == null || !preview.frameStarted) return;
-        preview.terrain.gui.panorama = new VulkanTitlePanorama.RenderState(projection, Minecraft.get().displayHeight);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            var clear = stack.mallocFloat(4);
+            glGetFloatv(GL_COLOR_CLEAR_VALUE, clear);
+            preview.terrain.gui.panorama = new VulkanTitlePanorama.RenderState(projection, Minecraft.get().displayHeight,
+                    new Vector4f(clear.get(0), clear.get(1), clear.get(2), clear.get(3)));
+        }
     }
 
     public static void extractTitlePanoramaFace(int face, int opacity) {
@@ -1045,9 +1054,10 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         // Match the legacy orthographic projection's float coefficients for the 256-square blur viewport.
         panorama.blurRight = Math.fma((float) (2.0 / size.getScaledWidth_double()), width, -1.0F);
         panorama.blurBottom = Math.fma((float) (-2.0 / size.getScaledHeight_double()), height, 1.0F);
+        float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
         panorama.crop = new VulkanGuiRenderer.Blit(VulkanGuiRenderer.Pipeline.PANORAMA, null,
                 0, 0, 1, 1, 0.5F + uRadius, 0.5F + vRadius, 0.5F - uRadius, 0.5F - vRadius,
-                1, 1, 1, 1, -1).withPose(pose);
+                1, 1, 1, 1, cutoff).withPose(pose);
     }
 
     public static void extractTransformedScreenText(Runnable render) {
@@ -2064,9 +2074,11 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         int[] itemLightmap = frame == null && !preview.terrain.items.isEmpty()
                 ? Minecraft.get().entityRenderer.copyTerrainLightmap() : null;
         preview.terrain.setFrame(frame, itemLightmap);
+        var retainedColor = preview.terrain.gui.panorama != null && OpenGlHelper.isFramebufferEnabled()
+                ? Minecraft.get().getFramebuffer().getLastClearColor() : null;
         try {
             if (preview.presenter.present(preview.clearRed, preview.clearGreen, preview.clearBlue,
-                    preview.presentationWidth, preview.presentationHeight, capture)) {
+                    preview.presentationWidth, preview.presentationHeight, capture, preview.auxiliaryFramebuffer, retainedColor)) {
                 preview.frames++;
                 preview.drawCalls += preview.terrain.drawCalls();
             }

@@ -7,6 +7,8 @@ import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.radiant.render.opengl.OpenGlWindowBlit;
+import org.joml.Vector4f;
+import org.joml.Vector4fc;
 import org.lwjgl.opengl.GL11;
 
 import java.nio.ByteBuffer;
@@ -21,6 +23,7 @@ public class Framebuffer {
     public int framebufferTexture;
     public int depthBuffer;
     public final float[] framebufferColor;
+    private final Vector4f lastClearColor = new Vector4f();
     public int framebufferFilter;
 
     public Framebuffer(int p_i45078_1_, int p_i45078_2_, boolean p_i45078_3_) {
@@ -249,6 +252,7 @@ public class Framebuffer {
 
     public void framebufferClear() {
         this.bindFramebuffer(true);
+        this.lastClearColor.set(this.framebufferColor);
         GlStateManager.clearColor(this.framebufferColor[0], this.framebufferColor[1], this.framebufferColor[2], this.framebufferColor[3]);
         int i = 16384;
 
@@ -259,5 +263,9 @@ public class Framebuffer {
 
         GlStateManager.clear(i);
         this.unbindFramebuffer();
+    }
+
+    public Vector4fc getLastClearColor() {
+        return this.lastClearColor;
     }
 }

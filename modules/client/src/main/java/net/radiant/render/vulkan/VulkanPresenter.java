@@ -7,6 +7,7 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
 import net.radiant.util.NativeImage;
 import org.joml.Vector4f;
+import org.joml.Vector4fc;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
@@ -52,11 +53,14 @@ public final class VulkanPresenter implements AutoCloseable {
     private long swapchain;
     private long[] images;
     private VulkanRenderTarget colorTarget;
+    private VulkanRenderTarget auxiliaryColorTarget;
+    private boolean mainColorReady;
     private long[] renderFinished;
     private int framebufferWidth;
     private int framebufferHeight;
     private int imageWidth;
     private int imageHeight;
+    private int colorImageFormat;
     private int pipelineFormat;
     private boolean srgbSurface;
     private boolean swapchainReadable;
@@ -211,10 +215,10 @@ public final class VulkanPresenter implements AutoCloseable {
             default -> imageFormat;
         };
         srgbSurface = imageFormat != attachmentFormat;
+        colorImageFormat = imageFormat;
         int attachments = GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_COPY_DST;
         var backend = RenderPearlPlatform.backend(renderPearl);
-        colorTarget = RenderPearlPlatform.createTarget(backend, "Comparison color", imageFormat, attachmentFormat,
-                GpuFormat.RGBA8_UNORM, imageWidth, imageHeight, attachments | GpuTexture.USAGE_COPY_SRC);
+        colorTarget = createColorTarget("Comparison color", attachmentFormat);
         int depthFormat = scene.depthFormat();
         depth = RenderPearlPlatform.createTarget(backend, "Comparison depth", depthFormat, depthFormat,
                 GpuFormat.D32_FLOAT, imageWidth, imageHeight, attachments);
@@ -224,12 +228,18 @@ public final class VulkanPresenter implements AutoCloseable {
         }
     }
 
+    private VulkanRenderTarget createColorTarget(String label, int attachmentFormat) {
+        return RenderPearlPlatform.createTarget(RenderPearlPlatform.backend(renderPearl), label, colorImageFormat, attachmentFormat,
+                GpuFormat.RGBA8_UNORM, imageWidth, imageHeight,
+                GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_COPY_SRC);
+    }
+
     public boolean present(float red, float green, float blue) {
-        return present(red, green, blue, 0, 0, null);
+        return present(red, green, blue, 0, 0, null, false, null);
     }
 
     boolean present(float red, float green, float blue, int presentationWidth, int presentationHeight,
-                    FrameCapture capture) {
+                    FrameCapture capture, boolean auxiliaryFramebuffer, Vector4fc retainedClearColor) {
         requireOwner();
         try (MemoryStack stack = MemoryStack.stackPush()) {
             awaitFrame();
@@ -245,6 +255,10 @@ public final class VulkanPresenter implements AutoCloseable {
                 createSwapchain(stack, width.get(0), height.get(0));
             }
 
+            if (auxiliaryFramebuffer && auxiliaryColorTarget == null) {
+                auxiliaryColorTarget = createColorTarget("Comparison auxiliary color", pipelineFormat);
+            }
+            var target = auxiliaryFramebuffer ? auxiliaryColorTarget : colorTarget;
             scene.prepareFrame();
             IntBuffer imageIndex = stack.mallocInt(1);
             int acquire = vkAcquireNextImageKHR(device, swapchain, -1L, imageAvailable, 0, imageIndex);
@@ -261,15 +275,16 @@ public final class VulkanPresenter implements AutoCloseable {
             boolean shouldRead = capture != null && swapchainReadable && capture.width == imageWidth && capture.height == imageHeight;
             try (VulkanBuffer readback = shouldRead ? VulkanBuffer.mapped(physicalDevice, device,
                     Math.multiplyExact(Math.multiplyExact(imageWidth, imageHeight), 4), VK_BUFFER_USAGE_TRANSFER_DST_BIT) : null) {
-                recordMainTarget(stack, red, green, blue);
+                recordMainTarget(stack, target, red, green, blue, retainedClearColor);
                 VkCommandBuffer blit = encoder.allocateAndBeginTransientCommandBuffer();
-                recordBlit(stack, blit, index, blitWidth, blitHeight, readback);
+                recordBlit(stack, blit, target, index, blitWidth, blitHeight, readback);
                 check(vkEndCommandBuffer(blit), "end presentation commands");
                 encoder.waitSemaphore(imageAvailable, 0, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT_KHR);
                 encoder.execute(blit);
                 encoder.signalSemaphore(renderFinished[index], 0, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT_KHR);
                 frameFence = encoder.createFence();
                 encoder.submit();
+                if (!auxiliaryFramebuffer) mainColorReady = true;
                 if (readback != null) awaitFrame();
                 VkPresentInfoKHR present = VkPresentInfoKHR.calloc(stack).sType$Default()
                         .pWaitSemaphores(stack.longs(renderFinished[index])).swapchainCount(1)
@@ -298,17 +313,25 @@ public final class VulkanPresenter implements AutoCloseable {
         frameFence = null;
     }
 
-    private void recordMainTarget(MemoryStack stack, float red, float green, float blue) {
+    private void recordMainTarget(MemoryStack stack, VulkanRenderTarget target, float red, float green, float blue,
+                                  Vector4fc retainedClearColor) {
         VkCommandBuffer uploads = encoder.allocateAndBeginTransientCommandBuffer();
         scene.recordUploads(stack, uploads);
         scene.recordOffscreen(stack, uploads, imageWidth, imageHeight);
         check(vkEndCommandBuffer(uploads), "end comparison preparation commands");
         encoder.execute(uploads);
-        // A transfer clear addresses the image format, while the draw scope addresses its UNORM view.
-        Vector4f color = srgbSurface ? new Vector4f(linearize(red), linearize(green), linearize(blue), 1)
-                : new Vector4f(red, green, blue, 1);
-        scene.recordMainTarget(stack, colorTarget, depth, () -> renderPearl.createCommandEncoder()
-                .clearColorAndDepthTextures(colorTarget.texture(), color, depth.texture(), 1.0));
+        scene.recordMainTarget(stack, target, depth, () -> {
+            var commands = renderPearl.createCommandEncoder();
+            if (retainedClearColor != null && mainColorReady) {
+                // The title crop can leave pixels from the preceding main framebuffer presentation intact.
+                commands.clearDepthTexture(depth.texture(), 1.0);
+            } else {
+                var color = retainedClearColor == null ? new Vector4f(red, green, blue, 1) : new Vector4f(retainedClearColor);
+                // A transfer clear addresses the image format, while the draw scope addresses its UNORM view.
+                if (srgbSurface) color.set(linearize(color.x), linearize(color.y), linearize(color.z), color.w);
+                commands.clearColorAndDepthTextures(target.texture(), color, depth.texture(), 1.0);
+            }
+        });
     }
 
     private static float linearize(float channel) {
@@ -316,7 +339,7 @@ public final class VulkanPresenter implements AutoCloseable {
         return value <= 0.04045f ? value / 12.92f : (float) Math.pow((value + 0.055) / 1.055, 2.4);
     }
 
-    private void recordBlit(MemoryStack stack, VkCommandBuffer commands, int index,
+    private void recordBlit(MemoryStack stack, VkCommandBuffer commands, VulkanRenderTarget target, int index,
                             int blitWidth, int blitHeight, VulkanBuffer readback) {
         VulkanCommandEncoder.memoryBarrier(commands, stack);
         VkImageMemoryBarrier.Buffer barrier = VkImageMemoryBarrier.calloc(1, stack);
@@ -327,7 +350,7 @@ public final class VulkanPresenter implements AutoCloseable {
                 .srcAccessMask(0).dstAccessMask(VK_ACCESS_TRANSFER_WRITE_BIT);
         vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, null, null, barrier);
 
-        blitColorToSwapchain(stack, commands, images[index], blitWidth, blitHeight);
+        blitColorToSwapchain(stack, commands, target, images[index], blitWidth, blitHeight);
         transition.oldLayout(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL).srcAccessMask(VK_ACCESS_TRANSFER_WRITE_BIT);
         if (readback != null) {
             transition.newLayout(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL).dstAccessMask(VK_ACCESS_TRANSFER_READ_BIT);
@@ -339,7 +362,8 @@ public final class VulkanPresenter implements AutoCloseable {
         vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, null, null, barrier);
     }
 
-    private void blitColorToSwapchain(MemoryStack stack, VkCommandBuffer commands, long image, int width, int height) {
+    private void blitColorToSwapchain(MemoryStack stack, VkCommandBuffer commands, VulkanRenderTarget target,
+                                      long image, int width, int height) {
         VkImageBlit.Buffer blit = VkImageBlit.calloc(1, stack);
         blit.srcSubresource().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).layerCount(1);
         blit.dstSubresource().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).layerCount(1);
@@ -357,7 +381,7 @@ public final class VulkanPresenter implements AutoCloseable {
                 blit.srcOffsets(1).set(sourceX + endX - x, sourceY, 1);
                 blit.dstOffsets(0).set(x, imageHeight - endY, 0);
                 blit.dstOffsets(1).set(endX, imageHeight - y, 1);
-                vkCmdBlitImage(commands, colorTarget.image(), VK_IMAGE_LAYOUT_GENERAL,
+                vkCmdBlitImage(commands, target.image(), VK_IMAGE_LAYOUT_GENERAL,
                         image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, blit, VK_FILTER_NEAREST);
                 x = endX;
             }
@@ -431,6 +455,11 @@ public final class VulkanPresenter implements AutoCloseable {
                 colorTarget.close();
                 colorTarget = null;
             }
+            if (auxiliaryColorTarget != null) {
+                auxiliaryColorTarget.close();
+                auxiliaryColorTarget = null;
+            }
+            mainColorReady = false;
             if (depth != null) {
                 depth.close();
                 depth = null;
