@@ -55,5 +55,5 @@ The Controls pass's post-fixture production rebuild (`run-dj39_l1r`)
 missed one yellow splash-text pixel at (732, 83) on the opening title
 frame in display-list mode. Earlier single-pixel splash differences are
 recorded in the [worldless title screen history](history/worldless-title-screen.md).
-Other worldless screens, unported screen content and backgrounds, later overlays, and the remaining frame
-composition still need parity.
+The [achievement notification](history/achievement-toast.md) matches after screen composition.
+Other worldless screens, unported screen content and backgrounds, and the remaining frame composition still need parity.

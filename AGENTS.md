@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Compare the achievement notification drawn by `GuiAchievement` after screen rendering.
-- **Last verified renderer commit.** `11a53cd8`. Production `check.py` matched 145/145 populated frames
-  with zero differing RGB pixels and zero Vulkan validation errors (`run-9pi98_19`).
-  The [server resource-pack consent fixture](renderer-port/docs/history/server-pack-consent.md) matched
-  all 48 dialog frames across the four configurations (`run-nka_ixqh`).
+- **Next step.** Compare the final framebuffer-to-window blit at even and odd window dimensions.
+- **Last verified renderer commit.** `c73aeae1`. Production `check.py` matched 88/88 populated frames
+  with zero differing RGB pixels and zero Vulkan validation errors (`run-_9qxrpiv`).
+  The [achievement notification fixture](renderer-port/docs/history/achievement-toast.md) matched all 72
+  toast samples across the four configurations (`run-swwgq127`).
 - **Remaining gap.** The earlier intermittent 433-pixel title difference has yet to recur. Other worldless screens,
-  unported screen content, later overlays, and frame composition still need parity.
+  unported screen content and backgrounds, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
