@@ -151,8 +151,9 @@ final class VulkanGuiRenderer implements AutoCloseable {
 
         private void vertex(ByteBuffer output, float x, float y, float u, float v,
                             float red, float green, float blue, float opacity) {
-            float clipX = pose == null ? 2 * x - 1 : Math.fma(pose.m00(), x, Math.fma(pose.m10(), y, pose.m20()));
-            float clipY = pose == null ? 1 - 2 * y : Math.fma(pose.m01(), x, Math.fma(pose.m11(), y, pose.m21()));
+            // Match OpenGL's unfused clip transform so rotated glyphs sample the same texels.
+            float clipX = pose == null ? 2 * x - 1 : pose.m00() * x + pose.m10() * y + pose.m20();
+            float clipY = pose == null ? 1 - 2 * y : pose.m01() * x + pose.m11() * y + pose.m21();
             output.putFloat(clipX).putFloat(clipY).putFloat(u).putFloat(v)
                     .putFloat(red).putFloat(green).putFloat(blue).putFloat(opacity).putFloat(cutoff);
         }
