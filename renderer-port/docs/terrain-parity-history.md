@@ -113,6 +113,7 @@
 - <a id="loading-progress-screen"></a>[Standalone loading progress screen](history/loading-progress-screen.md) · `078b8233` (128 exact targeted loading frames across all four configurations)
 - <a id="startup-splash"></a>[Startup splash](history/startup-splash.md) · `1c128d82` (eight exact startup frames at two window sizes across all four configurations)
 - <a id="resource-loading-error-dialogs"></a>[Worldless resource loading error dialogs](history/resource-loading-error-dialogs.md) · `1c128d82` (48 exact dialog frames across all four configurations)
+- <a id="server-pack-consent"></a>[Server resource-pack consent](history/server-pack-consent.md) · `11a53cd8` (24 exact worldless and 24 exact in-world frames across all four configurations)
 - <a id="connecting-screen"></a>[Worldless connecting screen](history/connecting-screen.md) · `a294dfde` (32 exact connecting-screen frames across all four configurations)
 - <a id="worldless-delete-server-confirmation"></a>[Worldless Delete Server confirmation](history/worldless-delete-server-confirmation.md) · `eafca2bd` (48 exact dialog frames across all four configurations)
 - <a id="worldless-direct-connect"></a>[Worldless Direct Connect](history/worldless-direct-connect.md) · `f8b8132f` (40 exact Direct Connect frames across all four configurations)
