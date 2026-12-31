@@ -18,16 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Match the title panorama's first-sample alpha writes and final crop against the retained
-  OpenGL main framebuffer. Replay the captured phases from the
-  [title panorama history](renderer-port/docs/history/title-panorama.md).
-- **Last verified renderer commit.** `387ca6ef`. Production `check.py` matched 145/145 populated frames
-  with zero differing RGB pixels and zero Vulkan validation errors (`run-65ulmnmi`). The
-  [worldless window sweep](renderer-port/docs/history/worldless-window-composition.md) matched all 736 targeted
-  non-title presentations at odd and even sizes across all four configurations.
-- **Remaining gap.** Animated title captures isolated a cubemap alpha difference that spreads through blur.
-  Matching snapshot alpha still leaves a crop difference where OpenGL uses prior framebuffer color. Other
-  worldless screens, unported screen content and backgrounds, and frame composition still need parity.
+- **Next step.** Compare the title and loading screens through a live resize between odd and even dimensions.
+  Sample the first frame after the resize to verify the retained main target and the window blit.
+- **Last verified renderer commit.** `790ce067`. Production `check.py` matched 141/141 populated frames
+  with zero differing RGB pixels and zero Vulkan validation errors (`run-wlfh488r`). The
+  [title phase replay](renderer-port/docs/history/title-panorama.md) matched all 64 title frames and 448
+  RGBA snapshots across all four configurations (`run-ulwmq5v3`). The odd-size animated sweep matched
+  all 1,024 title frames and 7,168 RGBA snapshots (`run-sm47ehb5`).
+- **Remaining gap.** Live resize with retained title color, intermittent differences without intermediate
+  captures, unported screen content and backgrounds, and the remaining frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 

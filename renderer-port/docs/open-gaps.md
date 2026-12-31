@@ -25,6 +25,9 @@ render regions, with a maximum channel error of 17. The four-configuration rerun
 The same block gallery pixel at (479, 254) recurred during the spectator hotbar production check
 with display lists and render regions (`run-aj2sj70x`, sample 17). Both runs had OpenGL RGB
 (25, 20, 13) and Vulkan RGB (42, 34, 22) at that pixel.
+The title panorama's animated fixture had one block gallery difference at (383, 257)
+with display lists and render regions (`run-sm47ehb5`, sample 377).
+OpenGL read RGB (32, 31, 20) and Vulkan read RGB (53, 52, 34).
 The initial Delete World production check (`run-qwvvzuxc`) had one block gallery frame in VBO render regions
 with one-level green differences on 277 pixels in the lower right. The four-configuration rerun matched
 103/103 frames (`run-7p_v26_b`).
@@ -59,10 +62,9 @@ The [worldless window sweep](history/worldless-window-composition.md) found
 (`run-7ka1gcwk`, display lists, sample 7). At 744 × 482 it found 239 pixels
 in the same region and a separate 494-pixel title difference (`run-ywrbp2y8`,
 VBO render regions, samples 7 and 72). OpenGL's back buffer matched its own
-main framebuffer on both even-size samples. A later [animated capture](history/title-panorama.md#cubemap-alpha-and-the-final-crop)
-found three cubemap alpha differences and two resulting window differences at 744 × 482
-(`run-c_oz8ht8`). Restoring the first sample's alpha writes in a fixture matched
-the blur snapshots at the reproduced phases. The title crop still differs
-when OpenGL blends with or leaves color from the preceding main framebuffer.
+main framebuffer on both even-size samples. The [title alpha and crop fix](history/title-panorama.md#cubemap-alpha-and-the-final-crop)
+matched all snapshots and window pixels when replaying the three phases isolated by the later animated capture
+(`run-c_oz8ht8`, `run-ulwmq5v3`). The earlier 433-pixel sample and the worldless sweep differences have
+no intermediate snapshots to identify their cause. The retained title color still needs a live resize comparison.
 The [achievement notification](history/achievement-toast.md) matches after screen composition.
 Other worldless screens, unported screen content and backgrounds, and the remaining frame composition still need parity.
