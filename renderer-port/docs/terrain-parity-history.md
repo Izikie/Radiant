@@ -136,6 +136,7 @@
 - <a id="worldless-animations"></a>[Worldless Animations settings](history/worldless-animations.md) · `bb8d6fb9` (20 exact Animations frames across all four configurations)
 - <a id="worldless-performance"></a>[Worldless Performance settings](history/worldless-performance.md) · `43b4ce1e` (16 exact Performance frames across all four configurations)
 - <a id="worldless-other"></a>[Worldless Other settings](history/worldless-other.md) · `ca17b02d` (20 exact Other and Reset frames across all four configurations)
+- <a id="worldless-shaders"></a>[Worldless Shaders settings](history/worldless-shaders.md) · `54c8f8de` (16 exact Shaders frames across all four configurations)
 - <a id="creative-inventory-background"></a>[Creative inventory background](history/creative-inventory-background.md) · `43c75457` (274 exact fixture frames across all four configurations, including 120 with the panel, tabs, and enabled, disabled, or hidden scrollbar)
 - <a id="creative-inventory-tab-icons"></a>[Creative inventory tab icons](history/creative-inventory-tab-icons.md) · `3640a705` (242 exact fixture frames across all four configurations, including 107 with all 12 tab icons visible)
 - <a id="creative-inventory-search-field"></a>[Creative inventory search field](history/creative-inventory-search-field.md) · `ad97b2f1` (365 exact fixture frames across all four configurations, including 194 with visible search text, caret or selection)

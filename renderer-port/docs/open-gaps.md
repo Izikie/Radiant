@@ -31,7 +31,7 @@ the Add Server and Edit Server forms, Multiplayer, the title screen, Singleplaye
 confirmation, Rename World, Create New World, Superflat customization, Superflat Presets, Customized world settings,
 Customized world presets, Options, and the Video Settings,
 Music & Sounds, Controls, Skin Customization, Chat Settings, Language, and Resource Packs screens reached from Options,
-the Details, Quality, Animations, Performance, and Other submenus reached from Video Settings, the Reset Video
+the Details, Quality, Animations, Performance, Other, and Shaders submenus reached from Video Settings, the Reset Video
 Settings confirmation reached from Other, and the incompatible resource-pack confirmation reached from Resource Packs.
 The title panorama still depends on the OpenGL cubemap and blur texture.
 The title fixture once differed on 42 panorama pixels before the snapshot

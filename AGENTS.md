@@ -18,15 +18,14 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Port the worldless Shaders screen reached from Video Settings.
-  Use 26.3's options and widget extraction as the reference. Verify the screen in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `ca17b02d` matched 103/103 populated frames
+- **Next step.** Port the title panorama's cubemap and blur rendering to Vulkan.
+  Use 26.3's panorama extraction as the reference and verify the same animated title frames in all four configurations.
+- **Last verified renderer commit.** Production `check.py` at `54c8f8de` matched 100/100 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-fzq69a9j`). The [worldless Other fixture](renderer-port/docs/history/worldless-other.md)
-  matched 82/82 populated frames, including all 20 Other and Reset frames (`run-j4uboqb3`).
-- **Remaining gap.** Shaders in Video Settings still needs parity, along with other
-  worldless screens, unported screen content, later overlays, and frame composition. The title panorama still uses the
-  OpenGL cubemap and blur texture.
+  (`run-scahsq8c`). The [worldless Shaders fixture](renderer-port/docs/history/worldless-shaders.md)
+  matched 75/75 populated frames, including all 16 Shaders frames (`run-ww6nacwx`).
+- **Remaining gap.** The title panorama still uses the OpenGL cubemap and blur texture.
+  Other worldless screens, unported screen content, later overlays, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
