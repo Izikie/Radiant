@@ -54,5 +54,12 @@ The Controls pass's post-fixture production rebuild (`run-dj39_l1r`)
 missed one yellow splash-text pixel at (732, 83) on the opening title
 frame in display-list mode. Earlier single-pixel splash differences are
 recorded in the [worldless title screen history](history/worldless-title-screen.md).
+The [worldless window sweep](history/worldless-window-composition.md) found
+358 differing RGB pixels in the upper-right panorama at 743 × 481
+(`run-7ka1gcwk`, display lists, sample 7). At 744 × 482 it found 239 pixels
+in the same region and a separate 494-pixel title difference (`run-ywrbp2y8`,
+VBO render regions, samples 7 and 72). OpenGL's back buffer matched its own
+main framebuffer on both even-size samples. The first differing panorama
+intermediate remains unknown.
 The [achievement notification](history/achievement-toast.md) matches after screen composition.
 Other worldless screens, unported screen content and backgrounds, and the remaining frame composition still need parity.

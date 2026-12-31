@@ -18,13 +18,13 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Compare the ported worldless menus and dialogs at the window back buffer.
-- **Last verified renderer commit.** `79d3baa7`. Production `check.py` matched 111/111 populated frames
-  with zero differing RGB pixels and zero Vulkan validation errors (`run-ds_mptqp`).
-  The [window blit fixtures](renderer-port/docs/history/window-framebuffer-blit.md) matched 256 loading
-  presentations at even and odd dimensions across all four configurations (`run-8mxtq12n`, `run-gbukn1o3`).
-- **Remaining gap.** The earlier intermittent 433-pixel title difference has yet to recur. Other worldless screens,
-  unported screen content and backgrounds, and frame composition still need parity.
+- **Next step.** Capture the first differing title panorama intermediate during an animated title comparison.
+- **Last verified renderer commit.** `387ca6ef`. Production `check.py` matched 145/145 populated frames
+  with zero differing RGB pixels and zero Vulkan validation errors (`run-65ulmnmi`). The
+  [worldless window sweep](renderer-port/docs/history/worldless-window-composition.md) matched all 736 targeted
+  non-title presentations at odd and even sizes across all four configurations.
+- **Remaining gap.** Three intermittent title frames differed in the worldless window sweep. Other worldless
+  screens, unported screen content and backgrounds, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 

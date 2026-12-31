@@ -112,6 +112,7 @@
 - <a id="worldless-progress-screen"></a>[Worldless progress screen](history/worldless-progress-screen.md) · `66983d1f` (48 exact progress frames across all four configurations)
 - <a id="loading-progress-screen"></a>[Standalone loading progress screen](history/loading-progress-screen.md) · `078b8233` (128 exact targeted loading frames across all four configurations)
 - <a id="window-framebuffer-blit"></a>[Final framebuffer-to-window blit](history/window-framebuffer-blit.md) · `79d3baa7` (256 exact loading presentations at even and odd sizes across all four configurations)
+- <a id="worldless-window-composition"></a>[Worldless menus and dialogs at the window](history/worldless-window-composition.md) · `387ca6ef` (736 exact non-title presentations and 381/384 exact title frames across odd and even sizes)
 - <a id="startup-splash"></a>[Startup splash](history/startup-splash.md) · `1c128d82` (eight exact startup frames at two window sizes across all four configurations)
 - <a id="resource-loading-error-dialogs"></a>[Worldless resource loading error dialogs](history/resource-loading-error-dialogs.md) · `1c128d82` (48 exact dialog frames across all four configurations)
 - <a id="server-pack-consent"></a>[Server resource-pack consent](history/server-pack-consent.md) · `11a53cd8` (24 exact worldless and 24 exact in-world frames across all four configurations)
