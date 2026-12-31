@@ -379,11 +379,12 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             preview.screenFramebuffer = 0;
         }
 
-        // The splash is drawn in rounded GUI coordinates and copied to an equally sized
-        // viewport. At odd window sizes, the right and bottom of that viewport are clipped.
+        // The rounded OpenGL blit viewport starts at the bottom left. The window
+        // clips any excess at the right and top, so shift the logo up by the excess height.
         boolean framebufferEnabled = OpenGlHelper.isFramebufferEnabled();
         float xScale = framebufferEnabled ? (float) size.getScaleFactor() / mc.displayWidth : 1.0F / size.getScaledWidth();
         float yScale = framebufferEnabled ? (float) size.getScaleFactor() / mc.displayHeight : 1.0F / size.getScaledHeight();
+        float yOffset = framebufferEnabled ? (float) (mc.displayHeight - framebuffer.framebufferHeight) / mc.displayHeight : 0;
         var gui = preview.terrain.gui;
         var texture = preview.terrain.items.boundTexture();
         var pipeline = preview.guiTexturePipeline(null);
@@ -391,7 +392,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         gui.screenBackground.add(VulkanGuiRenderer.Blit.tinted(pipeline, texture,
                 0, 0, 1, 1, 0, 0, 0, 0, -1, -1, cutoff));
         gui.screenContent.add(VulkanGuiRenderer.Blit.tinted(pipeline, texture,
-                logoX * xScale, logoY * yScale, (logoX + logoSize) * xScale, (logoY + logoSize) * yScale,
+                logoX * xScale, logoY * yScale + yOffset,
+                (logoX + logoSize) * xScale, (logoY + logoSize) * yScale + yOffset,
                 0, 0, 1, 1, -1, -1, cutoff));
     }
 
