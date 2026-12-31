@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiOptionButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
 import net.optifine.shaders.gui.GuiShaders;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -58,8 +59,17 @@ public class GuiShaderMessage extends GuiScreen {
     }
 
     @Override
+    public void drawBackground(int tint) {
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
+        VulkanTerrainPreview.extractScreenContent(() -> this.drawMessage(mouseX, mouseY, partialTicks));
+    }
+
+    private void drawMessage(int mouseX, int mouseY, float partialTicks) {
         drawCenteredString(fontRendererObj, main, width / 2, 70, 16777215);
         int i = 90;
 

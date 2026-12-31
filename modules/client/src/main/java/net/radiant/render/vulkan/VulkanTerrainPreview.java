@@ -59,6 +59,7 @@ import net.optifine.gui.GuiOtherSettingsOF.ResetConfirmation;
 import net.optifine.gui.GuiPerformanceSettingsOF;
 import net.optifine.gui.GuiQualitySettingsOF;
 import net.optifine.gui.GuiScreenCapeOF;
+import net.optifine.gui.GuiShaderMessage;
 import net.optifine.shaders.gui.GuiShaders;
 import net.radiant.render.opengl.OpenGlMipmapFilter;
 import net.radiant.render.terrain.TerrainDrawSubmitter;
@@ -346,6 +347,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && !(mc.currentScreen instanceof GuiControls)
                 && !(mc.currentScreen instanceof GuiCustomizeSkin)
                 && !(mc.currentScreen instanceof GuiScreenCapeOF)
+                && !(mc.currentScreen instanceof GuiShaderMessage)
                 && !(mc.currentScreen instanceof GuiMessage)
                 && !(mc.currentScreen instanceof ScreenChatOptions)
                 && !(mc.currentScreen instanceof GuiLanguage)
