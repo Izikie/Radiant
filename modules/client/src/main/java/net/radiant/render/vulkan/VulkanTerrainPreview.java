@@ -366,6 +366,35 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         beginScreenFrame(mc, framebuffer.framebufferObject, color[0], color[1], color[2]);
     }
 
+    public static void extractStartupSplash(Minecraft mc, ScaledResolution size, Framebuffer framebuffer,
+                                            int logoX, int logoY, int logoSize) {
+        openIfNeeded(mc);
+        var preview = active;
+        if (preview == null) return;
+
+        float[] clear = framebuffer.framebufferColor;
+        preview.beginFrame(clear[0], clear[1], clear[2]);
+        if (COMPARE) {
+            if (preview.comparison == null) preview.comparison = new TerrainComparison();
+            preview.screenFramebuffer = 0;
+        }
+
+        // The splash is drawn in rounded GUI coordinates and copied to an equally sized
+        // viewport. At odd window sizes, the right and bottom of that viewport are clipped.
+        boolean framebufferEnabled = OpenGlHelper.isFramebufferEnabled();
+        float xScale = framebufferEnabled ? (float) size.getScaleFactor() / mc.displayWidth : 1.0F / size.getScaledWidth();
+        float yScale = framebufferEnabled ? (float) size.getScaleFactor() / mc.displayHeight : 1.0F / size.getScaledHeight();
+        var gui = preview.terrain.gui;
+        var texture = preview.terrain.items.boundTexture();
+        var pipeline = preview.guiTexturePipeline(null);
+        float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
+        gui.screenBackground.add(VulkanGuiRenderer.Blit.tinted(pipeline, texture,
+                0, 0, 1, 1, 0, 0, 0, 0, -1, -1, cutoff));
+        gui.screenContent.add(VulkanGuiRenderer.Blit.tinted(pipeline, texture,
+                logoX * xScale, logoY * yScale, (logoX + logoSize) * xScale, (logoY + logoSize) * yScale,
+                0, 0, 1, 1, -1, -1, cutoff));
+    }
+
     private static void beginScreenFrame(Minecraft mc, int framebuffer, float red, float green, float blue) {
         openIfNeeded(mc);
         VulkanTerrainPreview preview = active;
@@ -2008,7 +2037,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         var capture = compare != null && compare.active()
                 ? new VulkanPresenter.FrameCapture(preview.sourceWidth, preview.sourceHeight, compare::compare) : null;
         int screenFramebuffer = preview.screenFramebuffer;
-        if (screenFramebuffer > 0) {
+        if (screenFramebuffer >= 0) {
             capture = new VulkanPresenter.FrameCapture(preview.sourceWidth, preview.sourceHeight,
                     image -> compare.compareScreen(image, screenFramebuffer));
         }

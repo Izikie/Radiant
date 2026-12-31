@@ -670,9 +670,15 @@ public class Minecraft implements IThreadListener {
         GlStateManager.disableDepth();
         GlStateManager.enableTexture2D();
 
+        int logoSize = 256;
+        int logoX = (sr.getScaledWidth() - logoSize) / 2;
+        int logoY = (sr.getScaledHeight() - logoSize) / 2;
         try (InputStream inputstream = mcDefaultResourcePack.getInputStream(LOCATION_MOJANG_PNG)) {
             mojangLogo = textureManager.getDynamicTextureLocation("logo", new DynamicTexture(NativeImage.loadFromInputStream(inputstream)));
             textureManager.bindTexture(mojangLogo);
+            if (VulkanTerrainPreview.ENABLED) {
+                VulkanTerrainPreview.extractStartupSplash(this, sr, frameBuffer, logoX, logoY, logoSize);
+            }
         } catch (IOException exception) {
             LOGGER.error("Unable to load logo: {}", LOCATION_MOJANG_PNG, exception);
         }
@@ -688,10 +694,7 @@ public class Minecraft implements IThreadListener {
 
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 
-        int j = 256;
-        int k = 256;
-
-        draw((sr.getScaledWidth() - j) / 2, (sr.getScaledHeight() - k) / 2, 0, 0, j, k, 255, 255, 255, 255);
+        draw(logoX, logoY, 0, 0, logoSize, logoSize, 255, 255, 255, 255);
 
         GlStateManager.disableLighting();
         GlStateManager.disableFog();
@@ -702,6 +705,7 @@ public class Minecraft implements IThreadListener {
         GlStateManager.enableAlpha();
         GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1F);
 
+        if (VulkanTerrainPreview.ENABLED) VulkanTerrainPreview.present();
         updateDisplay();
     }
 
