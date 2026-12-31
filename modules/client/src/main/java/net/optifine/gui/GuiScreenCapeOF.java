@@ -8,6 +8,7 @@ import net.minecraft.client.resources.I18n;
 import net.optifine.Config;
 import net.optifine.Lang;
 import net.optifine.Log;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 import java.math.BigInteger;
 import java.net.URI;
@@ -103,8 +104,17 @@ public class GuiScreenCapeOF extends GuiScreenOF {
     }
 
     @Override
+    public void drawBackground(int tint) {
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+    }
+
+    @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
+        VulkanTerrainPreview.extractScreenContent(() -> this.drawCapeOptions(mouseX, mouseY, partialTicks));
+    }
+
+    private void drawCapeOptions(int mouseX, int mouseY, float partialTicks) {
         this.drawCenteredString(this.fontRenderer, this.title, this.width / 2, 20, 16777215);
 
         if (this.message != null) {
