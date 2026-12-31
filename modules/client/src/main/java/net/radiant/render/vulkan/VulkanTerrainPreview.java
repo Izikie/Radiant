@@ -11,6 +11,7 @@ import net.minecraft.client.gui.GuiControls;
 import net.minecraft.client.gui.GuiCustomizeSkin;
 import net.minecraft.client.gui.GuiDisconnected;
 import net.minecraft.client.gui.GuiDownloadTerrain;
+import net.minecraft.client.gui.GuiErrorScreen;
 import net.minecraft.client.gui.GuiLanguage;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiMultiplayer;
@@ -317,6 +318,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (!(mc.currentScreen instanceof GuiDisconnected)
                 && !(mc.currentScreen instanceof GuiConnecting)
                 && !(mc.currentScreen instanceof GuiDownloadTerrain)
+                && !(mc.currentScreen instanceof GuiErrorScreen)
                 && !(mc.currentScreen instanceof DeleteServerConfirmation)
                 && !(mc.currentScreen instanceof GuiScreenServerList)
                 && !(mc.currentScreen instanceof GuiScreenAddServer)
