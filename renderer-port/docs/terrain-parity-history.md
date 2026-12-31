@@ -104,7 +104,7 @@
 - <a id="enchantment-screen"></a>[In-game enchanting screen](history/enchantment-screen.md) · `e0614be2` (182 exact populated fixture frames and 80 exact enchanting screen frames across all four configurations)
 - <a id="horse-inventory-screen"></a>[In-game horse inventory](history/horse-inventory-screen.md) · `8f49023e` (173 exact populated fixture frames and 56 exact horse inventory frames across all four configurations)
 - <a id="end-credits-screen"></a>[End credits screen](history/end-credits-screen.md) · `7d09555d` (187 exact populated fixture frames, including 64 End credits frames across all four configurations)
-- <a id="terrain-download-screen"></a>[Terrain download screen](history/terrain-download-screen.md) · `f18bf452` (163 exact populated fixture frames, including 48 terrain download frames across all four configurations)
+- <a id="terrain-download-screen"></a>[Terrain download screen](history/terrain-download-screen.md) · `f18bf452`, `d8dbb891` (48 exact in-world and 48 exact worldless frames across all four configurations)
 - <a id="resource-pack-progress-screen"></a>[In-world resource-pack progress screen](history/resource-pack-progress-screen.md) · `66ca9e26` (158 exact fixture frames, including 36 progress frames and four close frames)
 - <a id="disconnect-screen"></a>[Disconnect screen](history/disconnect-screen.md) · `10b4ea8f` (48 exact disconnect frames across all four configurations)
 - <a id="worldless-progress-screen"></a>[Worldless progress screen](history/worldless-progress-screen.md) · `66983d1f` (48 exact progress frames across all four configurations)

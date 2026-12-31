@@ -23,9 +23,33 @@ Vulkan validation errors.
 The End credits fixture also matched 176/176 populated frames, including
 64 End credits frames, through the shared background path (`run-ntye_jj9`).
 
+## Worldless screen
+
+The worldless preview now accepts `GuiDownloadTerrain`. It uses the same
+background and text submissions as the in-world screen and compares the
+result with the main OpenGL framebuffer from that frame.
+
+The 743×481 fixture opens the production screen before the benchmark world
+loads and holds it for three frames per background. It uses the default
+dirt and a fixture resource pack for the fixed, full, and stretch modes.
+It verifies one background quad with the expected tint and UVs, plus all
+36 glyph submissions for the English status and its shadow. The fixture
+drives the worldless interval locally before allowing the normal benchmark
+join to proceed.
+
+At `d8dbb891`, the fixture matched 86/86 populated frames, including all 48
+worldless terrain download frames (`run-wtdv4yif`). Display lists and VBOs
+with render regions on and off had zero differing RGB pixels and zero Vulkan
+validation errors. After rebuilding production classes, `check.py` matched
+37/37 populated frames across all four configurations with zero differing RGB
+pixels and zero Vulkan validation errors (`run-xrog_zrj`).
+
 ## Reproduction
 
 ```powershell
 python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/terrain-download.init.gradle --seconds 4
 python renderer-port/local/parity/fixtures/verify-terrain-download.py renderer-port/local/parity/runs/run-yovgwk4o
+python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/worldless-download.init.gradle --seconds 2
+python renderer-port/local/parity/fixtures/verify-worldless-download.py renderer-port/local/parity/runs/run-wtdv4yif
+python renderer-port/tools/check.py
 ```

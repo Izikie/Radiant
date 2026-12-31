@@ -18,11 +18,11 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Compare `GuiDownloadTerrain` during the worldless join transition in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `ee575fac` matched 67/67 populated frames
+- **Next step.** Compare `GuiErrorScreen` when Singleplayer world selection fails to load the save list.
+- **Last verified renderer commit.** Production `check.py` at `d8dbb891` matched 37/37 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-6ro_exnj`). The [title splash fixture](renderer-port/docs/history/title-panorama.md)
-  matched 1,008/1,008 title frames across all four configurations (`run-50ljf7ab`).
+  (`run-xrog_zrj`). The [worldless terrain download fixture](renderer-port/docs/history/terrain-download-screen.md)
+  matched 48/48 screen frames across all four configurations (`run-wtdv4yif`).
 - **Remaining gap.** The earlier intermittent 433-pixel title difference has yet to recur. Other worldless
   screens, unported screen content, later overlays, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a

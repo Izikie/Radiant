@@ -26,7 +26,8 @@ The initial Delete World production check (`run-qwvvzuxc`) had one block gallery
 with one-level green differences on 277 pixels in the lower right. The four-configuration rerun matched
 103/103 frames (`run-7p_v26_b`).
 The worldless comparison covers `GuiDisconnected`, `GuiScreenWorking` with default and custom backgrounds,
-`GuiConnecting` in both connecting and authorizing states, the Delete Server confirmation, Direct Connect,
+`GuiConnecting` in both connecting and authorizing states, `GuiDownloadTerrain` with default and custom backgrounds,
+the Delete Server confirmation, Direct Connect,
 the Add Server and Edit Server forms, Multiplayer, the title screen, Singleplayer world selection, the Delete World
 confirmation, Rename World, Create New World, Superflat customization, Superflat Presets, Customized world settings,
 Customized world presets, Options, and the Video Settings,
