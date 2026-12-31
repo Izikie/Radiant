@@ -15,6 +15,7 @@ import net.optifine.shaders.Shaders;
 import net.optifine.shaders.config.ShaderOption;
 import net.optifine.shaders.config.ShaderOptionProfile;
 import net.optifine.shaders.config.ShaderOptionScreen;
+import net.radiant.render.vulkan.VulkanTerrainPreview;
 
 public class GuiShaderOptions extends GuiScreenOF {
     public static final String OPTION_PROFILE = "<profile>";
@@ -202,16 +203,18 @@ public class GuiShaderOptions extends GuiScreenOF {
     }
 
     @Override
-    public void drawScreen(int x, int y, float f) {
+    public void drawBackground(int tint) {
+        VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+    }
+
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-
-        if (this.screenText != null) {
-            this.drawCenteredString(this.fontRendererObj, this.screenText, this.width / 2, 15, 16777215);
-        } else {
-            this.drawCenteredString(this.fontRendererObj, this.title, this.width / 2, 15, 16777215);
-        }
-
-        super.drawScreen(x, y, f);
-        this.tooltipManager.drawTooltips(x, y, this.buttonList);
+        VulkanTerrainPreview.extractScreenContent(() -> {
+            String heading = this.screenText == null ? this.title : this.screenText;
+            this.drawCenteredString(this.fontRendererObj, heading, this.width / 2, 15, 16777215);
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        });
+        VulkanTerrainPreview.extractTooltip(() -> this.tooltipManager.drawTooltips(mouseX, mouseY, this.buttonList));
     }
 }

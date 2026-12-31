@@ -60,6 +60,7 @@ import net.optifine.gui.GuiPerformanceSettingsOF;
 import net.optifine.gui.GuiQualitySettingsOF;
 import net.optifine.gui.GuiScreenCapeOF;
 import net.optifine.gui.GuiShaderMessage;
+import net.optifine.shaders.gui.GuiShaderOptions;
 import net.optifine.shaders.gui.GuiShaders;
 import net.radiant.render.opengl.OpenGlMipmapFilter;
 import net.radiant.render.terrain.TerrainDrawSubmitter;
@@ -167,7 +168,8 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         if (manuallyClosed) {
             return;
         }
-        if (Config.isShaders() || Config.isMultiTexture()) {
+        // Worldless screens submit directly to the GUI pipelines.
+        if (Config.isMultiTexture() || (mc.world != null && Config.isShaders())) {
             if (!unsupportedSettings) {
                 shutdown();
                 unsupportedSettings = true;
@@ -363,6 +365,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && !(mc.currentScreen instanceof GuiPerformanceSettingsOF)
                 && !(mc.currentScreen instanceof GuiQualitySettingsOF)
                 && !(mc.currentScreen instanceof GuiShaders)
+                && !(mc.currentScreen instanceof GuiShaderOptions)
                 && !(mc.currentScreen instanceof GuiMainMenu)
                 && !working) {
             if (active != null) active.suspendPreview();
