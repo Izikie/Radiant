@@ -113,7 +113,9 @@ public class GuiSpectator extends Gui implements ISpectatorMenuRecipient {
                 GlStateManager.pushMatrix();
                 GlStateManager.enableBlend();
                 GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-                this.field_175268_g.fontRendererObj.drawStringWithShadow(s, j, k, 16777215 + (i << 24));
+                int color = 0xffffff | (i << 24);
+                VulkanTerrainPreview.selectedItemNameText(p_175263_1_,
+                        () -> this.field_175268_g.fontRendererObj.drawStringWithShadow(s, j, k, color));
                 GlStateManager.disableBlend();
                 GlStateManager.popMatrix();
             }
