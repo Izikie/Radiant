@@ -53,6 +53,7 @@ import net.minecraft.util.RenderLayer;
 import net.optifine.Config;
 import net.optifine.gui.GuiAnimationSettingsOF;
 import net.optifine.gui.GuiDetailSettingsOF;
+import net.optifine.gui.GuiMessage;
 import net.optifine.gui.GuiOtherSettingsOF;
 import net.optifine.gui.GuiOtherSettingsOF.ResetConfirmation;
 import net.optifine.gui.GuiPerformanceSettingsOF;
@@ -345,6 +346,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && !(mc.currentScreen instanceof GuiControls)
                 && !(mc.currentScreen instanceof GuiCustomizeSkin)
                 && !(mc.currentScreen instanceof GuiScreenCapeOF)
+                && !(mc.currentScreen instanceof GuiMessage)
                 && !(mc.currentScreen instanceof ScreenChatOptions)
                 && !(mc.currentScreen instanceof GuiLanguage)
                 && !(mc.currentScreen instanceof GuiScreenResourcePacks)
