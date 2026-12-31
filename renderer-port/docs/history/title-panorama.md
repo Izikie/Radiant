@@ -64,10 +64,70 @@ populated frames with zero Vulkan validation errors (`run-tfgrzvf2`).
 The same 54 one-level blue differences recurred in each opening title
 frame. This was the third failed production check for the pass.
 
+## Viewport and snapshot orientation
+
+At twelve fixed poses, the original Vulkan cube differed by 3–216 texels
+before blur (`run-edciws1i`). A diagnostic face texture encoded its texel
+coordinates and face index. At timer tick 18 and jitter sample 2, 141
+pixels selected a different texel or face (`run-xnoooi1a`). OpenGL
+transform feedback from `ftransform()` gave all 24 face vertices the same
+clip coordinates as Vulkan (`run-hwpoo8lt`).
+
+The cubemap uses the 256-square viewport at the bottom of OpenGL's default
+framebuffer. Its absolute Y origin affects interpolation precision on the
+comparison GPU. A negative Vulkan viewport anchored at the framebuffer
+height reproduced all encoded U, V, and reciprocal-W values for the
+isolated jitter sample (`run-pophbd_2`). At `0af0a978`, the same mapping
+matched all 25 cubemap snapshots in the animated display-list fixture.
+Differences began with the first blur draw (`run-g8_i56la`). Production
+matched 63/67 populated frames, with 14 one-level channel differences in
+each opening title frame and zero Vulkan validation errors (`run-stzicta8`).
+
+At `2315fda8`, each snapshot copy reverses the framebuffer rows with a
+nearest blit. The blur taps and GUI crop use the same texture coordinates
+as OpenGL. The cubemap, six blur draws, and seven snapshots retain their
+existing order.
+
+The first production run at `2315fda8` matched its opening title frame
+and all 13 populated samples before the display-list benchmark crashed
+in `BiomeCache` during the creative-inventory scenario (`run-xt2i___h`).
+The initial animated display-list comparison matched 24/25 title frames.
+Sample 21 differed at 433 pixels, with a maximum channel error of 14.
+Most differences fell in the top-right panorama, with a second group
+at the bottom edge (`run-qdczcq7w`). The diagnostic readback reused its
+filenames in that run, so the first differing intermediate is unknown.
+
+Production `check.py` at `2315fda8` passed 66/66 populated frames across
+all four configurations with zero differing RGB pixels and zero Vulkan
+validation errors (`run-zwfvfyfr`).
+
+The 743 × 481 animated fixture matched 101/101 title frames and 160/160
+populated frames with zero Vulkan validation errors (`run-32o28z11`).
+For the first 25 title frames in each configuration, the cubemap and all
+six subsequent blur snapshots matched OpenGL. The fixture compared 700
+offscreen images in total. Shader packs, antialiasing, and anisotropic
+filtering were off.
+
+| Configuration | Exact title frames | Exact populated frames | Exact snapshots |
+| --- | ---: | ---: | ---: |
+| Display lists | 25/25 | 40/40 | 175/175 |
+| Display lists with render regions | 25/25 | 41/41 | 175/175 |
+| VBOs | 25/25 | 39/39 | 175/175 |
+| VBOs with render regions | 26/26 | 40/40 | 175/175 |
+
+A display-list sweep from phase 0 to 72 in 0.75-tick increments matched
+all 679 cubemap and blur snapshots. It matched 96/97 title frames with
+zero Vulkan validation errors (`run-69wtbnja`). Sample 66, at phase 48.75,
+differed at one splash-text pixel, (532, 137). OpenGL read RGB (2, 1, 1)
+and Vulkan read (63, 63, 0). The earlier 433-pixel difference did not
+recur in the four-configuration comparison or the phase sweep.
+
 ## Reproduction
 
 ```powershell
-python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/title-panorama.init.gradle --seconds 2
-python renderer-port/local/parity/fixtures/summarize-title-panorama.py renderer-port/local/parity/runs/run-tuuwwhpv
+python renderer-port/tools/terrain_parity.py run --init-script renderer-port/local/parity/fixtures/title-panorama-viewport.init.gradle --seconds 2
+python renderer-port/local/parity/fixtures/summarize-title-panorama.py renderer-port/local/parity/runs/run-32o28z11
+python renderer-port/local/parity/fixtures/compare-title-viewport-stages.py
+python renderer-port/tools/terrain_parity.py run --mode list --init-script renderer-port/local/parity/fixtures/title-panorama-viewport-sweep.init.gradle --seconds 2
 python renderer-port/tools/check.py
 ```

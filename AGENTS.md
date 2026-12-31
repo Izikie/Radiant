@@ -18,15 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Resolve the remaining RGB differences in the Vulkan title panorama.
-  Compare the cubemap and blur intermediates against OpenGL and verify the same animated title frames in all four configurations.
-- **Last verified renderer commit.** Production `check.py` at `54c8f8de` matched 100/100 populated frames
+- **Next step.** Reproduce the single-pixel title splash difference from the 97-pose sweep and compare
+  transformed glyph coverage against OpenGL.
+- **Last verified renderer commit.** Production `check.py` at `2315fda8` matched 66/66 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-scahsq8c`). The [worldless Shaders fixture](renderer-port/docs/history/worldless-shaders.md)
-  matched 75/75 populated frames, including all 16 Shaders frames (`run-ww6nacwx`).
-- **Remaining gap.** The [Vulkan title panorama](renderer-port/docs/history/title-panorama.md) draws the cubemap and blur.
-  Small RGB differences remain on animated title frames. Other worldless screens, unported screen content,
-  later overlays, and frame composition still need parity.
+  (`run-zwfvfyfr`). The [Vulkan title panorama fixture](renderer-port/docs/history/title-panorama.md)
+  matched 101/101 title frames and 700/700 cubemap and blur snapshots (`run-32o28z11`).
+- **Remaining gap.** The 97-pose title sweep found one splash-text pixel difference. The earlier intermittent
+  433-pixel title difference has yet to recur. Other worldless screens, unported screen content, later
+  overlays, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
