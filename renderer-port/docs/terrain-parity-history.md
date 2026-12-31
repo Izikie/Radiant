@@ -118,6 +118,7 @@
 - <a id="worldless-select-world"></a>[Worldless Singleplayer world selection](history/worldless-select-world.md) · `cb15462b` (40 exact world selection frames across all four configurations)
 - <a id="worldless-save-list-error"></a>[Worldless save list error screen](history/worldless-save-list-error.md) · `79aa5fb9` (24 exact error screen frames across all four configurations)
 - <a id="worldless-memory-error"></a>[Worldless out-of-memory screen](history/worldless-memory-error.md) · `c1c21466` (36 exact out-of-memory frames across all four configurations)
+- <a id="title-warning-link-confirmation"></a>[Title screen OpenGL warning link confirmation](history/title-warning-link-confirmation.md) · `9ea4e3d5` (48 exact dialog frames across all four configurations)
 - <a id="worldless-create-world"></a>[Worldless Create New World](history/worldless-create-world.md) · `d88a1dd7` (68 exact Create New World frames across all four configurations)
 - <a id="worldless-flat"></a>[Worldless Superflat customization](history/worldless-flat.md) · `799aed42` (40 exact Superflat frames across all four configurations)
 - <a id="worldless-presets"></a>[Worldless Superflat Presets](history/worldless-presets.md) · `62a3f303` (32 exact Presets frames across all four configurations)

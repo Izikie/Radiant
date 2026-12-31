@@ -18,11 +18,11 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Compare the title screen's OpenGL warning link confirmation (`GuiConfirmOpenLink`).
-- **Last verified renderer commit.** Production `check.py` at `c1c21466` matched 104/104 populated frames
+- **Next step.** Compare the spectator menu hotbar (`GuiSpectator.renderTooltip`).
+- **Last verified renderer commit.** Production `check.py` at `9ea4e3d5` matched 103/103 populated frames
   across all four configurations with zero differing RGB pixels and zero Vulkan validation errors
-  (`run-53j6_z1p`). The [worldless out-of-memory fixture](renderer-port/docs/history/worldless-memory-error.md)
-  matched 36/36 out-of-memory frames across all four configurations (`run-0qhugj3j`).
+  (`run-h7hv6hjf`). The [title warning link fixture](renderer-port/docs/history/title-warning-link-confirmation.md)
+  matched 48/48 dialog frames across all four configurations (`run-_v8n6_nl`).
 - **Remaining gap.** The earlier intermittent 433-pixel title difference has yet to recur. Other worldless
   screens, unported screen content, later overlays, and frame composition still need parity.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
