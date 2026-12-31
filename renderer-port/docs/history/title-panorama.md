@@ -5,7 +5,9 @@ frames and all 448 RGBA snapshots across all four configurations at
 automatic GUI scale and scale 1. The first cubemap sample writes alpha,
 later samples and blur taps preserve it, and the crop applies the legacy
 alpha cutoff over the retained main framebuffer. A 743 × 481 animated
-sweep matched all 1,024 title frames and all 7,168 RGBA snapshots.
+sweep matched all 1,024 title frames and all 7,168 RGBA snapshots. A live resize between
+743 × 481 and 744 × 482 matched all 48 title and 48 loading presentations,
+including the first frame after each resize (`run-932afa7v`).
 
 Minecraft 26.3's `Panorama` extracts animation into GUI render state.
 `GuiRenderer` consumes that state before drawing the overlay and the rest
@@ -171,4 +173,41 @@ $env:RADIANT_BLIT_WIDTH = '743'
 $env:RADIANT_BLIT_HEIGHT = '481'
 $env:RADIANT_TITLE_FRAMES = '128'
 python renderer-port/tools/terrain_parity.py run --init-script "$fixtures/title-window-alpha.init.gradle"
+```
+
+## Live resize
+
+Minecraft 26.3 resizes its main target from the extracted window
+dimensions before rendering. Radiant's comparison recreates the
+targets when the Vulkan surface extent changes. The first title draw
+uses the recreated OpenGL framebuffer's clear color. The next title
+draw loads the previous Vulkan main color. The loading draw uses the
+auxiliary target and the rounded presentation extent.
+
+At renderer commit `790ce067`, the fixture resized the GLFW window
+through Radiant's normal resize handler from 744 × 482 to 743 × 481 and
+back, at automatic GUI scale and scale 1, with both comparison windows
+hidden by the benchmark. It compared two baseline
+frames and the first two frames after each resize for the animated
+title screen and the standalone loading screen with its default dirt
+background and a 37 percent progress bar. At 743 × 481, the automatic-scale
+loading blit used a 744 × 482 viewport and scale 1 used a 743 × 481 viewport.
+
+All 48 title frames and all 48 loading frames matched, including all
+32 first frames after resize. The full fixture matched 247/247 populated
+frames with zero differing RGB pixels and zero Vulkan validation errors
+across display lists and VBOs, each with render regions off and on
+(`run-932afa7v`). Shader packs, antialiasing and anisotropic filtering
+were off.
+
+The production rebuild at docs commit `c1bf6daf` used renderer code
+from `790ce067`. Production `check.py` matched 145/145 populated frames
+with zero differing RGB pixels and zero Vulkan validation errors
+(`run-3v7at6lh`).
+
+```powershell
+$fixtures = 'renderer-port/local/parity/fixtures'
+python renderer-port/tools/terrain_parity.py run --init-script "$fixtures/live-resize.init.gradle"
+python "$fixtures/verify-live-resize.py" renderer-port/local/parity/runs/run-932afa7v
+python renderer-port/tools/check.py
 ```

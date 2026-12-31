@@ -65,6 +65,7 @@ VBO render regions, samples 7 and 72). OpenGL's back buffer matched its own
 main framebuffer on both even-size samples. The [title alpha and crop fix](history/title-panorama.md#cubemap-alpha-and-the-final-crop)
 matched all snapshots and window pixels when replaying the three phases isolated by the later animated capture
 (`run-c_oz8ht8`, `run-ulwmq5v3`). The earlier 433-pixel sample and the worldless sweep differences have
-no intermediate snapshots to identify their cause. The retained title color still needs a live resize comparison.
+no intermediate snapshots to identify their cause. The [live resize comparison](history/title-panorama.md#live-resize)
+matched all 96 title and loading presentations at odd and even sizes, including all 32 first frames after resize.
 The [achievement notification](history/achievement-toast.md) matches after screen composition.
 Other worldless screens, unported screen content and backgrounds, and the remaining frame composition still need parity.
