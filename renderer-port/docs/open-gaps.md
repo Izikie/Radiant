@@ -71,4 +71,8 @@ The [animated window sweep](history/title-panorama.md#animated-window-comparison
 with only final window readbacks. The [cold-start sweep](history/title-panorama.md#cold-start-window-comparison)
 matched 64 title frames with one window comparison per launch. The earlier differences still need a reproduction.
 The [achievement notification](history/achievement-toast.md) matches after screen composition.
-Other worldless screens, unported screen content and backgrounds, and the remaining frame composition still need parity.
+The final worldless screen fixture matched 120/120 captures across all four configurations, including Cape,
+the OptiFine message, shader compatibility warnings, Shader Options and the shader-pack version confirmation.
+[Shared screen fixture](history/worldless-shader-options.md#verification)
+
+Live full-frame composition and the intermittent title and world-rendering differences still need parity.

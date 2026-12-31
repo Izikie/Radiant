@@ -18,21 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Resume worldless screen parity. Identify the next reachable unported screen and capture its
-  OpenGL output before porting its background and content.
-- **Last verified renderer commit.** `790ce067`. Production `check.py` after the cold-start fixture matched
-  141/141 populated frames with zero differing RGB pixels and zero Vulkan validation errors (`run-acf_d4fo`). The
-  [title phase replay](renderer-port/docs/history/title-panorama.md) matched all 64 title frames and 448
-  RGBA snapshots across all four configurations (`run-ulwmq5v3`). The odd-size animated sweep matched
-  all 1,024 title frames and 7,168 RGBA snapshots (`run-sm47ehb5`). The
-  [live resize comparison](renderer-port/docs/history/title-panorama.md#live-resize) matched all 96 title and loading
-  frames across all four configurations, including 32 first frames after resize (`run-932afa7v`). The
-  [final-window animated sweep](renderer-port/docs/history/title-panorama.md#animated-window-comparison) matched
-  all 4,096 title frames across both sizes and all four configurations. The
-  [cold-start sweep](renderer-port/docs/history/title-panorama.md#cold-start-window-comparison) matched all 64
-  launches with one title frame per launch (`run-8c3lswuc`).
-- **Remaining gap.** The historical intermittent title differences still need a reproduction.
-  Unported screen content, backgrounds, and the remaining frame composition still need parity.
+- **Next step.** Verify live full-frame composition at the window back buffer across all four configurations.
+  Start with entering a world, opening and closing the pause menu, and returning to the title screen.
+- **Last verified renderer commit.** `47a758bc`. Production `check.py` after the screen fixture matched
+  97/97 populated frames with zero differing RGB pixels and zero Vulkan validation errors (`run-620kesn7`).
+  The [worldless screen fixture](renderer-port/docs/history/worldless-shader-options.md#verification)
+  matched all 120 screen frames across all four configurations (`run-0cocmhgl`). Earlier title and resize
+  results are in the [title panorama history](renderer-port/docs/history/title-panorama.md).
+- **Remaining gap.** Live full-frame composition still needs window parity, and the intermittent title and
+  world-rendering differences still need a reproduction.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
