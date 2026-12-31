@@ -898,7 +898,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             guiItem = previousGuiItem;
             itemBatch = previous;
         }
-        if (layer == terrain.gui.clippedScreenContent) {
+        if (layer == terrain.gui.clippedScreenContent || layer == terrain.gui.toasts) {
             var glints = batch.detachItemGlints();
             if (!batch.isEmpty()) terrain.gui.addItem(batch, layer);
             for (var glint : glints) terrain.gui.addItem(glint, layer);
@@ -1044,6 +1044,15 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     }
 
     public static void extractTransformedScreenText(Runnable render) {
+        extractTransformedGui(gui -> gui.screenContent, render);
+    }
+
+    public static void extractToast(Runnable render) {
+        extractTransformedGui(gui -> gui.toasts, render);
+    }
+
+    private static void extractTransformedGui(
+            Function<VulkanGuiRenderer.RenderState, List<VulkanGuiRenderer.Blit>> layer, Runnable render) {
         var preview = active;
         if (preview == null || !preview.frameStarted) {
             render.run();
@@ -1059,7 +1068,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             projection.mul(new Matrix4f().set(matrix));
             var pose = new Matrix3x2f(projection.m00(), projection.m01(), projection.m10(), projection.m11(),
                     projection.m30(), projection.m31());
-            preview.captureHudText(new HudText(size, preview.terrain.gui.screenContent, TextPose.IDENTITY, pose), render);
+            preview.captureHudText(new HudText(size, layer.apply(preview.terrain.gui), TextPose.IDENTITY, pose), render);
         }
     }
 
@@ -1380,8 +1389,9 @@ public final class VulkanTerrainPreview implements AutoCloseable {
     private void submitGuiTexture(HudText capture, VulkanTextureBindings.Image image, float x, float y, int width, int height,
                                   float minU, float minV, float maxU, float maxV, Runnable reference) {
         var pose = capture.pose();
-        double screenWidth = capture.size().getScaledWidth_double();
-        double screenHeight = capture.size().getScaledHeight_double();
+        var affinePose = capture.affinePose();
+        double screenWidth = affinePose == null ? capture.size().getScaledWidth_double() : 1;
+        double screenHeight = affinePose == null ? capture.size().getScaledHeight_double() : 1;
         var pipeline = guiTexturePipeline(capture);
         float cutoff = glIsEnabled(GL_ALPHA_TEST) ? glGetFloat(GL_ALPHA_TEST_REF) : -1.0F;
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -1392,7 +1402,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                     pose.screenX(x, screenWidth), pose.screenY(y, screenHeight),
                     pose.screenX(x + width, screenWidth), pose.screenY(y + height, screenHeight),
                     minU, minV, maxU, maxV, litGuiChannel(color.get(0), light), litGuiChannel(color.get(1), light),
-                    litGuiChannel(color.get(2), light), color.get(3), cutoff));
+                    litGuiChannel(color.get(2), light), color.get(3), cutoff).withPose(affinePose));
         }
         if (comparison != null && comparison.active()) {
             comparison.drawOverlay(reference);
@@ -1835,8 +1845,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && compass.getFrameCount() > 0) {
             preview.terrain.items.submitFramedCompass(preview.itemBatch, vertices, compass);
         } else {
-            boolean worldlessGui = preview.guiItem && Minecraft.get().world == null;
-            preview.terrain.items.submitTransformedItem(preview.itemBatch, vertices, glint, preview.guiItem, worldlessGui);
+            preview.terrain.items.submitTransformedItem(preview.itemBatch, vertices, glint, preview.guiItem);
         }
     }
 

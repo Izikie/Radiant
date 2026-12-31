@@ -244,6 +244,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         final List<Blit> inventoryEffects = new ArrayList<>();
         final List<Blit> carriedItem = new ArrayList<>();
         final List<Blit> tooltip = new ArrayList<>();
+        final List<Blit> toasts = new ArrayList<>();
         ItemFeatureRenderer.Batch entity;
         List<Blit> entityLayer;
         RenderArea entityViewport;
@@ -285,6 +286,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
             inventoryEffects.clear();
             carriedItem.clear();
             tooltip.clear();
+            toasts.clear();
             entity = null;
             entityLayer = null;
             entityViewport = null;
@@ -362,6 +364,7 @@ final class VulkanGuiRenderer implements AutoCloseable {
         // The effect panel draws over decorations wherever the item model did not write depth.
         state.blits.addAll(state.inventoryEffects);
         state.blits.addAll(state.tooltip);
+        state.blits.addAll(state.toasts);
         textures.entrySet().removeIf(entry -> {
             if (state.blits.stream().anyMatch(blit -> blit.image() == entry.getKey())) return false;
             entry.getValue().close();
