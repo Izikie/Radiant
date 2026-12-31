@@ -3,6 +3,8 @@ package net.optifine.shaders.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiYesNo;
+import net.minecraft.client.gui.GuiYesNoCallback;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.Util;
 import net.optifine.Config;
@@ -39,6 +41,22 @@ public class GuiShaders extends GuiScreenOF {
 
     public GuiShaders(GuiScreen par1GuiScreen) {
         this.parentGui = par1GuiScreen;
+    }
+
+    public static final class IncompatibleShaderPackConfirmation extends GuiYesNo {
+        IncompatibleShaderPackConfirmation(GuiYesNoCallback callback, String title, String message) {
+            super(callback, title, message, 0);
+        }
+
+        @Override
+        public void drawBackground(int tint) {
+            VulkanTerrainPreview.extractScreenBackgroundWidget(() -> super.drawBackground(tint));
+        }
+
+        @Override
+        protected void drawConfirmationContents(int mouseX, int mouseY, float partialTicks) {
+            VulkanTerrainPreview.extractScreenContent(() -> super.drawConfirmationContents(mouseX, mouseY, partialTicks));
+        }
     }
 
     public static String toStringOnOff(boolean value) {

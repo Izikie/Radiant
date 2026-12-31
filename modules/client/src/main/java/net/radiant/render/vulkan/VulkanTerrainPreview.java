@@ -62,6 +62,7 @@ import net.optifine.gui.GuiScreenCapeOF;
 import net.optifine.gui.GuiShaderMessage;
 import net.optifine.shaders.gui.GuiShaderOptions;
 import net.optifine.shaders.gui.GuiShaders;
+import net.optifine.shaders.gui.GuiShaders.IncompatibleShaderPackConfirmation;
 import net.radiant.render.opengl.OpenGlMipmapFilter;
 import net.radiant.render.terrain.TerrainDrawSubmitter;
 import org.joml.Matrix3x2f;
@@ -366,6 +367,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
                 && !(mc.currentScreen instanceof GuiQualitySettingsOF)
                 && !(mc.currentScreen instanceof GuiShaders)
                 && !(mc.currentScreen instanceof GuiShaderOptions)
+                && !(mc.currentScreen instanceof IncompatibleShaderPackConfirmation)
                 && !(mc.currentScreen instanceof GuiMainMenu)
                 && !working) {
             if (active != null) active.suspendPreview();

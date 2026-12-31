@@ -1,7 +1,6 @@
 package net.optifine.shaders.gui;
 
 import net.minecraft.client.gui.GuiSlot;
-import net.minecraft.client.gui.GuiYesNo;
 import net.minecraft.client.gui.GuiYesNoCallback;
 import net.minecraft.client.resources.I18n;
 import net.optifine.Config;
@@ -109,8 +108,7 @@ class GuiSlotShaders extends GuiSlot {
 
                             GuiSlotShaders.this.mc.displayGuiScreen(GuiSlotShaders.this.shadersGui);
                         };
-                        GuiYesNo guiyesno = new GuiYesNo(guiyesnocallback, s4, s5, 0);
-                        this.mc.displayGuiScreen(guiyesno);
+                        this.mc.displayGuiScreen(new GuiShaders.IncompatibleShaderPackConfirmation(guiyesnocallback, s4, s5));
                         return false;
                     }
                 }
