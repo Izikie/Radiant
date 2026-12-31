@@ -169,7 +169,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
             return;
         }
         // Worldless screens submit directly to the GUI pipelines.
-        if (Config.isMultiTexture() || (mc.world != null && Config.isShaders())) {
+        if (mc.world != null && (Config.isShaders() || Config.isMultiTexture())) {
             if (!unsupportedSettings) {
                 shutdown();
                 unsupportedSettings = true;
@@ -394,7 +394,7 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         float[] clear = framebuffer.framebufferColor;
         preview.beginFrame(clear[0], clear[1], clear[2]);
         preview.auxiliaryFramebuffer = OpenGlHelper.isFramebufferEnabled();
-        if (COMPARE) {
+        if (canCompareScreens()) {
             if (preview.comparison == null) preview.comparison = new TerrainComparison();
             preview.screenFramebuffer = 0;
         }
@@ -422,11 +422,15 @@ public final class VulkanTerrainPreview implements AutoCloseable {
         VulkanTerrainPreview preview = active;
         if (preview != null) {
             preview.beginFrame(red, green, blue);
-            if (COMPARE && preview.frames % 47 == 0 && OpenGlHelper.isFramebufferEnabled()) {
+            if (canCompareScreens() && preview.frames % 47 == 0 && OpenGlHelper.isFramebufferEnabled()) {
                 if (preview.comparison == null) preview.comparison = new TerrainComparison();
                 preview.screenFramebuffer = framebuffer;
             }
         }
+    }
+
+    private static boolean canCompareScreens() {
+        return COMPARE && !Config.isShaders() && !Config.isMultiTexture();
     }
 
     private void beginFrame(float red, float green, float blue) {
