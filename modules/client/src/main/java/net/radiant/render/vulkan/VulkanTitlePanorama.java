@@ -14,6 +14,7 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline.CreateInfo;
+import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
@@ -22,6 +23,7 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.vulkan.VkImageBlit;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -32,7 +34,7 @@ import java.util.OptionalDouble;
 
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_fragment_shader;
 import static org.lwjgl.util.shaderc.Shaderc.shaderc_glsl_vertex_shader;
-import static org.lwjgl.vulkan.VK10.VK_FORMAT_R8G8B8A8_UNORM;
+import static org.lwjgl.vulkan.VK10.*;
 
 /** Draws the extracted title cubemap before GUI composition. */
 final class VulkanTitlePanorama implements AutoCloseable {
@@ -140,10 +142,10 @@ final class VulkanTitlePanorama implements AutoCloseable {
         for (int tap = 0; tap < state.blurTaps; tap++) {
             float offset = (tap - 1) / (float) SIZE;
             float opacity = (255 / (tap + 1)) / 255.0F;
-            vertex(output, right, bottom, 0, 1, offset, 0, opacity);
-            vertex(output, right, 1, 0, 1, 1 + offset, 0, opacity);
-            vertex(output, -1, 1, 0, 1, 1 + offset, 1, opacity);
-            vertex(output, -1, bottom, 0, 1, offset, 1, opacity);
+            vertex(output, right, bottom, 0, 1, offset, 1, opacity);
+            vertex(output, right, 1, 0, 1, 1 + offset, 1, opacity);
+            vertex(output, -1, 1, 0, 1, 1 + offset, 0, opacity);
+            vertex(output, -1, bottom, 0, 1, offset, 0, opacity);
         }
     }
 
@@ -188,7 +190,7 @@ final class VulkanTitlePanorama implements AutoCloseable {
         var blur = RenderPassDescriptor.builder(() -> "Panorama blur")
                 .withColorAttachment(cube.view()).withRenderArea(area).build();
         for (int iteration = 0; iteration < state.blurPasses; iteration++) {
-            encoder.copyTextureToTexture(cube.texture(), snapshot.texture(), 0, 0, 0, 0, area.y(), SIZE, SIZE);
+            copySnapshot(stack, encoder, area);
             if (iteration == state.blurPasses - 1 || state.blurTaps <= 0) continue;
             pass = (VulkanRenderPass) encoder.createRenderPass(blur);
             try {
@@ -199,6 +201,23 @@ final class VulkanTitlePanorama implements AutoCloseable {
                 encoder.submitRenderPass();
             }
         }
+    }
+
+    private void copySnapshot(MemoryStack stack, VulkanCommandEncoder encoder, RenderArea area) {
+        // glCopyTexSubImage2D puts the bottom framebuffer row at texture row zero.
+        var commands = encoder.allocateAndBeginTransientCommandBuffer();
+        VulkanCommandEncoder.memoryBarrier(commands, stack);
+        var blit = VkImageBlit.calloc(1, stack);
+        blit.srcSubresource().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).layerCount(1);
+        blit.dstSubresource().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).layerCount(1);
+        blit.srcOffsets(0).set(0, cubeHeight, 0);
+        blit.srcOffsets(1).set(SIZE, area.y(), 1);
+        blit.dstOffsets(1).set(SIZE, SIZE, 1);
+        vkCmdBlitImage(commands, cube.image(), VK_IMAGE_LAYOUT_GENERAL,
+                snapshot.image(), VK_IMAGE_LAYOUT_GENERAL, blit, VK_FILTER_NEAREST);
+        VulkanCommandEncoder.memoryBarrier(commands, stack);
+        VulkanPresenter.check(vkEndCommandBuffer(commands), "end panorama snapshot copy");
+        encoder.execute(commands);
     }
 
     private void beginDraw(MemoryStack stack, VulkanRenderPass pass, VulkanGpuBuffer indices, RenderArea area) {
