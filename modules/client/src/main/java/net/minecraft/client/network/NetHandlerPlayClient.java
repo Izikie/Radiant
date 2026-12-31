@@ -1185,7 +1185,7 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient {
                 } else if (this.gameController.getCurrentServerData() != null && this.gameController.getCurrentServerData().getResourceMode() != ServerData.ServerResourceMode.PROMPT) {
                     this.netManager.sendPacket(new C19PacketResourcePackStatus(hash, C19PacketResourcePackStatus.Action.DECLINED));
                 } else {
-                    this.gameController.addScheduledTask(() -> gameController.displayGuiScreen(new GuiYesNo((result, id) -> {
+                    this.gameController.addScheduledTask(() -> gameController.displayGuiScreen(new PackConfirmScreen((result, id) -> {
                         this.gameController = Minecraft.get();
 
                         if (result) {
@@ -1215,11 +1215,17 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient {
 
                         ServerList.func_147414_b(gameController.getCurrentServerData());
                         gameController.displayGuiScreen(null);
-                    }, I18n.format("multiplayer.texturePrompt.line1"), I18n.format("multiplayer.texturePrompt.line2"), 0)));
+                    })));
                 }
             }
         } catch (URISyntaxException exception) {
             exception.printStackTrace();
+        }
+    }
+
+    public static final class PackConfirmScreen extends GuiYesNo {
+        private PackConfirmScreen(GuiYesNoCallback callback) {
+            super(callback, I18n.format("multiplayer.texturePrompt.line1"), I18n.format("multiplayer.texturePrompt.line2"), 0);
         }
     }
 
