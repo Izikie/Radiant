@@ -986,6 +986,10 @@ final class ItemFeatureRenderer implements AutoCloseable {
                                     draw.transform * vec4(previousEndpoint, 1), draw.viewport, eyeZ, dot(draw.eyeZ, other));""");
             String wideLineFragment = untexturedItemFragment.replace("applyFog(color.rgb, eyeZ)",
                     "applyFog(color.rgb, wideLineEyeZ(false))");
+            // Recover OpenGL's floor-edge depth ties on the AMD D32 fallback.
+            String wideGizmoFragment = wideLineFragment.replace("applyFog(color.rgb, wideLineEyeZ(false));", """
+                    applyFog(color.rgb, wideLineEyeZ(false));
+                    gl_FragDepth = max(0.0, gl_FragDepth - 2.0 / 16777216.0);""");
             String vertexColorFragment = """
                     layout(location=1) flat in vec4 tint;
                     layout(location=0) out vec4 color;
@@ -1020,6 +1024,9 @@ final class ItemFeatureRenderer implements AutoCloseable {
                  var wideLineFragmentSpirv = nativeWideLines ? null : VulkanGraphics.spirvModule(
                          solidHeader + VulkanWideLines.FRAGMENT + wideLineFragment,
                          ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "wide_line.frag");
+                 var wideGizmoFragmentSpirv = !nativeWideLines && emulateDamageBias ? VulkanGraphics.spirvModule(
+                         solidHeader + VulkanWideLines.FRAGMENT + wideGizmoFragment,
+                         ShaderType.FRAGMENT, shaderc_glsl_fragment_shader, "wide_gizmo.frag") : null;
                  var smoothVertex = VulkanGraphics.spirvModule(solidHeader + itemVertex.replace("flat out vec4 tint", "out vec4 tint"),
                          ShaderType.VERTEX, shaderc_glsl_vertex_shader, "item_smooth.vert");
                  var smoothUntexturedFragment = VulkanGraphics.spirvModule(solidHeader + untexturedItemFragment.replace("flat in vec4 tint", "in vec4 tint"),
@@ -1142,7 +1149,11 @@ final class ItemFeatureRenderer implements AutoCloseable {
                         new CreateInfo.Shader("Wide line fragment", "main", wideLineFragmentSpirv));
                 wideFishingLinePipeline = compileLinePipeline("Wide fishing line", wideLineShaders, fishingDepth,
                         colorFormat, depthFormat, 2);
-                wideGizmoLinePipeline = compileLinePipeline("Wide gizmo lines", wideLineShaders, gizmoDepth, colorFormat, depthFormat, 2);
+                var wideGizmoShaders = wideGizmoFragmentSpirv == null ? wideLineShaders : List.of(
+                        new CreateInfo.Shader("Wide line vertex", "main", wideLineSpirv),
+                        new CreateInfo.Shader("Wide gizmo fragment", "main", wideGizmoFragmentSpirv));
+                wideGizmoLinePipeline = compileLinePipeline("Wide gizmo lines", wideGizmoShaders, gizmoDepth,
+                        colorFormat, depthFormat, 2);
                 gizmoOutlineLinePipeline = compileLinePipeline("Gizmo lines in entity outline", untexturedShaders, null,
                         VulkanEntityOutlines.FORMAT, VK_FORMAT_UNDEFINED, 1);
                 wideGizmoOutlineLinePipeline = compileLinePipeline("Wide gizmo lines in entity outline", wideLineShaders, null,
