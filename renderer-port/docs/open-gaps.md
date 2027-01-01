@@ -1,9 +1,7 @@
 # Open parity gaps
 
-With the line-rasterization extension disabled, wide world gizmos miss the same 70 floor-level edge pixels
-in the VBO fixture. Bypassing the Vulkan depth test for wide world gizmos recovers all 70 pixels in the
-[depth control](history/world-rendering-sweep.md#line-rasterization-without-the-extension).
-Sample 72 of the longer gizmo run (`run-ya2jtmgu`) also had 3,976 inventory tutorial toast background pixels
+Sample 72 of the [wide gizmo fixture](history/world-rendering-sweep.md#line-rasterization-without-the-extension)
+(`run-ya2jtmgu`) had 3,976 inventory tutorial toast background pixels
 that were black in OpenGL and RGB (33, 33, 33) in Vulkan.
 The slab baseline (`run-ej246t6z`) also had a one-pixel VBO outline difference before the slab
 pose and seven one-level green differences on the far right during the display-list render-regions

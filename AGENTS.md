@@ -18,16 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Compare the wide gizmo's interpolated depth with the terrain depth at the
-  [70 missing floor-edge pixels](renderer-port/docs/history/world-rendering-sweep.md#line-rasterization-without-the-extension).
-- **Last verified renderer commit.** `b4e401ba`. Production `check.py` matched 97/97 populated frames
-  with zero differing RGB pixels and zero Vulkan validation errors (`run-2w3npzwb`).
-  The [forced-fallback slab fixture](renderer-port/docs/history/block-selection-outline.md#slab-warmup-coverage)
-  matched 167/167 comparisons across all four configurations.
+- **Next step.** Reproduce the one-level RGB differences on swords and a sleeve in the
+  [live player suite](renderer-port/docs/history/world-rendering-sweep.md#local-and-remote-players).
+- **Last verified renderer commit.** `5f692439`. Production `check.py` matched 140/140 populated frames
+  with zero differing RGB pixels and zero Vulkan validation errors (`run-v8dxw6k8`).
+  The [forced-fallback wide gizmo fixture](renderer-port/docs/history/world-rendering-sweep.md#line-rasterization-without-the-extension)
+  matched 218/218 populated frames across all four configurations.
 - **Remaining gap.** The [live world and pause lifecycle](renderer-port/docs/history/live-window-composition.md)
-  matches at the window back buffer. The slab warmup matches with the line-rasterization extension disabled.
-  The forced wide-gizmo fallback still fails the depth test at floor-level edges. Broader live gameplay and
-  intermittent title and world-rendering differences still need verification.
+  matches at the window back buffer. The slab warmup and wide gizmos match with the line-rasterization
+  extension disabled. Broader live gameplay and intermittent title and world-rendering differences still
+  need verification.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 

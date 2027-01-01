@@ -2,15 +2,15 @@
 
 ## Current state
 
-Production `check.py` at `3b11275a` matched 96/96 populated frames across all four configurations
-(`run-4nxxo37l`). The entity and block-entity gallery matched 124/124 frames with ordinary poses and
+Production `check.py` at `5f692439` matched 140/140 populated frames across all four configurations
+(`run-v8dxw6k8`). The entity and block-entity gallery matched 124/124 frames with ordinary poses and
 124/124 with the hurt-state control. The three model fallback branches matched 112/112 frames.
 The fishing fallback matched 47/47 frames at both widths with the extension disabled.
 All these runs reported zero Vulkan validation errors.
 
 The isolated F3 fallback matched 442/442 frames and the main hitbox fixture matched 144/144.
 The selection-outline fixture matched all 55 populated frames and differed at four pixels on
-one warmup frame. The wide gizmo depth test still drops 70 floor-edge pixels in the forced VBO fallback.
+one warmup frame. The corrected wide gizmo fallback matched 218/218 populated frames with line rasterization disabled.
 The live player suite matched 144/148 frames, with one-level RGB differences on swords and a sleeve.
 
 The gallery and player fixtures copy the native OpenGL draw framebuffer at the end of the world pass and compare it
@@ -149,6 +149,19 @@ Run the clean VBO comparison with `--warmup 1 --seconds 2` and the local init sc
 The production rebuild at docs commit `a1d75fe2`, with renderer code from `b4e401ba`,
 passed `check.py` with 97/97 exact populated frames across all four configurations and zero
 Vulkan validation errors (`run-2w3npzwb`).
+
+The D32 readback (`run-lo_u3mtf`) compared VBO sample 25, which had the floor and no gizmos, with
+sample 26 at the same pose, which forced wide world gizmos to write depth with an always-pass comparison.
+Of the 70 missing floor-edge pixels, 62 had line depth one float step behind the floor and eight had line
+depth two steps behind it. Vulkan reported zero validation errors.
+
+At `5f692439`, the AMD D32 fallback moves the wide world gizmo fragment depth toward the camera by
+two 24-bit depth steps. The pipeline still uses the less-or-equal comparison with depth writes disabled.
+The floor fixture with the line extension disabled matched 218/218 populated frames across all four
+configurations (`run-vyqx3lq2`). It exercised the world and spectator gizmos. The VBO player-phase
+pairs with render regions off recovered all 70 floor-edge pixels. Production `check.py` matched 140/140
+populated frames (`run-v8dxw6k8`). Both runs had zero differing RGB pixels and zero Vulkan
+validation errors.
 
 ## Previously recorded differences
 
