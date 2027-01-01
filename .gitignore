@@ -21,3 +21,6 @@ modules/dev/src/main/resources/gradle_hack.txt
 nativeimage/src/
 nativeimage/out/
 nativeimage/reports/
+
+### Claude Code ###
+.claude/settings.local.json

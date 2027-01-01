@@ -1,0 +1,31 @@
+{
+  "model": "sonnet",
+  "env": {
+    "BASH_MAX_OUTPUT_LENGTH": "20000"
+  },
+  "permissions": {
+    "allow": [
+      "mcp__idea__search_symbol",
+      "mcp__idea__get_symbol_info",
+      "mcp__idea__rename_refactoring",
+      "mcp__idea__get_file_problems",
+      "mcp__idea__lint_files"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_large_reads.py"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
