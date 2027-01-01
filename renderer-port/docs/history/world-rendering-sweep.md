@@ -10,8 +10,8 @@ All these runs reported zero Vulkan validation errors.
 
 The isolated F3 fallback matched 442/442 frames and the main hitbox fixture matched 144/144.
 The selection-outline fixture matched all 55 populated frames and differed at four pixels on
-one warmup frame. Floor-level wide gizmo edges remain open in a separate VBO fixture. The live
-player suite matched 144/148 frames, with one-level RGB differences on swords and a sleeve.
+one warmup frame. The wide gizmo depth test still drops 70 floor-edge pixels in the forced VBO fallback.
+The live player suite matched 144/148 frames, with one-level RGB differences on swords and a sleeve.
 
 The gallery and player fixtures copy the native OpenGL draw framebuffer at the end of the world pass and compare it
 with Vulkan from the same frame. The gallery covers four groups of entity renders and one group of block entities.
@@ -128,6 +128,27 @@ of the same 11 frames (`run-_537nvna`). The native line extension control matche
 Production `check.py` at `3b11275a` passed both before and after the controls. The runs matched
 97/97 (`run-y7z8vrqb`) and 96/96 (`run-4nxxo37l`) populated frames across all four configurations,
 each with zero differing RGB pixels and zero Vulkan validation errors.
+
+At `b4e401ba`, the forced VBO fallback (`run-ya2jtmgu`) reproduced the same 70 missing
+floor-edge pixels in 60 frames. In sample 42, the affected rectangle spans columns 502–570
+and rows 295–317. Every missing pixel was RGB (250, 250, 250) in OpenGL, with terrain
+visible in Vulkan. The longer run also picked up a separate 3,976-pixel difference in the
+inventory tutorial toast during the spectator phases. Vulkan reported zero validation errors.
+
+The depth control (`run-gg93wbzh`) forced the Vulkan depth comparison to pass for wide
+world gizmos. All 70 pixels matched OpenGL in samples 18 and 22. The control also exposed
+occluded geometry and reported zero Vulkan validation errors.
+
+With the inventory tutorial toast disabled in the fixture, the repeat (`run-yl5_8cfl`) matched
+25/37 populated frames. Each of the other 12 frames differed at exactly 70 floor-edge pixels,
+for 840 differences total. All seven saved mismatch pairs differed at the same coordinates.
+Both spectator phases matched, and Vulkan reported zero validation errors.
+Run the clean VBO comparison with `--warmup 1 --seconds 2` and the local init scripts
+`world-gizmo-floor.init.gradle` and `no-line-extension.init.gradle`.
+
+The production rebuild at docs commit `a1d75fe2`, with renderer code from `b4e401ba`,
+passed `check.py` with 97/97 exact populated frames across all four configurations and zero
+Vulkan validation errors (`run-2w3npzwb`).
 
 ## Previously recorded differences
 

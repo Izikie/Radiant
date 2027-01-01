@@ -1,6 +1,6 @@
 # Terrain parity measurements
 
-- <a id="world-rendering-sweep"></a>[World rendering sweep](history/world-rendering-sweep.md) · `3b11275a` (96 exact production frames, native-frame galleries, forced model and line fallbacks, and open differences)
+- <a id="world-rendering-sweep"></a>[World rendering sweep](history/world-rendering-sweep.md) · `b4e401ba` (forced VBO gizmo fallback loses 70 floor-edge pixels at the depth test)
 
 - <a id="renderpearl-translucent-terrain"></a>[RenderPearl translucent terrain](history/renderpearl-translucent-terrain.md) · `065ae20f` (107 exact populated frames across all four configurations)
 - <a id="renderpearl-opaque-terrain"></a>[RenderPearl opaque terrain](history/renderpearl-opaque-terrain.md) · `9c5ad9ca` (119 exact populated frames across all four configurations)

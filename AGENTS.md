@@ -18,15 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Rerun the [VBO world gizmo fixture](renderer-port/docs/history/world-rendering-sweep.md#line-rasterization-without-the-extension)
-  with the Vulkan line-rasterization extension disabled and compare the floor-level edges.
-- **Last verified renderer commit.** `b4e401ba`. Production `check.py` matched 94/94 populated frames
-  with zero differing RGB pixels and zero Vulkan validation errors (`run-bds61eiy`).
+- **Next step.** Compare the wide gizmo's interpolated depth with the terrain depth at the
+  [70 missing floor-edge pixels](renderer-port/docs/history/world-rendering-sweep.md#line-rasterization-without-the-extension).
+- **Last verified renderer commit.** `b4e401ba`. Production `check.py` matched 97/97 populated frames
+  with zero differing RGB pixels and zero Vulkan validation errors (`run-2w3npzwb`).
   The [forced-fallback slab fixture](renderer-port/docs/history/block-selection-outline.md#slab-warmup-coverage)
   matched 167/167 comparisons across all four configurations.
 - **Remaining gap.** The [live world and pause lifecycle](renderer-port/docs/history/live-window-composition.md)
   matches at the window back buffer. The slab warmup matches with the line-rasterization extension disabled.
-  Floor-level wide gizmo edges, broader live gameplay and intermittent title and world-rendering differences still need verification.
+  The forced wide-gizmo fallback still fails the depth test at floor-level edges. Broader live gameplay and
+  intermittent title and world-rendering differences still need verification.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
