@@ -6,9 +6,11 @@ that were black in OpenGL and RGB (33, 33, 33) in Vulkan.
 The slab baseline (`run-ej246t6z`) also had a one-pixel VBO outline difference before the slab
 pose and seven one-level green differences on the far right during the display-list render-regions
 miss phase. Neither recurred in the [corrected slab run](history/block-selection-outline.md#slab-warmup-coverage).
-The live player fixture matched 144/148 frames.
-The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
-intermittent world differences remain open and are listed in the [world sweep](history/world-rendering-sweep.md).
+The [live player rerun](history/world-rendering-sweep.md#local-and-remote-players) matched 211/224 frames.
+Each of the 13 differing frames had one enchanted-sword pixel off by one channel level. The plain-sword
+control had a single frame with one-level blue differences on 41 player model pixels in front F5. The original
+rear F5 sleeve patch had 32 pixels off by one green level. The nearest-filter glint control had one sword pixel
+with a 14-level blue difference. Earlier intermittent world differences are listed in the world sweep.
 The hotbar decoration fixture also had one VBO frame with one-level RGB differences above the hotbar.
 The initial selected item name production check had a single VBO render-regions frame with one-level
 green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.

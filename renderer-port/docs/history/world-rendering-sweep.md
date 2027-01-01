@@ -11,7 +11,8 @@ All these runs reported zero Vulkan validation errors.
 The isolated F3 fallback matched 442/442 frames and the main hitbox fixture matched 144/144.
 The selection-outline fixture matched all 55 populated frames and differed at four pixels on
 one warmup frame. The corrected wide gizmo fallback matched 218/218 populated frames with line rasterization disabled.
-The live player suite matched 144/148 frames, with one-level RGB differences on swords and a sleeve.
+The live player rerun matched 211/224 frames. It reproduced 13 isolated one-level sword pixels. A plain-sword
+control matched 224/225 frames and captured a separate 41-pixel player model difference.
 
 The gallery and player fixtures copy the native OpenGL draw framebuffer at the end of the world pass and compare it
 with Vulkan from the same frame. The gallery covers four groups of entity renders and one group of block entities.
@@ -74,6 +75,31 @@ The follow-up native capture (`run-62ske8sj`) matched 144/148 frames. Both rende
 matched 37/37. With render regions off, display lists differed on 32 sleeve pixels during rear F5 warmup
 and two sword pixels during front F5. VBOs differed on two sword pixels across two frames.
 Every delta was one channel level, and all four configurations reported zero validation errors.
+
+The live rerun (`run-vwupchl4`) reproduced one changed pixel in each of 13 frames across all four
+configurations. The sword differences occurred in remote first person and both F5 views. Sample 55 in display
+lists changed red from 53 to 54 at (642, 246). The other 12 differences were one red or blue level.
+
+The plain-sword control (`run-i7xe45j6`) had zero sword differences across the same camera views. Sample 51
+in VBOs with render regions showed 41 player model pixels at x=402–406, y=256–273 in front F5, changing from
+RGB (131, 115, 97) to (131, 115, 96). The original rear F5 sleeve patch in display-list sample 21 at
+x=446–450, y=257–265 changed from RGB (94, 139, 92) to (94, 140, 92). The two patches were captured
+at different poses and both had a single RGB pair throughout.
+
+A display-list control forced nearest filtering for both backends on the glint texture only
+(`run-omf4xvl_`). It matched 83/84 populated frames. Front F5 sample 81 changed one sword pixel at
+(429, 281) from RGB (52, 40, 79) to (58, 41, 93). A nearest-sampled difference is consistent with
+the fragment UVs selecting different texels. Compare the UVs and sampled texels at a fixed pose and
+logged foil phases before changing the live pipeline.
+
+All three runs reported zero Vulkan validation errors. Run `world-players.init.gradle` with
+`--warmup 2 --seconds 3` for live foil. Set `RADIANT_PARITY_PLAIN_PLAYER_ITEMS=1` for the plain-sword
+control. The nearest control adds `world-players-nearest.init.gradle` and uses
+`--mode list --warmup 2 --seconds 6`.
+
+After the fixture overrides were removed, production `check.py` at docs commit `1b37612a` with
+renderer code from `5f692439` matched 142/142 populated frames with zero differing pixels and
+zero Vulkan validation errors across all four configurations (`run-39grrwnc`).
 
 ## Line rasterization without the extension
 

@@ -1,6 +1,6 @@
 # Terrain parity measurements
 
-- <a id="world-rendering-sweep"></a>[World rendering sweep](history/world-rendering-sweep.md) · `5f692439` (wide gizmo depth ties match with the line extension disabled)
+- <a id="world-rendering-sweep"></a>[World rendering sweep](history/world-rendering-sweep.md) · `5f692439` (wide gizmo fallback verified, live sword and player model differences isolated)
 
 - <a id="renderpearl-translucent-terrain"></a>[RenderPearl translucent terrain](history/renderpearl-translucent-terrain.md) · `065ae20f` (107 exact populated frames across all four configurations)
 - <a id="renderpearl-opaque-terrain"></a>[RenderPearl opaque terrain](history/renderpearl-opaque-terrain.md) · `9c5ad9ca` (119 exact populated frames across all four configurations)
