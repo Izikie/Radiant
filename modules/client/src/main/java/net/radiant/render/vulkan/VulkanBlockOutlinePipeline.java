@@ -62,7 +62,7 @@ final class VulkanBlockOutlinePipeline implements AutoCloseable {
                     }
                     color = vec4(applyFog(vec3(0), eyeZ), 0.4);
                     #else
-                    color = vec4(applyFog(vec3(0), wideLineEyeZ()), 0.4);
+                    color = vec4(applyFog(vec3(0), wideLineEyeZ(true)), 0.4);
                     #endif
                 }
                 """;

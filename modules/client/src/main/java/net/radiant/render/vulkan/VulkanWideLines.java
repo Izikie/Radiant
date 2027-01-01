@@ -38,7 +38,9 @@ final class VulkanWideLines {
                 vec2 delta = last - first;
                 bool xMajor = abs(delta.x) >= abs(delta.y);
                 vec2 minor = xMajor ? vec2(0, 1) : vec2(1, 0);
-                vec2 major = xMajor ? vec2(sign(delta.x), 0) : vec2(0, sign(delta.y));
+                float span = max(abs(delta.x), abs(delta.y));
+                if (span == 0.0) return vec4(2, 2, 2, 1);
+                vec2 tangent = delta / span;
                 lineEnds = vec4(first, last);
                 linePrevious = first;
                 if (interval.x == 0.0) {
@@ -52,7 +54,8 @@ final class VulkanWideLines {
                 bool second = corner == 1 || corner == 2 || corner == 4;
                 bool upper = corner == 2 || corner == 4 || corner == 5;
                 vec4 clip = second ? b : a;
-                vec2 expansion = minor * (upper ? 2.0 : -2.0) + major * (second ? 1.5 : -1.5);
+                // Follow the slope past each endpoint so the quad cannot cut off a widened pixel.
+                vec2 expansion = minor * (upper ? 2.0 : -2.0) + tangent * (second ? 1.5 : -1.5);
                 clip.xy += expansion * 2.0 * clip.w / viewport.xy;
                 return clip;
             }
@@ -77,7 +80,7 @@ final class VulkanWideLines {
                 return abs(pixel - (floor(position - 0.5) + 1.0)) <= 0.5;
             }
 
-            float wideLineEyeZ() {
+            float wideLineEyeZ(bool snapCoverage) {
                 int major = int(lineDepth.z);
                 int minor = 1 - major;
                 vec2 pixel = gl_FragCoord.xy;
@@ -85,6 +88,15 @@ final class VulkanWideLines {
                 float t = clamp(tRaw, 0.0, 1.0);
                 // OpenGL chooses the major-axis span with the center line and widens it along the minor axis.
                 float minorPosition = mix(lineEnds[minor], lineEnds[minor + 2], t);
+                if (snapCoverage) {
+                    // Match the outline's half-pixel ties on OpenGL's eight-bit subpixel grid.
+                    vec4 snapped = roundEven(lineEnds * 256.0) / 256.0;
+                    float span = snapped[major + 2] - snapped[major];
+                    if (span != 0.0) {
+                        float snappedT = clamp((pixel[major] - snapped[major]) / span, 0.0, 1.0);
+                        minorPosition = mix(snapped[minor], snapped[minor + 2], snappedT);
+                    }
+                }
                 if (!coversMinorPixel(pixel[minor], minorPosition)) discard;
                 // At a strip join, keep the common minor-axis pixels where the column still lies on the preceding segment.
                 vec2 incoming = lineEnds.xy - linePrevious;

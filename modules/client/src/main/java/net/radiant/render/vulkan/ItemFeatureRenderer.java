@@ -985,7 +985,7 @@ final class ItemFeatureRenderer implements AutoCloseable {
                             vec4 clip = expandWideLine(draw.transform * p, draw.transform * other,
                                     draw.transform * vec4(previousEndpoint, 1), draw.viewport, eyeZ, dot(draw.eyeZ, other));""");
             String wideLineFragment = untexturedItemFragment.replace("applyFog(color.rgb, eyeZ)",
-                    "applyFog(color.rgb, wideLineEyeZ())");
+                    "applyFog(color.rgb, wideLineEyeZ(false))");
             String vertexColorFragment = """
                     layout(location=1) flat in vec4 tint;
                     layout(location=0) out vec4 color;
