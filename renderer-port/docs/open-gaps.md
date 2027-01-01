@@ -10,7 +10,9 @@ The [live player rerun](history/world-rendering-sweep.md#local-and-remote-player
 Each of the 13 differing frames had one enchanted-sword pixel off by one channel level. The plain-sword
 control had a single frame with one-level blue differences on 41 player model pixels in front F5. The original
 rear F5 sleeve patch had 32 pixels off by one green level. The nearest-filter glint control had one sword pixel
-with a 14-level blue difference. Earlier intermittent world differences are listed in the world sweep.
+with a 14-level blue difference. A separate fixed front F5 replay with linear filtering reproduced blue 171
+versus 172 at (375, 196). Its first glint layer measured a one-float-step difference in interpolated U
+across a filter rounding threshold. Earlier intermittent world differences are listed in the world sweep.
 The hotbar decoration fixture also had one VBO frame with one-level RGB differences above the hotbar.
 The initial selected item name production check had a single VBO render-regions frame with one-level
 green differences on 37 first-person hand pixels. Sky shader compilation uses Radiant's shaderc path.

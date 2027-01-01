@@ -11,8 +11,10 @@ All these runs reported zero Vulkan validation errors.
 The isolated F3 fallback matched 442/442 frames and the main hitbox fixture matched 144/144.
 The selection-outline fixture matched all 55 populated frames and differed at four pixels on
 one warmup frame. The corrected wide gizmo fallback matched 218/218 populated frames with line rasterization disabled.
-The live player rerun matched 211/224 frames. It reproduced 13 isolated one-level sword pixels. A plain-sword
-control matched 224/225 frames and captured a separate 41-pixel player model difference.
+The live player rerun matched 211/224 frames. A plain-sword control matched 224/225 and captured a separate
+41-pixel player model difference. A frozen front F5 pose reproduced a one-level sword difference at (375, 196).
+At that pixel, the first glint layer's interpolated U differed by one float step in a probe that also
+sampled the texture. It put the two filtered blue samples on opposite sides of a rounding threshold.
 
 The gallery and player fixtures copy the native OpenGL draw framebuffer at the end of the world pass and compare it
 with Vulkan from the same frame. The gallery covers four groups of entity renders and one group of block entities.
@@ -100,6 +102,59 @@ control. The nearest control adds `world-players-nearest.init.gradle` and uses
 After the fixture overrides were removed, production `check.py` at docs commit `1b37612a` with
 renderer code from `5f692439` matched 142/142 populated frames with zero differing pixels and
 zero Vulkan validation errors across all four configurations (`run-39grrwnc`).
+
+### Fixed front F5 sword replay
+
+The ignored `world-players-fixed.init.gradle` fixture holds the local Alex model in front F5 at quarter swing.
+The guest holds a plain sword. In display lists, the fixed-pose nearest-filter sweep matched 98/98 populated
+frames (`run-2gfwa26m`). With linear filtering and live foil phases, 124/129 matched. Each of the five
+differing frames had a single one-level RGB difference (`run-us1qrm_m`). Sample 46 logged phase offsets
+1282 and 2790 and changed blue from 171 to 172 at (375, 196). Pinning both offsets reproduced that pixel
+in the six captured frames after warmup (`run-_a4v_yxz`, samples 23–28).
+
+| Live sample | Pixel | Phase offsets | OpenGL → Vulkan |
+| --- | --- | --- | --- |
+| 46 | (375, 196) | 1282, 2790 | blue 171 → 172 |
+| 91 | (379, 199) | 325, 2214 | blue 134 → 133 |
+| 103 | (391, 242) | 1133, 1149 | blue 109 → 110 |
+| 110 | (388, 249) | 312, 3328 | blue 135 → 134 |
+| 129 | (399, 278) | 233, 4376 | green 22 → 21 |
+
+Fragment probes replayed each layer separately. The UV-only outputs below are wrapped, with 24 fractional bits.
+Blue texture samples are on the 0–255 scale before tint and blending. The 8-bit RGB sample rounded to
+(156, 156, 156) in the first layer and (138, 138, 138) in the second layer on both backends.
+
+| Layer | OpenGL and Vulkan U | OpenGL and Vulkan V | OpenGL blue | Vulkan blue |
+| --- | ---: | ---: | ---: | ---: |
+| First | 0.286956787 | 0.875941157 | 155.617184 | 155.828118 |
+| Second | 0.830732584 | 0.646527529 | 137.664059 | 137.664059 |
+
+The first-layer U, V and blue captures are sample 20 of `run-gna5vde2`, `run-uozeh71p` and
+`run-i5slf9dv`. The corresponding second-layer captures are in `run-o85uifio`, `run-z7a97p_3`
+and `run-emc30lw9`. All reported zero Vulkan validation errors.
+
+The native isolation run (`run-t0okhrsy`, samples 22–25) matched at this pixel with no foil and with the
+second layer alone. The first layer alone changed blue from 125 to 126. The bound 64 × 64 texture had
+linear minification and magnification. Its two tap rows at (17, 55) and (17, 56) both contained blue values
+109 and 163. The measured U placed the horizontal weight at 221.5/256. Using weights 221/256 and 222/256
+reproduced the OpenGL and Vulkan samples, respectively.
+
+The UV-only probe exported the same unwrapped U of 5.286956787109375 on both backends
+(`run-80v3y9lp`, sample 20). A probe that exported U and classified the texture sample in the same shader
+(`run-olugc9h_`, sample 20) measured OpenGL one float step below Vulkan. OpenGL reported U bits
+`0x40a92ebf` and weight 221/256. Vulkan reported `0x40a92ec0` and weight 222/256.
+Both backends selected 222/256 when fed the wrapped literal (`run-_vd5s943`, sample 20) or the unwrapped
+literal (`run-olugc9h_`, sample 20). The interpolated value has to be measured in a shader that consumes
+it for sampling to reproduce this difference.
+
+Use `RADIANT_GLINT_NEAREST=0` to keep linear filtering and `RADIANT_GLINT_PHASE_0=1282` and
+`RADIANT_GLINT_PHASE_1=2790` to pin the offsets. The diagnostic fixture uses
+`RADIANT_PLAYER_GLINT_LAYER` (0 or 1) and `RADIANT_PLAYER_GLINT_PROBE` to select the fragment output.
+`RADIANT_PLAYER_FOIL_ISOLATE=1` cycles through the two native foil draws and dumps the bound texture.
+
+Production `check.py` at docs commit `a42e8fad` with renderer code from `5f692439` matched 139/139
+populated frames after removing the fixture overrides. All four configurations reported zero differing
+RGB pixels and zero Vulkan validation errors (`run-bihidf3m`).
 
 ## Line rasterization without the extension
 
