@@ -18,16 +18,15 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Reproduce the selection-outline warmup discrepancy with the Vulkan line-rasterization
-  extension disabled. Compare the [slab fixture](renderer-port/docs/history/block-selection-outline.md)
-  as terrain becomes visible.
-- **Last verified renderer commit.** `657a7ba1`. Production `check.py` matched 95/95 populated frames
-  with zero differing RGB pixels and zero Vulkan validation errors (`run-m0iyhc_p`).
-  The [live lifecycle fixture](renderer-port/docs/history/live-window-composition.md#verification) matched all
-  784 window frames at odd and even sizes across all four configurations.
+- **Next step.** Rerun the [VBO world gizmo fixture](renderer-port/docs/history/world-rendering-sweep.md#line-rasterization-without-the-extension)
+  with the Vulkan line-rasterization extension disabled and compare the floor-level edges.
+- **Last verified renderer commit.** `b4e401ba`. Production `check.py` matched 94/94 populated frames
+  with zero differing RGB pixels and zero Vulkan validation errors (`run-bds61eiy`).
+  The [forced-fallback slab fixture](renderer-port/docs/history/block-selection-outline.md#slab-warmup-coverage)
+  matched 167/167 comparisons across all four configurations.
 - **Remaining gap.** The [live world and pause lifecycle](renderer-port/docs/history/live-window-composition.md)
-  matches at the window back buffer. The selection outline has a warmup discrepancy with the line-rasterization
-  extension disabled. Broader live gameplay and the intermittent title and world-rendering differences still need verification.
+  matches at the window back buffer. The slab warmup matches with the line-rasterization extension disabled.
+  Floor-level wide gizmo edges, broader live gameplay and intermittent title and world-rendering differences still need verification.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 

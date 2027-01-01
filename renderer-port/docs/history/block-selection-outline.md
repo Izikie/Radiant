@@ -5,7 +5,8 @@
 The Vulkan outline covers the first bottom edge at both glowstone gallery poses.
 The native Bresenham draw replaces one opening column or row at a half-pixel tie.
 See [glowstone corner coverage](#glowstone-corner-coverage) for the regression fixtures.
-The extension-disabled path still has the previously recorded slab warmup discrepancy.
+The extension-disabled slab fixture matches during warmup and after terrain appears.
+See [slab warmup coverage](#slab-warmup-coverage) for the forced-fallback comparison.
 
 At `6bd11fbe`, Radiant supplies the Vulkan pass with the expanded camera-relative bounds from `RenderGlobal.drawSelectionBox`. The preview draws the twelve edges after opaque terrain and before weather. The RX 7900 XT uses two-pixel Bresenham lines with depth testing and 40% black blending. The comparison replays Radiant's OpenGL draw into the same-frame reference. The [forced fallback sweep](world-rendering-sweep.md#line-rasterization-without-the-extension) at `78e161d5` matched all 55 populated frames. Four outline pixels differed in one display-list warmup frame with zero visible terrain.
 
@@ -63,3 +64,30 @@ configurations with zero Vulkan validation errors. At 854 × 480, `run-4j3ayg5m`
 Production `check.py` at `657a7ba1` matched 94/94 populated frames in `run-6nsmvm1m`
 and 95/95 after the fixtures in `run-m0iyhc_p`. Both runs used all four configurations
 and recorded zero differing RGB pixels and zero Vulkan validation errors.
+
+## Slab warmup coverage
+
+The forced-fallback baseline (`run-ej246t6z`) reproduced the four slab differences in
+display lists with and without render regions and in VBOs with render regions. The dense
+display-list replay (`run-q9yl0779`) reproduced them on seven consecutive frames before
+terrain appeared. At 854 × 480, the quad cut off one of the two fragments at image
+coordinates (390, 265) and (391, 264) on the near-diagonal bottom edge. The vertical
+edge crossed a half-pixel tie and moved one fragment from (463, 253) to (461, 253).
+
+At `b4e401ba`, the fallback quad extends past each endpoint along the projected slope.
+The outline selects the two minor-axis pixels with endpoints rounded to the eight-bit
+subpixel grid. The diamond-exit test, depth and fog interpolation use the original
+projected endpoints.
+
+Run `python renderer-port/tools/terrain_parity.py run --warmup 2 --seconds 2 --init-script renderer-port/local/parity/fixtures/slab-trace.init.gradle`
+to reproduce the dense fixture. Its init script loads the slab scene, disables the
+optional line extension and requests 20 consecutive comparisons when the player reaches
+the slab camera position. The trace logs OpenGL outline feedback for sampled frames.
+At `b4e401ba`, `run-_kx1_i7i` matched 167/167 comparisons, including 86 populated
+frames, with zero differing RGB pixels and zero Vulkan validation errors. Each mode
+matched seven slab outline frames before terrain appeared and also matched with terrain
+visible and with the crosshair off the slab.
+
+Production `check.py` at `b4e401ba` matched 94/94 populated frames across all four
+configurations with zero differing RGB pixels and zero Vulkan validation errors
+(`run-bds61eiy`).

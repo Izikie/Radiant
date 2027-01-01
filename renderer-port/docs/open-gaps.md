@@ -1,7 +1,10 @@
 # Open parity gaps
 
-With the line-rasterization extension disabled, a selection-outline warmup discrepancy
-and missing floor-level edges on wide world gizmos remain open. The live player fixture matched 144/148 frames.
+With the line-rasterization extension disabled, wide world gizmos still miss floor-level edges.
+The slab baseline (`run-ej246t6z`) also had a one-pixel VBO outline difference before the slab
+pose and seven one-level green differences on the far right during the display-list render-regions
+miss phase. Neither recurred in the [corrected slab run](history/block-selection-outline.md#slab-warmup-coverage).
+The live player fixture matched 144/148 frames.
 The four differing frames contained one-level RGB changes on swords and a sleeve. The earlier
 intermittent world differences remain open and are listed in the [world sweep](history/world-rendering-sweep.md).
 The hotbar decoration fixture also had one VBO frame with one-level RGB differences above the hotbar.
