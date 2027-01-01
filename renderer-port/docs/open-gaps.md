@@ -20,20 +20,6 @@ The survival inventory background fixture had three single-pixel differences ins
 same mouse pose, including one coordinate and RGB difference that recurred in two configurations.
 The player inventory effects fixture had one missing VBO preview sleeve pixel with no active effects. It did not
 recur in the VBO rerun.
-The initial Video Settings production check (`run-ly8j2d9t`) had one differing block gallery pixel in VBO
-render regions, with a maximum channel error of 17. The four-configuration rerun matched 106/106 frames (`run-8kqufax6`).
-The same block gallery pixel at (479, 254) recurred during the spectator hotbar production check
-with display lists and render regions (`run-aj2sj70x`, sample 17). Both runs had OpenGL RGB
-(25, 20, 13) and Vulkan RGB (42, 34, 22) at that pixel.
-The [staged gallery capture](history/block-selection-outline.md#glowstone-corner-coverage)
-reproduced the pixel. Vulkan draws the vertical edge and misses the first bottom edge's
-fragment even with the outline depth test bypassed. The corner projects within 0.002
-pixels of a minor-axis half-pixel boundary.
-The title panorama's animated fixture had one block gallery difference at (383, 257)
-with display lists and render regions (`run-sm47ehb5`, sample 377).
-OpenGL read RGB (32, 31, 20) and Vulkan read RGB (53, 52, 34).
-The [odd-size gallery sweep](history/block-selection-outline.md#glowstone-corner-coverage)
-reproduced the missing blend at the same coordinate.
 The initial Delete World production check (`run-qwvvzuxc`) had one block gallery frame in VBO render regions
 with one-level green differences on 277 pixels in the lower right. The four-configuration rerun matched
 103/103 frames (`run-7p_v26_b`).
