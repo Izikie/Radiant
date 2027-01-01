@@ -1,7 +1,11 @@
 # Living-entity damage tint and model layers
 
-RenderPearl draws opaque and additive living layers, enchanted armor glint and the slime shell. The slime shell at
+**Current state.** RenderPearl draws opaque and additive living layers, enchanted armor glint and the slime shell. The slime shell at
 `8137ae2b` matched OpenGL in all four terrain configurations, including during damage tint and recovery.
+
+Open: a one-off 54-pixel red-channel difference on a pig in `vbo-regions` has no identified cause. The dragon work
+under "Next-session checks" and the native dragon eyes noted below are superseded by the
+[Ender Dragon history](ender-dragon.md).
 
 At `d56f4722`, living-entity model draws carry the current model tint and the OpenGL texture environment's damage or color-multiplier overlay. Vulkan applies the overlay between the base texture and the lightmap, preserves the legacy alpha test, and submits standard textured model layers in entity order.
 

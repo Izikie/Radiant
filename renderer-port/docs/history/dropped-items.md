@@ -1,6 +1,6 @@
 # Dropped items and pickup particles
 
-At `f4d011e2`, RenderPearl submits baked, foil and built-in models for drops
+**Current state.** At `f4d011e2`, RenderPearl submits baked, foil and built-in models for drops
 and pickups. Across all four terrain configurations, the pickup fixtures
 matched 247/247 baked-model frames with the pickup shadow disabled and
 184/184 built-in-model frames with shadows enabled. Production `check.py`
@@ -8,6 +8,9 @@ matched 115/115 after restoring production classes. At `03c401fc`, the
 shadow-enabled baked pickup fixture matched 184/184 frames with RenderPearl
 shadows. The [entity effects history](entity-effects.md#renderpearl-entity-shadows)
 records the diffuse material alpha fix for the enchanted pickup shadow.
+
+Open: an exploratory shadow run had a one-level blue difference on 61 pixels of the baked apple model. The shadow
+fixture avoided those locations with brick blocks, and this file records no later resolution.
 
 At `ef20df06`, `RenderEntityItem` submits baked item draws with their resolved pose, tinted quads, lightmap coordinates and enchantment glint. Vulkan executes dropped-item submissions after opaque terrain and item pickups after block damage, using the same depth buffer for terrain occlusion. The comparison framebuffer replays the OpenGL model draw at its original point in the frame.
 

@@ -1,6 +1,6 @@
 # Base living-entity models
 
-RenderPearl draws textured base models with opaque, translucent and inherited blend state. Opaque variants
+**Current state.** RenderPearl draws textured base models with opaque, translucent and inherited blend state. Opaque variants
 preserve the current depth-write and cull state. Back-culled blended models with depth writes can blend
 alpha with the RGB factors or replace destination alpha, depending on the effective OpenGL state.
 The isolated boat fixture at `50390c2b` matched 190 populated frames across all four configurations,
