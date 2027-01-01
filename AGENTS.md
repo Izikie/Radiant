@@ -18,15 +18,16 @@ ordered section submissions, including translucent order.
 
 ## Resume on modern-renderer
 
-- **Next step.** Reproduce the intermittent block gallery pixel differences. Capture the native OpenGL world buffer
-  and the final window pair around the first affected frame to locate where the difference begins.
+- **Next step.** Match the first bottom edge's start coverage at the glowstone corner.
+  Use the [even and odd gallery poses](renderer-port/docs/history/block-selection-outline.md#glowstone-corner-coverage)
+  to verify the endpoint and sweep the neighboring camera angles.
 - **Last verified renderer commit.** `47a758bc`. Production `check.py` matched 88/88 populated frames
   with zero differing RGB pixels and zero Vulkan validation errors (`run-4mznovx3`).
   The [live lifecycle fixture](renderer-port/docs/history/live-window-composition.md#verification) matched all
   784 window frames at odd and even sizes across all four configurations.
 - **Remaining gap.** The [live world and pause lifecycle](renderer-port/docs/history/live-window-composition.md)
-  matches at the window back buffer. Broader live gameplay and the intermittent title and world-rendering
-  differences still need verification.
+  matches at the window back buffer. The gallery selection outline's first bottom edge loses one blend at both sizes.
+  Broader live gameplay and the other intermittent title and world-rendering differences still need verification.
   Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
   difference or updating it.
 
