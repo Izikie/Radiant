@@ -105,7 +105,7 @@ zero Vulkan validation errors across all four configurations (`run-39grrwnc`).
 
 ### Fixed front F5 sword replay
 
-The ignored `world-players-fixed.init.gradle` fixture holds the local Alex model in front F5 at quarter swing.
+The [fixed-player fixture](../../fixtures/world-players-fixed/replay.init.gradle) holds the local Alex model in front F5 at quarter swing.
 The guest holds a plain sword. In display lists, the fixed-pose nearest-filter sweep matched 98/98 populated
 frames (`run-2gfwa26m`). With linear filtering and live foil phases, 124/129 matched. Each of the five
 differing frames had a single one-level RGB difference (`run-us1qrm_m`). Sample 46 logged phase offsets
@@ -147,10 +147,24 @@ Both backends selected 222/256 when fed the wrapped literal (`run-_vd5s943`, sam
 literal (`run-olugc9h_`, sample 20). The interpolated value has to be measured in a shader that consumes
 it for sampling to reproduce this difference.
 
-Use `RADIANT_GLINT_NEAREST=0` to keep linear filtering and `RADIANT_GLINT_PHASE_0=1282` and
-`RADIANT_GLINT_PHASE_1=2790` to pin the offsets. The diagnostic fixture uses
-`RADIANT_PLAYER_GLINT_LAYER` (0 or 1) and `RADIANT_PLAYER_GLINT_PROBE` to select the fragment output.
+Replay the first pair from the repository root in a fresh PowerShell session:
+
+```powershell
+$env:RADIANT_GLINT_NEAREST = '0'
+$env:RADIANT_GLINT_PHASE_0 = '1282'
+$env:RADIANT_GLINT_PHASE_1 = '2790'
+python renderer-port/tools/terrain_parity.py run --mode list --warmup 4 --seconds 6 --init-script renderer-port/fixtures/world-players-fixed/replay.init.gradle
+```
+
+The runner reports FAIL when it captures the expected mismatch. Check the logged phase offsets and the paired
+images at the pixel listed above. Set the two phase variables to another pair from the table to replay it.
+The tracked fixture reproduced blue 171 in OpenGL and 172 in Vulkan at (375, 196) in samples 20, 23 and 28 of
+`run-8nl1gj_x`, with zero Vulkan validation errors.
+For a diagnostic run, set `RADIANT_PLAYER_GLINT_LAYER` to 0 or 1 and `RADIANT_PLAYER_GLINT_PROBE` to select the
+fragment output. The `raw-and-sample` probe's blue threshold and literal U are calibrated to the first pair.
 `RADIANT_PLAYER_FOIL_ISOLATE=1` cycles through the two native foil draws and dumps the bound texture.
+Generated overrides stay under `renderer-port/local/parity/fixtures/`. Run `python renderer-port/tools/check.py`
+afterward to rebuild and compare the production client.
 
 Production `check.py` at docs commit `a42e8fad` with renderer code from `5f692439` matched 139/139
 populated frames after removing the fixture overrides. All four configurations reported zero differing

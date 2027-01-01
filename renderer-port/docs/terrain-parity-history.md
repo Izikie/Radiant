@@ -2,7 +2,7 @@
 
 One line per pass. Search for the pass, then open only its file.
 
-- [World rendering sweep](history/world-rendering-sweep.md) · `5f692439` (wide gizmo fallback verified, fixed sword replay found a first-layer sampling difference)
+- [World rendering sweep](history/world-rendering-sweep.md)
 - [RenderPearl translucent terrain](history/renderpearl-translucent-terrain.md)
 - [RenderPearl opaque terrain](history/renderpearl-opaque-terrain.md)
 - [RenderPearl main world pass](history/renderpearl-main-world-pass.md)

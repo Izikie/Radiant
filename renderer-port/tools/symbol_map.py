@@ -7,37 +7,42 @@ NOISE = re.compile(r'//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[
 ANNOTATION = re.compile(r"@(?!interface\b)[\w.]+(?:\s*\((?:[^()]|\([^()]*\))*\))?")
 TYPE = re.compile(r"(?<![\w.])(?:class|interface|enum|record)\s+([A-Za-z_$][\w$]*)")
 METHOD = re.compile(r"[\w$\]>?]\s+([A-Za-z_$][\w$]*)\s*\(")
+CONSTRUCTOR = re.compile(r"^\s*(?:(?:public|protected|private)\s+)?([A-Za-z_$][\w$]*)\s*(\(|$)")
+
+
+def blank(match):
+    return re.sub(r"[^\n]", " ", match.group())
 
 
 def symbols(source):
     """Yield (qualified name, line number) for declarations in a type body."""
-    code = NOISE.sub(lambda match: "\n" * match.group().count("\n"), source)
+    code = NOISE.sub(blank, source)
     types = []  # one entry per open brace: the type name, or None for any other block
     start = 0
+    line = 1
     for delimiter in re.finditer(r"[{};]", code):
-        raw = code[start:delimiter.start()]
-        declaration = ANNOTATION.sub(lambda match: "\n" * match.group().count("\n"), raw)
+        declaration = ANNOTATION.sub(blank, code[start:delimiter.start()])
         token = delimiter.group()
         opened = None
         in_type = not types or types[-1] is not None
         if token != "}" and in_type:
             found = TYPE.search(declaration)
             if not found or "=" in declaration[:found.start()]:
-                found = METHOD.search(declaration)
+                found = CONSTRUCTOR.match(declaration) if token == "{" and types else None
+                if not found or found.group(1) != types[-1]:
+                    found = METHOD.search(declaration)
                 is_method = found and types and "=" not in declaration[:found.start()]
             else:
                 is_method = False
                 opened = found.group(1)
             if opened or is_method:
-                offset = declaration[:found.start(1)].count("\n")
-                leading = raw[:len(raw) - len(raw.lstrip())].count("\n")
-                skipped = raw.count("\n") - declaration.count("\n")
-                line = code.count("\n", 0, start) + max(offset, leading) + skipped + 1
-                yield ".".join([name for name in types if name] + [found.group(1)]), line
+                offset = declaration.count("\n", 0, found.start(1))
+                yield ".".join([name for name in types if name] + [found.group(1)]), line + offset
         if token == "{":
             types.append(opened)
         elif token == "}" and types:
             types.pop()
+        line += code.count("\n", start, delimiter.end())
         start = delimiter.end()
 
 

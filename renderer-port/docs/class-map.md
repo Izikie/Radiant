@@ -22,7 +22,7 @@ Use this map to find the Radiant code that serves the same responsibility. Moder
 
 Run the extractor from the repository root. It downloads the 26.3 client JAR (SHA-1
 `e877b6a07acd633fb3bb475002175cec036e7b87`) and Vineflower 1.12.0 if they are missing, decompiles the render classes and
-writes `renderer-port/local/reference/symbols.md`, one line per type and method with its file and line.
+writes `renderer-port/local/reference/symbols.md`, one line per type, method and constructor with its file and line.
 
 ```sh
 python renderer-port/tools/extract_reference.py
@@ -31,6 +31,11 @@ rg -n extractRenderState renderer-port/local/reference/symbols.md
 
 If a download fails, copy `versions/26.3/26.3.jar` from the launcher directory (Windows `%APPDATA%\.minecraft`, macOS
 `~/Library/Application Support/minecraft`, Linux `~/.minecraft`) to `renderer-port/local/reference/jars/26.3.jar`, and
-get the decompiler from [Vineflower releases](https://github.com/Vineflower/vineflower/releases) or pass
-`--decompiler <path>`. `--map-only` rebuilds the symbol map from existing sources. Everything generated stays under the
-ignored reference directory.
+use an existing decompiler from [Vineflower releases](https://github.com/Vineflower/vineflower/releases) with
+`--decompiler <path>`. The extractor verifies both default JARs, including cached copies. If a default file fails
+verification, replace it with the pinned version or move it aside and rerun. A custom decompiler is your responsibility.
+
+`--map-only` rebuilds the symbol map from existing sources. A full extraction replaces the generated source tree,
+so keep any manually decompiled classes elsewhere. A failed recovery leaves backups in
+`renderer-port/local/reference/.extract-lock/`. If a run is interrupted, check for a running extractor and inspect
+that directory before removing a stale lock.

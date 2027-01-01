@@ -16,23 +16,9 @@ Port the Minecraft 26.3 rendering engine into Radiant's 1.8.9 MCP client. The fi
   section submissions, including translucent order.
 - Defer optimizations until parity is established and the user asks for them.
 
-## Resume on modern-renderer
+## Current renderer work
 
-- **Next step.** Replay the other four phase pairs in the
-  [fixed front F5 sword replay](renderer-port/docs/history/world-rendering-sweep.md#fixed-front-f5-sword-replay).
-  Measure UV and texture sampling in the same fragment shader to check whether all five discrepancies cross
-  the same kind of filter rounding threshold before choosing an interpolation correction.
-- **Last verified renderer commit.** `5f692439`. Production `check.py` matched 140/140 populated frames
-  with zero differing RGB pixels and zero Vulkan validation errors (`run-v8dxw6k8`).
-  The [forced-fallback wide gizmo fixture](renderer-port/docs/history/world-rendering-sweep.md#line-rasterization-without-the-extension)
-  matched 218/218 populated frames across all four configurations.
-- **Remaining gap.** The [live world and pause lifecycle](renderer-port/docs/history/live-window-composition.md)
-  matches at the window back buffer. The slab warmup and wide gizmos match with the line-rasterization
-  extension disabled. The fixed front F5 replay traced one sword pixel to a first-layer interpolation
-  difference across a filter rounding threshold. The separate player model color difference with plain
-  swords, broader live gameplay, and intermittent title and world-rendering differences still need verification.
-  Known pixel differences are in [open gaps](renderer-port/docs/open-gaps.md). Read it only when diagnosing a
-  difference or updating it.
+See the [renderer handoff](renderer-port/docs/resume.md) for the next step, last verified commit and remaining gap.
 
 ## Finding code
 
@@ -41,23 +27,23 @@ Port the Minecraft 26.3 rendering engine into Radiant's 1.8.9 MCP client. The fi
   `renderer-port/local/reference/src/`, then read only that range. Never read `symbols.md` whole. To search inside the
   sources, use `rg --no-ignore-vcs -n PATTERN renderer-port/local/reference/src/`, and never use `--no-ignore-vcs` on the
   whole repository.
-- If the sources or symbol map are missing, run `python renderer-port/tools/extract_reference.py` (see
-  [class map](renderer-port/docs/class-map.md)). If it fails, report what is missing and stop. Don't reconstruct sources
-  from memory.
+- Run `python renderer-port/tools/extract_reference.py` if the reference sources are missing. If only the symbol map
+  is missing, add `--map-only`. See the [class map](renderer-port/docs/class-map.md) for failed runs.
 - Under `modules/client/src/main/java/`, start with `net/minecraft/client/renderer/RenderGlobal.java` and
   `net/radiant/render/terrain/TerrainDrawSubmitter.java`. Backends are in `net/radiant/render/{opengl,vulkan}/`.
-- With the `idea` MCP server connected, use it for Java in `modules/`: `search_symbol` for declarations,
-  `get_symbol_info` for signatures and docs, `rename_refactoring` for renames, `lint_files` before running Gradle.
-  Use Grep for plain text.
+- Use `rg` for text searches and the Gradle build for compile checks. If you connected the optional IntelliJ MCP
+  server, use it for semantic Java lookup, rename refactoring and inspections. See the
+  [tool setup](renderer-port/README.md#tool-setup).
 - Never read `Shaders.java`, `RenderGlobal.java`, `EntityRenderer.java`, `VulkanTerrainPreview.java` or
   `ItemFeatureRenderer.java` whole. Find the symbol, then read that range with an offset and limit.
 - Skip `net/optifine` and `net/minecraft/world/gen/structure` unless the task names them.
 
 ## Building and comparing
 
-- Run Gradle with `-q --console=plain`, capture output to a file and search it for errors or FAILED lines. Never paste
-  full logs.
-- Use the `radiant-terrain-parity` skill for background runs, fixtures, pixel differences and production rebuilds.
+- Use JDK 25 and Python 3.9 or newer. Build without launching the client with
+  `java -jar gradle/wrapper/gradle-wrapper.jar --offline -q --console=plain :client:jar :dev:classes`.
+  Capture output to an ignored log and search it for errors or FAILED lines.
+- Use the [terrain parity guide](.claude/skills/radiant-terrain-parity/SKILL.md) for background runs, fixtures, pixel differences and production rebuilds.
 - Compare with shader packs, antialiasing and anisotropic filtering off.
 - The [vk-blaze3d port](https://github.com/Izikie/Radiant/tree/vk-blaze3d) is for ideas only and may be wrong. Check
   ideas against the 26.3 sources and Radiant OpenGL output.
@@ -65,7 +51,7 @@ Port the Minecraft 26.3 rendering engine into Radiant's 1.8.9 MCP client. The fi
 
 ## Verifying a pass
 
-- Work one pass per session. After it is committed, verified and recorded (history file, then resume block), stop.
+- Work one pass per session. After it is committed, verified and recorded in the pass history and renderer handoff, stop.
 - After a build, renderer or parity code change, commit and run `python renderer-port/tools/check.py` in the main
   session, in the background when other work can proceed. Read only its summary (at most 10 lines).
 - On FAIL, search the named log for the specific error or sample and compare matching PNGs, cropped to the differing
@@ -76,19 +62,20 @@ Port the Minecraft 26.3 rendering engine into Radiant's 1.8.9 MCP client. The fi
 
 ## Records
 
-- When a verified result or user decision changes the next step, update only the next step, last verified renderer
-  commit and remaining gap above. Keep that commit through later workflow-only commits.
+- Update the [renderer handoff](renderer-port/docs/resume.md) when a verified result or user decision changes the
+  next step. Keep the last verified renderer commit through later workflow-only commits.
 - Open nothing under `renderer-port/docs/` unless the task needs it. Before editing a file there, read
   [the docs rules](renderer-port/docs/CLAUDE.md).
 
-## Clarification gate
+## Clarification
 
-Ask me questions until you're 95% confident you understand what I want, then proceed.
+Ask when ambiguity changes the requested scope, the parity target or a decision that is costly to reverse. Use a
+reasonable default for reversible implementation details.
 
 ## Subagent routing
 
-- Do lookups yourself with `symbols.md`, Grep or the IDE tools. Use `haiku-explorer` only for a broad sweep that needs
-  reading 3 or more files, and have it return only a short summary.
+- Do targeted lookups with `symbols.md`, `rg` or the IDE tools. Use `haiku-explorer` for a broad, independent sweep
+  when a short summary would save substantial main-session context.
 - Never delegate a Vulkan pass, a parity diagnosis or `check.py`. Read files you are about to edit yourself.
 - `port-worker` (Sonnet): bounded edits from a written brief. If you are already running Sonnet, do them yourself.
 - `port-escalation` (Opus): one retry when delegated work fails or returns something unexpected. Return the outcome.
@@ -102,7 +89,7 @@ Ask me questions until you're 95% confident you understand what I want, then pro
 - Types: `feat`, `fix`, `docs`, `chore`, `refactor`. Scopes: `renderer` for port work and parity docs, `workflow` for
   agent tooling and instructions.
 - One logical change per commit. Commit verified parity fixes separately, and keep code separate from docs. A pass's
-  history file, index entry, open gaps and resume-block update go in one docs commit.
+  history file, index entry, open gaps and handoff update go in one docs commit.
 - Never commit the 26.3 JAR, decompiled sources, screenshots or logs.
 - Don't push, amend pushed commits or rewrite history unless asked. Never stage `.codex/config.toml` or
   `.claude/settings.local.json`.

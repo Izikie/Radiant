@@ -1,6 +1,6 @@
 ---
 name: haiku-explorer
-description: Read-only search of tracked code and docs when a question spans 3 or more files. Not for edits, parity diagnosis or the gitignored reference sources.
+description: Broad, independent read-only search of tracked code and docs when a short summary saves main-session context. Not for edits, parity diagnosis or ignored reference sources.
 tools: Read, Grep, Glob
 model: haiku
 ---

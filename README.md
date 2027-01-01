@@ -29,7 +29,7 @@ stability, and the overall Minecraft experience.
 ## Requirements
 
 - [JDK: Oracle GraalVM 25](https://www.graalvm.org/downloads/)
-- Python 3.6+
+- Python 3.9+ for renderer tooling
 - C/C++ Compiler:
     - Clang
     - GCC
